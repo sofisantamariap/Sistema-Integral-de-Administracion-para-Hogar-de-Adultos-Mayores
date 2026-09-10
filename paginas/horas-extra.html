@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horas extra - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF;
+      --fondo-general: #F4F8FA;
+      --texto-principal: #2F4156;
+      --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08);
+      --sombra-fuerte: 0 14px 34px rgba(47, 65, 86, 0.14);
+      --radio-card: 18px;
+      --verde: #2f9e72;
+      --verde-osc: #236c4b;
+      --rojo: #d35a5a;
+      --amarillo: #d79a1e;
+      --gris-texto: #8f9baa;
+      --sidebar-width: 280px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Work Sans', sans-serif;
+      background: var(--fondo-general);
+      color: var(--texto-principal);
+    }
+    a { text-decoration: none; }
+
+    .vista-dashboard {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 20px 22px;
+      background: radial-gradient(circle at top left, rgba(255, 237, 214, 0.18), transparent 24%), linear-gradient(180deg, #243447 0%, #2F4156 54%, #314964 100%);
+      color: var(--blanco);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .escudo-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .circulo-escudo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--durazno-claro), #f7dcc0);
+      color: var(--azul-oscuro);
+      display: grid;
+      place-items: center;
+      font-family: 'Fraunces', serif;
+      font-weight: 700;
+    }
+    .texto-logo {
+      font-size: 0.9rem;
+      line-height: 1.3;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chip-permisos {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255, 237, 214, 0.16);
+      color: #fff6ea;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+    }
+
+    .menu-navegacion {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .grupo-menu {
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .boton-grupo {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: transparent;
+      color: var(--blanco);
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    .boton-grupo .flecha { transition: transform 0.25s ease; }
+    .grupo-menu.abierto .flecha { transform: rotate(180deg); }
+    .subitems { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; background: rgba(0, 0, 0, 0.08); }
+    .grupo-menu.abierto .subitems { max-height: 200px; }
+    .item-menu {
+      display: block;
+      color: rgba(255, 255, 255, 0.95);
+      padding: 10px 14px 10px 28px;
+      font-size: 0.9rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .item-menu:hover { background: rgba(255, 237, 214, 0.12); }
+
+    .seccion-usuario {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar-usuario {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--durazno-claro), #fefdfb);
+      color: var(--azul-oscuro);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-family: 'Fraunces', serif;
+      flex-shrink: 0;
+    }
+    .datos-usuario .nombre { font-weight: 700; font-size: 0.92rem; }
+    .datos-usuario .rol { color: rgba(255, 255, 255, 0.72); font-size: 0.8rem; }
+    .cerrar-sesion { color: #ffe9c8; font-size: 0.82rem; font-weight: 600; margin-top: 6px; display: inline-block; }
+
+    .contenido {
+      display: grid;
+      grid-template-rows: 76px 1fr;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 28px;
+      background: rgba(244, 248, 250, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(86, 124, 141, 0.15);
+    }
+    .migas {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--texto-secundario);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .migas .actual { color: var(--azul-oscuro); }
+    .topbar-acciones {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .chip-rol {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--azul-claro);
+      color: var(--azul-oscuro);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .boton-notificaciones {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(86, 124, 141, 0.28);
+      background: var(--blanco);
+      cursor: pointer;
+      box-shadow: var(--sombra-suave);
+    }
+    .boton-notificaciones::before {
+      content: '🔔';
+      font-size: 1rem;
+    }
+    .boton-notificaciones::after {
+      content: '';
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f56c5d;
+      border: 2px solid var(--blanco);
+    }
+
+    .panel-principal {
+      padding: 28px;
+    }
+    .encabezado {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .encabezado h1 {
+      margin: 0 0 6px;
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.85rem, 2vw, 2.25rem);
+    }
+    .encabezado p {
+      margin: 0;
+      color: var(--texto-secundario);
+      font-size: 0.94rem;
+    }
+    .btn-exportar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: var(--azul-oscuro);
+      color: var(--blanco);
+      font-weight: 700;
+      box-shadow: var(--sombra-suave);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(86, 124, 141, 0.25);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--texto-secundario);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.activo {
+      background: var(--durazno-claro);
+      color: var(--azul-oscuro);
+      border-color: transparent;
+    }
+
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .tarjeta {
+      background: var(--blanco);
+      border: 1px solid rgba(86, 124, 141, 0.16);
+      border-radius: var(--radio-card);
+      box-shadow: var(--sombra-suave);
+      padding: 18px;
+    }
+    .tarjeta .label {
+      color: var(--texto-secundario);
+      font-size: 0.83rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .tarjeta .valor {
+      font-family: 'Fraunces', serif;
+      font-size: 1.55rem;
+      color: var(--azul-oscuro);
+      margin-bottom: 4px;
+    }
+    .tarjeta .subvalor {
+      color: var(--texto-secundario);
+      font-size: 0.82rem;
+    }
+
+    .filtros {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 0.9fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .campo label {
+      font-size: 0.82rem;
+      color: var(--texto-secundario);
+      font-weight: 700;
+    }
+    .campo input,
+    .campo select {
+      width: 100%;
+      border: 1px solid rgba(86, 124, 141, 0.28);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      color: var(--texto-principal);
+      background: #fbfdff;
+    }
+
+    .tabla-card {
+      background: var(--blanco);
+      border: 1px solid rgba(86, 124, 141, 0.16);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--sombra-suave);
+    }
+    .tabla-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+    thead th {
+      text-align: left;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--texto-secundario);
+      padding: 14px 16px;
+      background: #f8fbfd;
+      border-bottom: 1px solid rgba(86, 124, 141, 0.16);
+    }
+    tbody td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(86, 124, 141, 0.12);
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+
+    .colaborador {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar-mini {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #dceaf4, #eff6f9);
+      border: 2px solid var(--blanco);
+      box-shadow: 0 4px 14px rgba(47, 65, 86, 0.12);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .avatar-mini svg {
+      width: 22px;
+      height: 22px;
+      color: var(--azul-oscuro);
+    }
+    .nombre-colab {
+      font-weight: 700;
+      color: var(--azul-oscuro);
+      margin-bottom: 3px;
+    }
+    .puesto-colab {
+      color: var(--texto-secundario);
+      font-size: 0.78rem;
+    }
+    .horas {
+      font-weight: 800;
+      color: var(--azul-oscuro);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge.pendiente {
+      background: #fff7df;
+      color: #9b6d00;
+      border-color: #f8d47c;
+    }
+    .badge.aprobada {
+      background: #e9f8ef;
+      color: #2a7b52;
+      border-color: #8dd3a8;
+    }
+    .badge.rechazada {
+      background: #fff1f1;
+      color: #a53b3b;
+      border-color: #f0afaf;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(86, 124, 141, 0.24);
+      background: #f7fbfd;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--azul-oscuro);
+    }
+    .icon-btn.aprobar:hover {
+      background: #eaf8ef;
+      color: var(--verde);
+      border-color: rgba(47, 158, 114, 0.32);
+    }
+    .icon-btn.rechazar:hover {
+      background: #fff0f0;
+      color: var(--rojo);
+      border-color: rgba(211, 90, 90, 0.34);
+    }
+    .icon-btn.borrar:hover {
+      background: #fff0f0;
+      color: var(--rojo);
+      border-color: rgba(211, 90, 90, 0.34);
+    }
+    .icon-btn.detalle:hover {
+      background: #eef5fb;
+      color: var(--azul-oscuro);
+      border-color: rgba(86, 124, 141, 0.4);
+    }
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .paginacion {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+      background: #fbfdff;
+      border-top: 1px solid rgba(86, 124, 141, 0.14);
+    }
+    .page {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(86, 124, 141, 0.22);
+      display: grid;
+      place-items: center;
+      background: var(--blanco);
+      color: var(--text-principal, var(--azul-oscuro));
+      font-weight: 700;
+    }
+    .page.active {
+      background: var(--azul-oscuro);
+      color: var(--blanco);
+      border-color: transparent;
+    }
+
+    @media (max-width: 980px) {
+      .vista-dashboard { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filtros { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .resumen-grid { grid-template-columns: 1fr; }
+      .panel-principal { padding: 18px; }
+      .topbar { padding: 14px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="vista-dashboard">
+    <aside class="sidebar">
+      <div class="escudo-logo">
+        <div class="circulo-escudo">M</div>
+        <div>
+          <div class="texto-logo">Fundación<br />María</div>
+        </div>
+      </div>
+
+      <div class="chip-permisos">Panel administrativo</div>
+
+      <nav class="menu-navegacion">
+        <div class="grupo-menu abierto">
+          <button class="boton-grupo" type="button">
+            <span>Administración</span>
+            <span class="flecha">▾</span>
+          </button>
+          <div class="subitems">
+            <a class="item-menu" href="dashboard.html">Dashboard</a>
+            <a class="item-menu" href="index.html">Login</a>
+            <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
+            <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
+            <a class="item-menu" href="horas-extra.html">Horas extra</a>
+          </div>
+        </div>
+
+        <div class="grupo-menu">
+          <button class="boton-grupo" type="button">
+            <span>Colaboradores</span>
+            <span class="flecha">▾</span>
+          </button>
+          <div class="subitems">
+            <a class="item-menu" href="gestion-personal.html">Personal</a>
+            <a class="item-menu" href="horas-extra-registro.html">Solicitudes</a>
+          </div>
+        </div>
+
+        <div class="grupo-menu">
+          <button class="boton-grupo" type="button">
+            <span>Reportes</span>
+            <span class="flecha">▾</span>
+          </button>
+          <div class="subitems">
+            <a class="item-menu" href="reportes-estadisticas.html">Recursos humanos</a>
+            <a class="item-menu" href="control-donaciones.html">Finanzas</a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="seccion-usuario">
+        <div class="avatar-usuario">AM</div>
+        <div class="datos-usuario">
+          <div class="nombre">Alicia Moreno</div>
+          <div class="rol">Administrador</div>
+          <a href="index.html" class="cerrar-sesion">Cerrar sesión</a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="contenido">
+      <header class="topbar">
+        <div class="migas">
+          <span>Inicio</span>
+          <span> / </span>
+          <span>Gestión</span>
+          <span> / </span>
+          <span class="actual">Horas extra</span>
+        </div>
+        <div class="topbar-acciones">
+          <div class="chip-rol">Administrador</div>
+          <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
+        </div>
+      </header>
+
+      <main class="panel-principal">
+        <section class="encabezado">
+          <div>
+            <h1>Horas extra</h1>
+            <p>Revisión y aprobación de solicitudes reportadas por los colaboradores.</p>
+          </div>
+          <a href="reportes-estadisticas.html" class="btn-exportar">Exportar reporte</a>
+        </section>
+
+        <section class="tabs" aria-label="Pestañas de horas extra">
+          <button class="tab activo" type="button">Pendientes</button>
+          <button class="tab" type="button">Aprobadas</button>
+          <button class="tab" type="button">Rechazadas</button>
+          <button class="tab" type="button">Historial completo</button>
+        </section>
+
+        <section class="resumen-grid">
+          <article class="tarjeta">
+            <div class="label">Horas pendientes de aprobar</div>
+            <div class="valor">42.5 h</div>
+            <div class="subvalor">7 solicitudes nuevas</div>
+          </article>
+          <article class="tarjeta">
+            <div class="label">Aprobadas este mes</div>
+            <div class="valor">118.0 h</div>
+            <div class="subvalor">+12% respecto al mes pasado</div>
+          </article>
+          <article class="tarjeta">
+            <div class="label">Horas acumuladas totales</div>
+            <div class="valor">624.5 h</div>
+            <div class="subvalor">Acumulado anual</div>
+          </article>
+          <article class="tarjeta">
+            <div class="label">Monto estimado a pagar</div>
+            <div class="valor">$ 3.820</div>
+            <div class="subvalor">Se estima al cierre del período</div>
+          </article>
+        </section>
+
+        <section class="filtros">
+          <div class="campo">
+            <label for="buscador">Buscar colaborador</label>
+            <input id="buscador" type="text" placeholder="Nombre o apellido" />
+          </div>
+          <div class="campo">
+            <label for="puesto">Puesto</label>
+            <select id="puesto">
+              <option>Todos</option>
+              <option>Coordinador</option>
+              <option>Cuidador</option>
+              <option>Administración</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="fecha">Rango de fechas</label>
+            <select id="fecha">
+              <option>Últimos 7 días</option>
+              <option>Últimos 30 días</option>
+              <option>Este mes</option>
+              <option>Mes anterior</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="tabla-card">
+          <div class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Fecha</th>
+                  <th>Horario</th>
+                  <th>Horas</th>
+                  <th>Motivo</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="colaborador">
+                      <div class="avatar-mini" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="32" cy="22" r="10"></circle>
+                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <div class="nombre-colab">María López</div>
+                        <div class="puesto-colab">Cuidador</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>02/08/2026</td>
+                  <td>18:00 - 22:00</td>
+                  <td class="horas">4.0 h</td>
+                  <td>Apoyo adicional en turno nocturno</td>
+                  <td><span class="badge pendiente">Pendiente</span></td>
+                  <td>
+                    <div class="acciones">
+                      <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
+                      <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="colaborador">
+                      <div class="avatar-mini" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="32" cy="22" r="10"></circle>
+                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <div class="nombre-colab">Sofía Rivera</div>
+                        <div class="puesto-colab">Coordinador</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>01/08/2026</td>
+                  <td>16:00 - 18:00</td>
+                  <td class="horas">2.0 h</td>
+                  <td>Entrega de documentos y cierre de turno</td>
+                  <td><span class="badge aprobada">Aprobada</span></td>
+                  <td>
+                    <div class="acciones">
+                      <button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="colaborador">
+                      <div class="avatar-mini" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="32" cy="22" r="10"></circle>
+                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <div class="nombre-colab">Carlos Núñez</div>
+                        <div class="puesto-colab">Administración</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>31/07/2026</td>
+                  <td>09:00 - 13:00</td>
+                  <td class="horas">4.0 h</td>
+                  <td>Soporte operativo para carga de informes</td>
+                  <td><span class="badge rechazada">Rechazada</span></td>
+                  <td>
+                    <div class="acciones">
+                      <button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="colaborador">
+                      <div class="avatar-mini" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="32" cy="22" r="10"></circle>
+                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <div class="nombre-colab">Valeria Díaz</div>
+                        <div class="puesto-colab">Cuidador</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>29/07/2026</td>
+                  <td>20:00 - 23:00</td>
+                  <td class="horas">3.0 h</td>
+                  <td>Reemplazo por ausencia de personal</td>
+                  <td><span class="badge pendiente">Pendiente</span></td>
+                  <td>
+                    <div class="acciones">
+                      <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
+                      <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="paginacion">
+            <span class="page">1</span>
+            <span class="page active">2</span>
+            <span class="page">3</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script defer src="../assets/js/app.js"></script>
+  <script>
+    const grupos = document.querySelectorAll('.grupo-menu');
+    grupos.forEach((grupo) => {
+      const boton = grupo.querySelector('.boton-grupo');
+      boton.addEventListener('click', () => {
+        const abierto = grupo.classList.contains('abierto');
+        grupos.forEach((item) => item.classList.remove('abierto'));
+        if (!abierto) grupo.classList.add('abierto');
+      });
+    });
+
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((item) => item.classList.remove('activo'));
+        tab.classList.add('activo');
+      });
+    });
+
+    const tableBody = document.querySelector('.tabla-card tbody');
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="modal-horas-titulo">Registrar solicitud</h3>
+          <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+        </div>
+        <form id="form-horas-modal">
+          <div class="form-grid-modal">
+            <label class="full">Colaborador
+              <select name="colaborador" required>
+                <option value="">Seleccione</option>
+                <option>María López</option>
+                <option>Sofía Rivera</option>
+                <option>Carlos Núñez</option>
+                <option>Valeria Díaz</option>
+                <option>Julián Torres</option>
+              </select>
+            </label>
+            <label>Fecha<input type="date" name="fecha" required /></label>
+            <label>Horario inicio<input type="time" name="horarioInicio" required /></label>
+            <label>Horario fin<input type="time" name="horarioFin" required /></label>
+            <label class="full">Motivo<textarea name="motivo" rows="3" required></textarea></label>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-cancelar" type="button" data-close-modal>Cancelar</button>
+            <button class="btn-guardar" type="submit">Guardar</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const openBtn = document.createElement('button');
+    openBtn.className = 'btn-exportar';
+    openBtn.type = 'button';
+    openBtn.textContent = 'Registrar solicitud';
+    openBtn.style.marginTop = '12px';
+    openBtn.addEventListener('click', () => modal.classList.add('show'));
+    const encabezado = document.querySelector('.encabezado');
+    encabezado.appendChild(openBtn);
+
+    const calcularHoras = (inicio, fin) => {
+      const [hi, mi] = inicio.split(':').map(Number);
+      const [hf, mf] = fin.split(':').map(Number);
+      const inicioMin = hi * 60 + mi;
+      const finMin = hf * 60 + mf;
+      const diffMin = Math.max(0, finMin - inicioMin);
+      const horas = diffMin / 60;
+      return `${horas % 1 === 0 ? horas.toFixed(0) : horas.toFixed(1)} h`;
+    };
+
+    const renderActions = (row, estado) => {
+      const actions = row.querySelector('.acciones');
+      if (!actions) return;
+      if (estado === 'Pendiente') {
+        actions.innerHTML = `
+          <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
+          <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
+          <button class="icon-btn borrar" type="button" aria-label="Eliminar">🗑</button>
+        `;
+      } else {
+        actions.innerHTML = `<button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>`;
+      }
+    };
+
+    const actualizarEstado = (row, estado) => {
+      const badgeCell = row.querySelector('td:nth-child(6)');
+      if (badgeCell) {
+        badgeCell.innerHTML = `<span class="badge ${estado === 'Aprobada' ? 'aprobada' : estado === 'Rechazada' ? 'rechazada' : 'pendiente'}">${estado}</span>`;
+      }
+      renderActions(row, estado);
+    };
+
+    tableBody.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button || !tableBody.contains(button)) return;
+      const row = button.closest('tr');
+      if (!row) return;
+
+      if (button.classList.contains('aprobar')) {
+        if (!window.confirm('¿Aprobar esta solicitud?')) return;
+        actualizarEstado(row, 'Aprobada');
+      }
+
+      if (button.classList.contains('rechazar')) {
+        if (!window.confirm('¿Rechazar esta solicitud?')) return;
+        actualizarEstado(row, 'Rechazada');
+      }
+
+      if (button.classList.contains('borrar')) {
+        if (!window.confirm('¿Seguro que querés eliminar esta solicitud?')) return;
+        row.remove();
+      }
+
+      if (button.classList.contains('detalle')) {
+        const colaborador = row.querySelector('.nombre-colab')?.textContent || 'Solicitud';
+        const fecha = row.children[1]?.textContent.trim() || '';
+        const horario = row.children[2]?.textContent.trim() || '';
+        const motivo = row.children[4]?.textContent.trim() || '';
+        window.alert(`Solicitud de ${colaborador}\nFecha: ${fecha}\nHorario: ${horario}\nMotivo: ${motivo}`);
+      }
+    });
+
+    document.getElementById('form-horas-modal').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const values = Object.fromEntries(data.entries());
+      const horario = `${values.horarioInicio} - ${values.horarioFin}`;
+      const fila = `
+        <td>
+          <div class="colaborador">
+            <div class="avatar-mini" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="22" r="10"></circle>
+                <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="nombre-colab">${values.colaborador}</div>
+              <div class="puesto-colab">Coordinador</div>
+            </div>
+          </div>
+        </td>
+        <td>${values.fecha}</td>
+        <td>${horario}</td>
+        <td class="horas">${calcularHoras(values.horarioInicio, values.horarioFin)}</td>
+        <td>${values.motivo}</td>
+        <td><span class="badge pendiente">Pendiente</span></td>
+        <td>
+          <div class="acciones">
+            <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
+            <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
+            <button class="icon-btn borrar" type="button" aria-label="Eliminar">🗑</button>
+          </div>
+        </td>`;
+      const row = document.createElement('tr');
+      row.innerHTML = fila;
+      tableBody.appendChild(row);
+      form.reset();
+      modal.classList.remove('show');
+    });
+  </script>
+</body>
+</html>

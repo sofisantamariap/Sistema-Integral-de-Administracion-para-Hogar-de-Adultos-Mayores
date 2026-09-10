@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF;
+      --fondo-general: #F4F8FA;
+      --texto-principal: #2F4156;
+      --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08);
+      --sombra-fuerte: 0 14px 34px rgba(47, 65, 86, 0.14);
+      --radio-card: 20px;
+      --error: #b94a48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Work Sans', sans-serif;
+      background: linear-gradient(140deg, #edf4f8 0%, #f8fbfd 40%, #fff8ef 100%);
+      color: var(--texto-principal);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .login-shell {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      background: rgba(255,255,255,0.96);
+      border-radius: 28px;
+      box-shadow: var(--sombra-fuerte);
+      overflow: hidden;
+      border: 1px solid rgba(86,124,141,0.16);
+    }
+    .hero-panel {
+      background: linear-gradient(135deg, #243447 0%, #2F4156 55%, #314b64 100%);
+      color: var(--blanco);
+      padding: 36px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .marca { display: flex; align-items: center; gap: 12px; }
+    .marca-badge { width: 48px; height: 48px; border-radius: 14px; background: var(--durazno-claro); color: var(--azul-oscuro); display: grid; place-items: center; font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.15rem; }
+    .marca-texto { font-size: 0.86rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.72); }
+    .hero-title { font-family: 'Fraunces', serif; font-size: clamp(1.8rem, 2.2vw, 2.35rem); line-height: 1.15; margin: 0 0 12px; }
+    .hero-copy { margin: 0; color: rgba(255,255,255,0.82); line-height: 1.6; }
+    .hero-list { margin: 0; padding-left: 18px; color: rgba(255,255,255,0.82); display: grid; gap: 8px; }
+    .form-panel { padding: 36px 34px; display: flex; align-items: center; justify-content: center; }
+    .form-card { width: min(100%, 420px); }
+    .form-card h2 { margin: 0 0 8px; font-family: 'Fraunces', serif; font-size: 1.65rem; color: var(--azul-oscuro); }
+    .form-card p { margin: 0 0 24px; color: var(--texto-secundario); }
+    .campo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .campo label { font-size: 0.84rem; color: var(--texto-secundario); font-weight: 700; }
+    .campo input { width: 100%; border: 1px solid var(--azul-claro); border-radius: 14px; background: #fbfdff; padding: 12px 14px; font: inherit; color: var(--texto-principal); }
+    .campo input:focus { outline: none; border-color: var(--azul-oscuro); box-shadow: 0 0 0 4px rgba(47, 65, 86, 0.12); }
+    .acciones { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+    .link-secundario { font-size: 0.84rem; color: var(--azul-acero); font-weight: 700; text-decoration: none; }
+    .btn-entrar { border: none; border-radius: 14px; background: var(--azul-oscuro); color: var(--blanco); padding: 12px 18px; font-weight: 700; cursor: pointer; box-shadow: var(--sombra-suave); }
+    .mensaje { margin-top: 16px; padding: 12px; border-radius: 12px; background: rgba(185,74,72,0.09); color: var(--error); font-weight: 700; display: none; }
+    .mensaje.visible { display: block; }
+    @media (max-width: 900px) { .login-shell { grid-template-columns: 1fr; } .hero-panel { padding-bottom: 28px; } .form-panel { padding-top: 0; } }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="hero-panel">
+      <div>
+        <div class="marca">
+          <div class="marca-badge">FM</div>
+          <div>
+            <div class="marca-texto">Fundación María</div>
+            <div style="font-family:'Fraunces',serif;font-size:1rem;font-weight:600;">Cuidado, dignidad y hogar</div>
+          </div>
+        </div>
+        <h1 class="hero-title">Accedé al panel administrativo</h1>
+        <p class="hero-copy">Gestioná residentes, solicitudes de horas extra, personal y seguimientos desde un único lugar.</p>
+      </div>
+      <ul class="hero-list">
+        <li>Control de residentes y familias</li>
+        <li>Seguimiento de permisos y horas extra</li>
+        <li>Panel de reportes y organización interna</li>
+      </ul>
+    </section>
+
+    <section class="form-panel">
+      <div class="form-card">
+        <h2>Iniciar sesión</h2>
+        <p>Ingresá tus credenciales para continuar.</p>
+        <form id="login-form">
+          <div class="campo">
+            <label for="usuario">Usuario</label>
+            <input id="usuario" name="usuario" type="text" placeholder="admin@fundacionmaria.org" required />
+          </div>
+          <div class="campo">
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" placeholder="••••••••" required />
+          </div>
+          <div class="acciones">
+            <a class="link-secundario" href="dashboard.html">Entrar sin autenticación</a>
+            <button class="btn-entrar" type="submit">Ingresar</button>
+          </div>
+          <div class="mensaje" id="mensaje-login" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const mensaje = document.getElementById('mensaje-login');
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      const usuario = document.getElementById('usuario').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if (!usuario || !password) {
+        mensaje.textContent = 'Completá usuario y contraseña para continuar.';
+        mensaje.classList.add('visible');
+        return;
+      }
+      mensaje.classList.remove('visible');
+      window.location.href = 'dashboard.html';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fundación María · Registrar residente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marino: #2F4156;
+    --marino-osc: #232F3D;
+    --acero: #567C8D;
+    --azul-claro: #C8D9E6;
+    --durazno: #FFEDD6;
+    --durazno-osc: #E8B87F;
+    --blanco: #FFFFFF;
+    --fondo: #F4F8FA;
+    --texto: #2F4156;
+    --texto-suave: #6E8494;
+    --borde: #E1E9EE;
+    --radio: 12px;
+    --sombra: 0 4px 18px rgba(47,65,86,0.06);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin: 0; min-height: 100vh; display: flex;
+    font-family: 'Work Sans', sans-serif; color: var(--texto); background: var(--fondo);
+  }
+
+  /* ================= SIDEBAR ================= */
+  aside{
+    width: 280px; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--marino) 0%, var(--marino-osc) 100%);
+    color: var(--blanco); display: flex; flex-direction: column;
+    padding: 26px 0 20px; position: sticky; top: 0; height: 100vh;
+  }
+  .marca-lateral{
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 22px 22px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px;
+  }
+  .marca-lateral .escudo{
+    width: 38px; height: 38px; border-radius: 10px; background: var(--durazno); color: var(--marino);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .marca-lateral .etiqueta{ font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); font-weight: 600; }
+  .marca-lateral .nombre{ font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.08rem; margin: 2px 0 0; line-height: 1.15; }
+
+  nav{ flex: 1; padding: 8px 12px; overflow-y: auto; }
+  .item-nav{
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px;
+    color: rgba(255,255,255,0.8); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+    cursor: pointer; transition: background .15s ease, color .15s ease; margin-bottom: 2px;
+    width: 100%; background: none; border: none; font-family: inherit; text-align: left;
+  }
+  .item-nav:hover{ background: rgba(255,255,255,0.07); color: var(--blanco); }
+  .item-nav.activo{ background: var(--durazno); color: var(--marino-osc); font-weight: 600; }
+  .item-nav svg{ width: 18px; height: 18px; flex-shrink: 0; }
+
+  .grupo{ margin-bottom: 2px; }
+  .grupo-cabecera{
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    background: none; border: none; cursor: pointer; padding: 10px 12px; border-radius: 9px;
+    color: rgba(255,255,255,0.8); font-family: inherit; font-size: 0.9rem; font-weight: 500;
+    transition: background .15s ease, color .15s ease;
+  }
+  .grupo-cabecera:hover{ background: rgba(255,255,255,0.07); color: var(--blanco); }
+  .grupo-cabecera .izq{ display: flex; align-items: center; gap: 12px; }
+  .grupo-cabecera svg.icono-grupo{ width: 18px; height: 18px; flex-shrink: 0; }
+  .grupo-cabecera .chevron{ width: 15px; height: 15px; transition: transform .2s ease; flex-shrink: 0; }
+  .grupo.abierto .chevron{ transform: rotate(90deg); }
+  .subitems{ max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .grupo.abierto .subitems{ max-height: 200px; }
+  .subitem{
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 44px;
+    color: rgba(255,255,255,0.62); text-decoration: none; font-size: 0.85rem; border-radius: 8px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .subitem:hover{ background: rgba(255,255,255,0.06); color: var(--blanco); }
+  .subitem.activo{ background: rgba(255,237,214,0.14); color: var(--durazno); font-weight: 600; }
+  .subitem::before{ content: ''; width: 4px; height: 4px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  .rol-usuario{
+    margin: 10px 12px 2px; padding: 10px 12px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 9px; display: flex; align-items: center;
+    gap: 8px; font-size: 0.76rem; color: rgba(255,255,255,0.65);
+  }
+  .rol-usuario svg{ width: 14px; height: 14px; color: var(--durazno); flex-shrink: 0; }
+  .rol-usuario strong{ color: var(--durazno); font-weight: 600; }
+
+  .usuario-lateral{
+    display: flex; align-items: center; gap: 10px; padding: 16px 22px 0; margin-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px;
+  }
+  .avatar{
+    width: 36px; height: 36px; border-radius: 50%; background: var(--acero); color: var(--blanco);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+  }
+  .usuario-lateral .info{ line-height: 1.3; }
+  .usuario-lateral strong{ display:block; color: var(--blanco); font-size: 0.87rem; }
+  .usuario-lateral span{ font-size: 0.76rem; color: rgba(255,255,255,0.55); }
+
+  .salir{
+    display: flex; align-items: center; gap: 8px; margin: 14px 22px 0; color: rgba(255,255,255,0.55);
+    text-decoration: none; font-weight: 500; font-size: 0.82rem; transition: color .15s ease;
+  }
+  .salir:hover{ color: var(--durazno); }
+  .salir svg{ width: 15px; height: 15px; }
+
+  /* ================= CONTENIDO ================= */
+  .contenedor{ flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar{
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 18px 40px; background: var(--blanco); border-bottom: 1px solid var(--borde);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .migas{ font-size: 0.83rem; color: var(--texto-suave); }
+  .migas strong{ color: var(--texto); font-weight: 600; }
+  .acciones-topbar{ display: flex; align-items: center; gap: 14px; }
+  .chip-rol{
+    display: flex; align-items: center; gap: 6px; background: var(--durazno); color: var(--marino-osc);
+    padding: 8px 14px; border-radius: 9px; font-size: 0.8rem; font-weight: 600;
+  }
+  .chip-rol svg{ width: 14px; height: 14px; }
+  .boton-icono{
+    position: relative; width: 38px; height: 38px; border-radius: 9px; background: var(--fondo);
+    border: 1px solid var(--borde); display: flex; align-items: center; justify-content: center;
+    color: var(--texto-suave); cursor: pointer;
+  }
+  .boton-icono svg{ width: 17px; height: 17px; }
+  .punto-noti{
+    position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--durazno-osc); border: 2px solid var(--blanco);
+  }
+
+  main{ padding: 36px 40px 56px; }
+
+  .encabezado-main{
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 26px; flex-wrap: wrap; gap: 16px;
+  }
+  .encabezado-main .eyebrow{
+    font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--acero); font-weight: 600; margin-bottom: 4px;
+  }
+  .encabezado-main h1{
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 1.85rem;
+    margin: 0 0 4px; letter-spacing: -0.01em;
+  }
+  .encabezado-main p{ color: var(--texto-suave); margin: 0; font-size: 0.93rem; }
+
+  .btn-secundario{
+    display: flex; align-items: center; gap: 8px; background: var(--blanco); color: var(--texto);
+    border: 1px solid var(--borde); border-radius: 9px; padding: 11px 18px; font-family: inherit;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn-secundario:hover{ background: var(--fondo); }
+
+  /* Layout del formulario: contenido + barra lateral de foto/estado */
+  .layout-form{
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .tarjeta-form{
+    background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+    box-shadow: var(--sombra); padding: 26px 28px; margin-bottom: 22px;
+  }
+
+  .tarjeta-form h2{
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 1.1rem;
+    margin: 0 0 4px; display: flex; align-items: center; gap: 10px;
+  }
+  .tarjeta-form h2 .num-seccion{
+    width: 26px; height: 26px; border-radius: 50%; background: var(--fondo); color: var(--acero);
+    font-family: 'Work Sans', sans-serif; font-size: 0.78rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tarjeta-form .desc-seccion{
+    font-size: 0.83rem; color: var(--texto-suave); margin: 0 0 20px 36px;
+  }
+
+  .grid-campos{
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
+    margin-left: 36px;
+  }
+  .campo{ display: flex; flex-direction: column; gap: 6px; }
+  .campo.full{ grid-column: 1 / -1; }
+
+  .campo label{ font-size: 0.83rem; font-weight: 600; }
+  .campo label .opcional{ font-weight: 400; color: var(--texto-suave); font-size: 0.76rem; }
+
+  .campo input, .campo select, .campo textarea{
+    padding: 11px 13px; border: 1.5px solid var(--borde); border-radius: 9px;
+    font-family: inherit; font-size: 0.9rem; color: var(--texto); background: var(--blanco);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .campo textarea{ resize: vertical; min-height: 80px; }
+
+  .campo input:focus, .campo select:focus, .campo textarea:focus{
+    outline: none; border-color: var(--marino); box-shadow: 0 0 0 3px rgba(47,65,86,0.12);
+  }
+
+  /* Selector de estado tipo chips */
+  .chips-estado{ display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip-opcion{
+    padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--borde);
+    font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); cursor: pointer;
+    background: var(--blanco); transition: all .15s ease;
+  }
+  .chip-opcion input{ display: none; }
+  .chip-opcion.sel-activo:has(input:checked){ background: #E7F3E9; border-color: #4C8B5A; color: #4C8B5A; }
+  .chip-opcion.sel-observacion:has(input:checked){ background: #FBF3DD; border-color: #B8860B; color: #B8860B; }
+  .chip-opcion.sel-egresado:has(input:checked){ background: #EEF1F3; border-color: #8A97A0; color: #8A97A0; }
+
+  /* Barra lateral: foto + resumen */
+  .panel-lateral-form{ position: sticky; top: 94px; }
+
+  .tarjeta-foto{
+    background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+    box-shadow: var(--sombra); padding: 24px; text-align: center; margin-bottom: 18px;
+  }
+  .subir-foto{
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(150deg, var(--azul-claro) 0%, var(--fondo) 100%);
+    border: 3px solid var(--blanco);
+    box-shadow: 0 0 0 1px var(--borde), var(--sombra);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--acero); margin: 0 auto 16px; cursor: pointer;
+    position: relative; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .subir-foto:hover{ transform: translateY(-2px); box-shadow: 0 0 0 1px var(--acero), var(--sombra-hover); }
+  .subir-foto svg{ width: 42px; height: 42px; }
+  .subir-foto .distintivo{
+    position: absolute; bottom: 2px; right: 2px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--marino); color: var(--durazno);
+    border: 3px solid var(--blanco);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .subir-foto .distintivo svg{ width: 15px; height: 15px; }
+  .tarjeta-foto p{ font-size: 0.82rem; color: var(--texto-suave); margin: 0 0 4px; }
+  .tarjeta-foto .btn-subir{
+    font-size: 0.83rem; font-weight: 600; color: var(--marino); background: none; border: none;
+    cursor: pointer; font-family: inherit; text-decoration: underline;
+  }
+
+  .tarjeta-tip{
+    background: var(--durazno); border-radius: var(--radio); padding: 18px 20px;
+  }
+  .tarjeta-tip .icono-tip{
+    width: 32px; height: 32px; border-radius: 8px; background: rgba(47,65,86,0.1);
+    color: var(--marino); display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+  }
+  .tarjeta-tip .icono-tip svg{ width: 16px; height: 16px; }
+  .tarjeta-tip p{ font-size: 0.83rem; color: var(--marino-osc); margin: 0; line-height: 1.5; }
+
+  /* Barra de acciones fija al fondo del formulario */
+  .barra-acciones{
+    display: flex; justify-content: flex-end; gap: 12px;
+    background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+    padding: 18px 22px; box-shadow: var(--sombra);
+  }
+
+  .btn-primario{
+    display: flex; align-items: center; gap: 8px; background: var(--marino); color: var(--blanco);
+    border: none; border-radius: 9px; padding: 12px 22px; font-family: inherit; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: background .15s ease;
+  }
+  .btn-primario:hover{ background: var(--marino-osc); }
+  .btn-primario svg{ width: 17px; height: 17px; }
+
+  @media (max-width: 1100px){
+    .layout-form{ grid-template-columns: 1fr; }
+    .panel-lateral-form{ position: static; }
+  }
+  @media (max-width: 700px){
+    .grid-campos{ grid-template-columns: 1fr; margin-left: 0; }
+    .tarjeta-form .desc-seccion{ margin-left: 0; }
+  }
+  @media (max-width: 900px){
+    body{ flex-direction: column; }
+    aside{ position: relative; height: auto; width: 100%; }
+    .topbar{ padding: 16px 20px; }
+    main{ padding: 28px 20px 40px; }
+  }
+</style>
+</head>
+<body>
+
+  <aside>
+    <div class="marca-lateral">
+      <div class="escudo">FM</div>
+      <div>
+        <div class="etiqueta">Sistema Integral</div>
+        <p class="nombre">Fundación María</p>
+      </div>
+    </div>
+
+    <nav>
+      <a class="item-nav" href="../dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Panel principal
+      </a>
+
+      <div class="grupo abierto">
+        <button class="grupo-cabecera" onclick="this.parentElement.classList.toggle('abierto')">
+          <span class="izq">
+            <svg class="icono-grupo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>
+            Adultos mayores
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="subitems">
+          <a class="subitem activo" href="../adultos-mayores/index.html">Registrar residente</a>
+          <a class="subitem" href="../dashboard/index.html">Listado y expedientes</a>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <button class="grupo-cabecera" onclick="this.parentElement.classList.toggle('abierto')">
+          <span class="izq">
+            <svg class="icono-grupo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+            Horas extra
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="subitems">
+          <a class="subitem" href="../horas-extra.html">Aprobar y validar</a>
+          <a class="subitem" href="../horas-extra-registro.html">Registro por colaborador</a>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <button class="grupo-cabecera" onclick="this.parentElement.classList.toggle('abierto')">
+          <span class="izq">
+            <svg class="icono-grupo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><path d="M17 8.5a2.7 2.7 0 1 0 0-5.4M22 20c0-2.3-1.8-4.1-4-4.7"/></svg>
+            Gestión del personal
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="subitems">
+          <a class="subitem" href="../gestion-personal.html">Registro de colaboradores</a>
+          <a class="subitem" href="../horas-extra-registro.html">Asistencia y permisos</a>
+        </div>
+      </div>
+
+      <a class="item-nav" href="../reportes-estadisticas.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+        Reportes y estadísticas
+      </a>
+      <a class="item-nav" href="../contenido-institucional.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.3 5.6 3.3 9s-1.1 6.6-3.3 9c-2.2-2.4-3.3-5.6-3.3-9S9.8 5.4 12 3Z"/></svg>
+        Página web
+      </a>
+      <a class="item-nav" href="../control-donaciones.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9C1 8.5 2.5 4.5 6.5 4c2 0 3.7 1.2 4.5 2.8C11.8 5.2 13.5 4 15.5 4c4 0 5.5 4 4 8-2.5 4.5-7.5 9-9.5 9Z"/></svg>
+        Donaciones
+      </a>
+
+      <div class="rol-usuario">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 8.5 9 10 5-1.5 9-5 9-10V6l-9-4Z"/></svg>
+        Sesión con permisos de <strong>Administrador</strong> — acceso total
+      </div>
+    </nav>
+
+    <div class="usuario-lateral">
+      <div class="avatar">DM</div>
+      <div class="info">
+        <strong>Daisy Meza Navarro</strong>
+        <span>Administradora</span>
+      </div>
+    </div>
+    <a class="salir" href="../index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+      Cerrar sesión
+    </a>
+  </aside>
+
+  <div class="contenedor">
+    <div class="topbar">
+      <div class="migas">Panel principal / Adultos mayores / <strong>Registrar residente</strong></div>
+      <div class="acciones-topbar">
+        <div class="chip-rol">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 8.5 9 10 5-1.5 9-5 9-10V6l-9-4Z"/></svg>
+          Administrador
+        </div>
+        <div class="boton-icono">
+          <span class="punto-noti"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <div class="encabezado-main">
+        <div>
+          <div class="eyebrow">Módulo 1</div>
+          <h1>Registrar adulto mayor</h1>
+          <p>Completá la información del nuevo residente</p>
+        </div>
+        <a class="btn-secundario" href="../dashboard/index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Volver al listado
+        </a>
+      </div>
+
+      <form id="formResidente">
+        <div class="layout-form">
+          <div>
+            <!-- Sección 1: Información personal -->
+            <div class="tarjeta-form">
+              <h2><span class="num-seccion">1</span> Información personal</h2>
+              <p class="desc-seccion">Datos básicos de identificación del residente</p>
+              <div class="grid-campos">
+                <div class="campo">
+                  <label for="nombre">Nombre completo</label>
+                  <input type="text" id="nombre" placeholder="Ej. María Rodríguez Solano" required>
+                </div>
+                <div class="campo">
+                  <label for="cedula">Cédula</label>
+                  <input type="text" id="cedula" placeholder="1-0456-0789" required>
+                </div>
+                <div class="campo">
+                  <label for="nacimiento">Fecha de nacimiento</label>
+                  <input type="date" id="nacimiento" required>
+                </div>
+                <div class="campo">
+                  <label for="sexo">Sexo</label>
+                  <select id="sexo">
+                    <option value="">Seleccionar...</option>
+                    <option>Femenino</option>
+                    <option>Masculino</option>
+                  </select>
+                </div>
+                <div class="campo full">
+                  <label for="condiciones">Condiciones de salud relevantes <span class="opcional">(opcional)</span></label>
+                  <textarea id="condiciones" placeholder="Ej. hipertensión, movilidad reducida..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sección 2: Ingreso y habitación -->
+            <div class="tarjeta-form">
+              <h2><span class="num-seccion">2</span> Ingreso y habitación</h2>
+              <p class="desc-seccion">Fecha de ingreso y ubicación dentro de la fundación</p>
+              <div class="grid-campos">
+                <div class="campo">
+                  <label for="ingreso">Fecha de ingreso</label>
+                  <input type="date" id="ingreso" required>
+                </div>
+                <div class="campo">
+                  <label for="habitacion">Habitación asignada</label>
+                  <select id="habitacion" required>
+                    <option value="">Seleccionar...</option>
+                    <option>Habitación 1</option>
+                    <option>Habitación 2</option>
+                    <option>Habitación 3</option>
+                    <option>Habitación 4</option>
+                    <option>Habitación 5</option>
+                  </select>
+                </div>
+                <div class="campo full">
+                  <label>Estado actual</label>
+                  <div class="chips-estado">
+                    <label class="chip-opcion sel-activo">
+                      <input type="radio" name="estado" value="activo" checked> Activo
+                    </label>
+                    <label class="chip-opcion sel-observacion">
+                      <input type="radio" name="estado" value="observacion"> En observación
+                    </label>
+                    <label class="chip-opcion sel-egresado">
+                      <input type="radio" name="estado" value="egresado"> Egresado
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sección 3: Familiar de contacto -->
+            <div class="tarjeta-form">
+              <h2><span class="num-seccion">3</span> Contacto de familiares</h2>
+              <p class="desc-seccion">Persona a quien contactar en caso de emergencia</p>
+              <div class="grid-campos">
+                <div class="campo">
+                  <label for="familiar-nombre">Nombre del familiar</label>
+                  <input type="text" id="familiar-nombre" placeholder="Ej. Ana Rodríguez">
+                </div>
+                <div class="campo">
+                  <label for="parentesco">Parentesco</label>
+                  <input type="text" id="parentesco" placeholder="Ej. Hija">
+                </div>
+                <div class="campo">
+                  <label for="telefono-familiar">Teléfono</label>
+                  <input type="tel" id="telefono-familiar" placeholder="8888-8888">
+                </div>
+                <div class="campo">
+                  <label for="correo-familiar">Correo <span class="opcional">(opcional)</span></label>
+                  <input type="email" id="correo-familiar" placeholder="correo@ejemplo.com">
+                </div>
+              </div>
+            </div>
+
+            <div class="barra-acciones">
+              <a class="btn-secundario" href="../dashboard/index.html">Cancelar</a>
+              <button type="submit" class="btn-primario">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+                Guardar residente
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel lateral -->
+          <div class="panel-lateral-form">
+            <div class="tarjeta-foto">
+              <div class="subir-foto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+                <span class="distintivo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                </span>
+              </div>
+              <p style="font-weight:600;color:var(--texto);margin-bottom:2px;">Foto del residente</p>
+              <p style="margin-top:0;">JPG o PNG, máx. 5MB</p>
+              <button type="button" class="btn-subir">Subir fotografía</button>
+            </div>
+
+            <div class="tarjeta-tip">
+              <div class="icono-tip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+              </div>
+              <p>Verificá que la cédula y el nombre coincidan con el documento de identidad antes de guardar. Esta información se usará para generar el expediente del residente.</p>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script defer src="../../assets/js/app.js"></script>
+  <script>
+    document.getElementById('formResidente').addEventListener('submit', function(e){
+      e.preventDefault();
+      // Aquí se conecta después con el backend (Python) vía fetch/POST.
+      console.log('Registrar residente: formulario válido, listo para enviar al backend.');
+    });
+  </script>
+
+</body>
+</html>

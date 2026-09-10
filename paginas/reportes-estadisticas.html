@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reportes y estadísticas - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156; --azul-acero:#567C8D; --azul-claro:#C8D9E6; --durazno-claro:#FFEDD6; --blanco:#FFFFFF; --fondo-general:#F4F8FA; --texto-principal:#2F4156; --texto-secundario:#567C8D; --sombra-suave:0 8px 20px rgba(47,65,86,0.08); --sombra-fuerte:0 14px 34px rgba(47,65,86,0.14); --radio-card:18px; --sidebar-width:280px;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:var(--fondo-general); color:var(--texto-principal); font-family:'Work Sans', sans-serif; }
+    a { text-decoration:none; }
+    .vista-dashboard { display:grid; grid-template-columns: var(--sidebar-width) 1fr; min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; padding:24px 20px 22px; background:radial-gradient(circle at top left, rgba(255,237,214,0.18), transparent 24%), linear-gradient(180deg, #243447 0%, #2F4156 54%, #314964 100%); color:var(--blanco); display:flex; flex-direction:column; gap:18px; }
+    .escudo-logo { display:flex; align-items:center; gap:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.14); }
+    .circulo-escudo { width:46px; height:46px; border-radius:12px; background:linear-gradient(145deg, var(--durazno-claro), #f7dcc0); color:var(--azul-oscuro); display:grid; place-items:center; font-family:'Fraunces', serif; font-weight:700; }
+    .texto-logo { font-size:0.9rem; line-height:1.3; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; }
+    .chip-permisos { padding:10px 12px; border-radius:999px; background:rgba(255,237,214,0.16); color:#fff6ea; font-size:0.78rem; font-weight:600; border:1px solid rgba(255,255,255,0.14); text-align:center; }
+    .menu-navegacion { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+    .grupo-menu { border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); overflow:hidden; }
+    .boton-grupo { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; background:transparent; color:var(--blanco); border:none; text-align:left; cursor:pointer; font-size:0.94rem; font-weight:600; }
+    .boton-grupo .flecha { transition: transform 0.25s ease; }
+    .grupo-menu.abierto .flecha { transform: rotate(180deg); }
+    .subitems { max-height:0; overflow:hidden; transition:max-height 0.3s ease; background:rgba(0,0,0,0.08); }
+    .grupo-menu.abierto .subitems { max-height:220px; }
+    .item-menu { display:block; color:rgba(255,255,255,0.95); padding:10px 14px 10px 28px; font-size:0.9rem; border-top:1px solid rgba(255,255,255,0.08); }
+    .item-menu:hover { background: rgba(255,237,214,0.12); }
+    .seccion-usuario { margin-top:auto; padding-top:16px; border-top:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; gap:12px; }
+    .avatar-usuario { width:42px; height:42px; border-radius:50%; background:linear-gradient(145deg, var(--durazno-claro), #fefdfb); color:var(--azul-oscuro); display:grid; place-items:center; font-weight:700; font-family:'Fraunces', serif; flex-shrink:0; }
+    .datos-usuario .nombre { font-weight:700; font-size:0.92rem; }
+    .datos-usuario .rol { color:rgba(255,255,255,0.72); font-size:0.8rem; }
+    .cerrar-sesion { color:#ffe9c8; font-size:0.82rem; font-weight:600; margin-top:6px; display:inline-block; }
+    .contenido { display:grid; grid-template-rows:76px 1fr; min-height:100vh; }
+    .topbar { position:sticky; top:0; z-index:9; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 28px; background:rgba(244,248,250,0.94); backdrop-filter:blur(10px); border-bottom:1px solid rgba(86,124,141,0.15); }
+    .migas { display:flex; align-items:center; gap:8px; color:var(--texto-secundario); font-size:0.88rem; font-weight:600; }
+    .migas .actual { color:var(--azul-oscuro); }
+    .topbar-acciones { display:flex; align-items:center; gap:12px; }
+    .chip-rol { padding:8px 12px; border-radius:999px; background:var(--azul-claro); color:var(--azul-oscuro); font-size:0.78rem; font-weight:700; }
+    .boton-notificaciones { position:relative; width:42px; height:42px; border-radius:50%; border:1px solid rgba(86,124,141,0.28); background:var(--blanco); cursor:pointer; box-shadow:var(--sombra-suave); }
+    .boton-notificaciones::before { content:'🔔'; font-size:1rem; }
+    .boton-notificaciones::after { content:''; position:absolute; top:7px; right:7px; width:10px; height:10px; border-radius:50%; background:#f56c5d; border:2px solid var(--blanco); }
+    .panel-principal { padding:28px; }
+    .encabezado { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:22px; }
+    .encabezado h1 { margin:0 0 6px; font-family:'Fraunces', serif; font-size:clamp(1.9rem, 2vw, 2.35rem); }
+    .encabezado p { margin:0; color:var(--texto-secundario); font-size:0.94rem; }
+    .resumen-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+    .tarjeta { background:var(--blanco); border:1px solid rgba(86,124,141,0.16); border-radius:var(--radio-card); box-shadow:var(--sombra-suave); padding:18px; }
+    .tarjeta .label { color:var(--texto-secundario); font-size:0.83rem; font-weight:700; margin-bottom:10px; }
+    .tarjeta .valor { font-family:'Fraunces', serif; font-size:1.55rem; color:var(--azul-oscuro); margin-bottom:4px; }
+    .tarjeta .subvalor { color:var(--texto-secundario); font-size:0.82rem; }
+    .grid-2 { display:grid; grid-template-columns: 1.1fr 0.9fr; gap:18px; }
+    .card { background:var(--blanco); border:1px solid rgba(86,124,141,0.16); border-radius:20px; box-shadow:var(--sombra-suave); padding:22px; }
+    .card h2 { margin:0 0 16px; font-family:'Fraunces', serif; color:var(--azul-oscuro); }
+    .reporte-card { display:flex; align-items:center; gap:14px; border:1px solid rgba(86,124,141,0.16); border-radius:16px; padding:14px; margin-bottom:12px; background:#fbfdff; }
+    .icono { width:48px; height:48px; border-radius:12px; background:var(--durazno-claro); display:grid; place-items:center; color:var(--azul-oscuro); font-size:1.2rem; }
+    .reporte-card strong { display:block; margin-bottom:2px; color:var(--azul-oscuro); }
+    .reporte-card span { color:var(--texto-secundario); font-size:0.82rem; }
+    .btn-exportar { display:inline-flex; align-items:center; justify-content:center; padding:9px 12px; border-radius:10px; background:var(--azul-oscuro); color:var(--blanco); font-weight:700; border:none; cursor:pointer; }
+    .chart { display:flex; align-items:flex-end; gap:14px; height:250px; padding-top:10px; }
+    .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
+    .bar { width:100%; max-width:52px; border-radius:12px 12px 6px 6px; background:linear-gradient(180deg, #8fb1c4 0%, #2F4156 100%); }
+    .bar-label { color:var(--texto-secundario); font-size:0.75rem; font-weight:700; }
+    @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="vista-dashboard">
+    <aside class="sidebar">
+      <div class="escudo-logo"><div class="circulo-escudo">FM</div><div class="texto-logo">Fundación<br />María</div></div>
+      <div class="chip-permisos">Sesión con permisos de Administrador</div>
+      <nav class="menu-navegacion" aria-label="Menú principal">
+        <div class="grupo-menu abierto">
+          <button class="boton-grupo" type="button"><span>Administración</span><span class="flecha">▾</span></button>
+          <div class="subitems">
+            <a class="item-menu" href="dashboard.html">Dashboard</a>
+            <a class="item-menu" href="index.html">Login</a>
+            <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
+            <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
+            <a class="item-menu" href="horas-extra.html">Horas extra · aprobación</a>
+            <a class="item-menu" href="horas-extra-registro.html">Horas extra · registro</a>
+            <a class="item-menu" href="gestion-personal.html">Gestión del personal</a>
+            <a class="item-menu" href="reportes-estadisticas.html">Reportes y estadísticas</a>
+            <a class="item-menu" href="contenido-institucional.html">Página institucional</a>
+            <a class="item-menu" href="control-donaciones.html">Control de donaciones</a>
+          </div>
+        </div>
+      </nav>
+      <div class="seccion-usuario"><div class="avatar-usuario">AM</div><div class="datos-usuario"><div class="nombre">Alicia Moreno</div><div class="rol">Administrador</div><a href="index.html" class="cerrar-sesion">Cerrar sesión</a></div></div>
+    </aside>
+    <div class="contenido">
+      <header class="topbar">
+        <div class="migas"><span>Inicio</span><span>/</span><span>Reportes</span><span>/</span><span class="actual">Estadísticas</span></div>
+        <div class="topbar-acciones"><div class="chip-rol">Administrador</div><button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button></div>
+      </header>
+      <main class="panel-principal">
+        <section class="encabezado">
+          <div>
+            <h1>Reportes y estadísticas</h1>
+            <p>Visualizá el estado operativo del hogar y exportá reportes clave.</p>
+          </div>
+        </section>
+
+        <section class="resumen-grid">
+          <article class="tarjeta"><div class="label">Total residentes</div><div class="valor">128</div><div class="subvalor">Personas activas en el sistema</div></article>
+          <article class="tarjeta"><div class="label">Colaboradores</div><div class="valor">42</div><div class="subvalor">Personal habilitado en planta</div></article>
+          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor">184.5 h</div><div class="subvalor">Jornadas reportadas</div></article>
+          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor">$ 48.200</div><div class="subvalor">Monto acumulado</div></article>
+        </section>
+
+        <section class="grid-2">
+          <div class="card">
+            <h2>Reportes descargables</h2>
+            <div class="reporte-card">
+              <div class="icono">📄</div>
+              <div style="flex:1;"><strong>Reporte de residentes</strong><span>Listado completo con estado y asignación.</span></div>
+              <button class="btn-exportar" type="button">Exportar a Excel</button>
+            </div>
+            <div class="reporte-card">
+              <div class="icono">🧾</div>
+              <div style="flex:1;"><strong>Resumen de colaborador</strong><span>Detalle horario y horas extra aprobadas.</span></div>
+              <button class="btn-exportar" type="button">Exportar a Excel</button>
+            </div>
+            <div class="reporte-card">
+              <div class="icono">💰</div>
+              <div style="flex:1;"><strong>Reporte financiero</strong><span>Donaciones, egresos y situación mensual.</span></div>
+              <button class="btn-exportar" type="button">Exportar a Excel</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Tendencia de horas extra</h2>
+            <div class="chart">
+              <div class="bar-col"><div class="bar" style="height: 38%;"></div><div class="bar-label">Ene</div></div>
+              <div class="bar-col"><div class="bar" style="height: 52%;"></div><div class="bar-label">Feb</div></div>
+              <div class="bar-col"><div class="bar" style="height: 70%;"></div><div class="bar-label">Mar</div></div>
+              <div class="bar-col"><div class="bar" style="height: 60%;"></div><div class="bar-label">Abr</div></div>
+              <div class="bar-col"><div class="bar" style="height: 82%;"></div><div class="bar-label">May</div></div>
+              <div class="bar-col"><div class="bar" style="height: 76%;"></div><div class="bar-label">Jun</div></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const grupos = document.querySelectorAll('.grupo-menu');
+    grupos.forEach((grupo) => {
+      const boton = grupo.querySelector('.boton-grupo');
+      boton.addEventListener('click', () => {
+        const abierto = grupo.classList.contains('abierto');
+        grupos.forEach((item) => item.classList.remove('abierto'));
+        if (!abierto) grupo.classList.add('abierto');
+      });
+    });
+  </script>
+</body>
+</html>
