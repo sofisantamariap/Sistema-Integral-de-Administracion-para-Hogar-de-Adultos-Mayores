@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Gestión de Usuarios - Fundación María</title>
+
+    <!-- CSS existente del proyecto -->
+    <link rel="stylesheet" href="../assets/css/global.css">
+
+    <!-- Fuentes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --azul-oscuro: #2F4156;
+            --azul-acero: #567C8D;
+            --azul-claro: #C8D9E6;
+            --durazno-claro: #FFEDD6;
+            --blanco: #FFFFFF;
+            --fondo-general: #F4F8FA;
+            --verde: #2F9E72;
+            --rojo: #C95B5B;
+            --gris: #8F9BAA;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--fondo-general);
+            color: var(--azul-oscuro);
+            font-family: 'Work Sans', sans-serif;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /*ESTRUCTURA*/
+
+        .vista-dashboard {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /*SIDEBAR*/
+
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 24px 20px;
+            background: linear-gradient(
+                180deg,
+                #243447 0%,
+                #2F4156 54%,
+                #314964 100%
+            );
+            color: white;
+
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .escudo-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,.14);
+        }
+
+        .circulo-escudo {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+
+            background: var(--durazno-claro);
+            color: var(--azul-oscuro);
+
+            display: grid;
+            place-items: center;
+
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+        }
+
+        .texto-logo {
+            font-size: .9rem;
+            line-height: 1.3;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .chip-permisos {
+            padding: 10px 12px;
+            border-radius: 999px;
+
+            background: rgba(255,237,214,.16);
+            color: #fff6ea;
+
+            font-size: .78rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .menu-navegacion {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .grupo-menu {
+            border-radius: 14px;
+            background: rgba(255,255,255,.04);
+            border: 1px solid rgba(255,255,255,.08);
+            overflow: hidden;
+        }
+
+        .boton-grupo {
+            width: 100%;
+            padding: 12px 14px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            background: transparent;
+            color: white;
+            border: none;
+
+            cursor: pointer;
+            font-size: .94rem;
+            font-weight: 600;
+        }
+
+        .subitems {
+            background: rgba(0,0,0,.08);
+        }
+
+        .item-menu {
+            display: block;
+            padding: 10px 14px 10px 28px;
+
+            color: rgba(255,255,255,.95);
+
+            font-size: .9rem;
+
+            border-top: 1px solid rgba(255,255,255,.08);
+        }
+
+        .item-menu:hover,
+        .item-menu.actual {
+            background: rgba(255,237,214,.12);
+        }
+
+        .seccion-usuario {
+            margin-top: auto;
+
+            padding-top: 16px;
+
+            border-top: 1px solid rgba(255,255,255,.14);
+
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar-usuario {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+
+            background: var(--durazno-claro);
+            color: var(--azul-oscuro);
+
+            display: grid;
+            place-items: center;
+
+            font-weight: 700;
+        }
+
+        .datos-usuario .nombre {
+            font-weight: 700;
+            font-size: .92rem;
+        }
+
+        .datos-usuario .rol {
+            color: rgba(255,255,255,.72);
+            font-size: .8rem;
+        }
+
+        /*CONTENIDO*/
+
+        .contenido {
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 76px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 14px 28px;
+
+            background: rgba(244,248,250,.94);
+
+            border-bottom: 1px solid rgba(86,124,141,.15);
+        }
+
+        .migas {
+            display: flex;
+            gap: 8px;
+
+            color: var(--azul-acero);
+
+            font-size: .88rem;
+            font-weight: 600;
+        }
+
+        .migas .actual {
+            color: var(--azul-oscuro);
+        }
+
+        .chip-rol {
+            padding: 8px 12px;
+
+            border-radius: 999px;
+
+            background: var(--azul-claro);
+            color: var(--azul-oscuro);
+
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
+        /*PRINCIPAL*/
+
+        .panel-principal {
+            padding: 28px;
+        }
+
+        .encabezado {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+
+            gap: 18px;
+
+            margin-bottom: 22px;
+        }
+
+        .encabezado h1 {
+            margin: 0 0 6px;
+
+            font-family: 'Fraunces', serif;
+
+            font-size: 2.2rem;
+        }
+
+        .encabezado p {
+            margin: 0;
+
+            color: var(--azul-acero);
+
+            font-size: .94rem;
+        }
+
+        /*BOTONES*/
+
+        .btn-primary {
+            padding: 12px 18px;
+
+            border: none;
+            border-radius: 14px;
+
+            background: var(--azul-oscuro);
+            color: white;
+
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            opacity: .92;
+        }
+
+        .btn-secondary {
+            padding: 11px 16px;
+
+            border-radius: 14px;
+
+            background: transparent;
+
+            color: var(--azul-oscuro);
+
+            border: 1px solid rgba(86,124,141,.24);
+
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        .btn-danger {
+            padding: 11px 16px;
+
+            border-radius: 14px;
+
+            border: none;
+
+            background: rgba(201,91,91,.14);
+            color: var(--rojo);
+
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        /*FILTROS*/
+
+        .filtros {
+            display: grid;
+            grid-template-columns: 1.5fr .8fr;
+
+            gap: 12px;
+
+            margin-bottom: 18px;
+        }
+
+        .campo {
+            display: flex;
+            flex-direction: column;
+
+            gap: 7px;
+        }
+
+        .campo label {
+            font-size: .82rem;
+
+            color: var(--azul-acero);
+
+            font-weight: 700;
+        }
+
+        .campo input,
+        .campo select {
+            width: 100%;
+
+            padding: 11px 12px;
+
+            border: 1px solid rgba(86,124,141,.28);
+
+            border-radius: 12px;
+
+            font: inherit;
+
+            color: var(--azul-oscuro);
+
+            background: #fbfdff;
+        }
+
+        /*TABLA*/
+
+        .tabla-wrap {
+            overflow-x: auto;
+
+            background: white;
+
+            border: 1px solid rgba(86,124,141,.16);
+
+            border-radius: 18px;
+        }
+
+        table {
+            width: 100%;
+
+            border-collapse: collapse;
+
+            min-width: 900px;
+        }
+
+        thead {
+            background: #f7fafc;
+        }
+
+        th,
+        td {
+            padding: 14px 16px;
+
+            text-align: left;
+
+            border-bottom: 1px solid rgba(86,124,141,.16);
+        }
+
+        th {
+            color: var(--azul-acero);
+
+            font-size: .72rem;
+
+            text-transform: uppercase;
+
+            letter-spacing: .04em;
+        }
+
+        .persona-cell {
+            display: flex;
+            align-items: center;
+
+            gap: 12px;
+        }
+
+        .avatar-mini {
+            width: 42px;
+            height: 42px;
+
+            border-radius: 50%;
+
+            background: var(--azul-claro);
+
+            display: grid;
+            place-items: center;
+        }
+
+        .nombre-usuario {
+            font-weight: 700;
+        }
+
+        .correo-usuario {
+            color: var(--azul-acero);
+
+            font-size: .78rem;
+        }
+
+        /*ESTADOS*/
+
+        .badge {
+            display: inline-flex;
+
+            padding: 6px 10px;
+
+            border-radius: 999px;
+
+            font-size: .76rem;
+
+            font-weight: 700;
+        }
+
+        .badge.activo {
+            background: rgba(47,158,114,.14);
+            color: var(--verde);
+        }
+
+        .badge.inactivo {
+            background: rgba(138,148,163,.18);
+            color: var(--gris);
+        }
+
+        /*ACCIONES*/
+
+        .acciones {
+            display: flex;
+            gap: 8px;
+        }
+
+        .accion {
+            width: 34px;
+            height: 34px;
+
+            border: none;
+            border-radius: 50%;
+
+            background: var(--azul-claro);
+            color: var(--azul-oscuro);
+
+            cursor: pointer;
+
+            font-weight: 700;
+        }
+
+        .accion.desactivar {
+            background: rgba(201,91,91,.14);
+            color: var(--rojo);
+        }
+
+        .accion.activar {
+            background: rgba(47,158,114,.14);
+            color: var(--verde);
+        }
+
+        .sin-resultados {
+            padding: 28px;
+
+            text-align: center;
+
+            color: var(--azul-acero);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /*MODALES*/
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+
+            background: rgba(21,32,46,.42);
+
+            display: none;
+
+            align-items: center;
+            justify-content: center;
+
+            padding: 20px;
+
+            z-index: 50;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            width: min(100%, 650px);
+
+            max-height: 90vh;
+
+            overflow-y: auto;
+
+            padding: 22px;
+
+            background: white;
+
+            border-radius: 20px;
+        }
+
+        .modal-card h2 {
+            margin: 0 0 5px;
+
+            font-family: 'Fraunces', serif;
+        }
+
+        .modal-card p {
+            margin: 0 0 18px;
+
+            color: var(--azul-acero);
+
+            font-size: .88rem;
+        }
+
+        .form-grid {
+            display: grid;
+
+            grid-template-columns: repeat(2, 1fr);
+
+            gap: 14px;
+        }
+
+        .campo.full {
+            grid-column: 1 / -1;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+
+            gap: 10px;
+
+            margin-top: 18px;
+        }
+
+        .alerta {
+            margin-top: 10px;
+
+            padding: 11px 13px;
+
+            border-radius: 12px;
+
+            background: var(--durazno-claro);
+
+            font-size: .82rem;
+        }
+
+        /*RESPONSIVE*/
+
+        @media(max-width: 980px) {
+
+            .vista-dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: relative;
+                height: auto;
+            }
+
+            .filtros,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .campo.full {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="vista-dashboard">
+
+    <!--SIDEBAR-->
+
+    <aside class="sidebar">
+
+        <div class="escudo-logo">
+
+            <div class="circulo-escudo">
+                FM
+            </div>
+
+            <div class="texto-logo">
+                Fundación<br>
+                María
+            </div>
+
+        </div>
+
+        <div class="chip-permisos">
+            Sesión con permisos de Administrador
+        </div>
+
+        <nav class="menu-navegacion">
+
+            <div class="grupo-menu">
+
+                <button class="boton-grupo" type="button">
+                    <span>Administración</span>
+                    <span>▾</span>
+                </button>
+
+                <div class="subitems">
+
+                    <a class="item-menu"
+                       href="dashboard.html">
+                        Dashboard
+                    </a>
+
+                    <a class="item-menu"
+                       href="index.html">
+                        Login
+                    </a>
+
+                    <a class="item-menu"
+                       href="gestion-personal.html">
+                        Gestión del personal
+                    </a>
+
+                    <!-- NUEVO MÓDULO -->
+                    <a class="item-menu actual"
+                       href="gestion-usuarios.html">
+                        Gestión de usuarios
+                    </a>
+
+                    <a class="item-menu"
+                       href="reportes-estadisticas.html">
+                        Reportes y estadísticas
+                    </a>
+
+                    <a class="item-menu"
+                       href="contenido-institucional.html">
+                        Página institucional
+                    </a>
+
+                    <a class="item-menu"
+                       href="control-donaciones.html">
+                        Control de donaciones
+                    </a>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+        <div class="seccion-usuario">
+
+            <div class="avatar-usuario">
+                AM
+            </div>
+
+            <div class="datos-usuario">
+
+                <div class="nombre">
+                    Administrador
+                </div>
+
+                <div class="rol">
+                    Administrador
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!--CONTENIDO-->
+
+    <div class="contenido">
+
+        <header class="topbar">
+
+            <div class="migas">
+
+                <span>Administración</span>
+
+                <span>/</span>
+
+                <span class="actual">
+                    Gestión de usuarios
+                </span>
+
+            </div>
+
+            <div class="chip-rol">
+                Administrador
+            </div>
+
+        </header>
+
+
+        <main class="panel-principal">
+
+            <div class="encabezado">
+
+                <div>
+
+                    <h1>
+                        Gestión de usuarios
+                    </h1>
+
+                    <p>
+                        Registre, modifique y gestione el estado de los usuarios del sistema.
+                    </p>
+
+                </div>
+
+                <button
+                    id="btn-nuevo-usuario"
+                    class="btn-primary"
+                    type="button">
+
+                    + Registrar usuario
+
+                </button>
+
+            </div>
+
+
+            <!-- FILTROS -->
+
+            <section class="filtros">
+
+                <div class="campo">
+
+                    <label for="buscar-usuario">
+                        Buscar usuario
+                    </label>
+
+                    <input
+                        id="buscar-usuario"
+                        type="text"
+                        placeholder="Nombre, identificación o correo">
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="estado-usuario">
+                        Estado
+                    </label>
+
+                    <select id="estado-usuario">
+
+                        <option value="Todos">
+                            Todos
+                        </option>
+
+                        <option value="Activo">
+                            Activos
+                        </option>
+
+                        <option value="Inactivo">
+                            Inactivos
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </section>
+
+
+            <!-- TABLA -->
+
+            <section class="tabla-wrap">
+
+                <table id="tabla-usuarios">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Usuario
+                            </th>
+
+                            <th>
+                                Identificación
+                            </th>
+
+                            <th>
+                                Teléfono
+                            </th>
+
+                            <th>
+                                Rol
+                            </th>
+
+                            <th>
+                                Estado
+                            </th>
+
+                            <th>
+                                Acciones
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+                    </tbody>
+
+                </table>
+
+                <div
+                    id="sin-resultados"
+                    class="sin-resultados hidden">
+
+                    No se encontraron usuarios.
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+
+<!--MODAL REGISTRAR / MODIFICAR-->
+
+<div
+    id="modal-usuario"
+    class="modal-overlay"
+    aria-hidden="true">
+
+    <div
+        class="modal-card"
+        role="dialog"
+        aria-modal="true">
+
+        <h2 id="titulo-modal">
+            Registrar usuario
+        </h2>
+
+        <p id="descripcion-modal">
+            Complete la información del nuevo usuario.
+        </p>
+
+
+        <form id="form-usuario">
+
+            <input
+                id="id-usuario"
+                type="hidden">
+
+
+            <div class="form-grid">
+
+
+                <div class="campo">
+
+                    <label for="nombre-completo">
+                        Nombre completo
+                    </label>
+
+                    <input
+                        id="nombre-completo"
+                        type="text"
+                        maxlength="150"
+                        required>
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="identificacion">
+                        Identificación
+                    </label>
+
+                    <input
+                        id="identificacion"
+                        type="text"
+                        maxlength="30"
+                        required>
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="correo">
+                        Correo electrónico
+                    </label>
+
+                    <input
+                        id="correo"
+                        type="email"
+                        maxlength="150"
+                        required>
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="telefono">
+                        Teléfono
+                    </label>
+
+                    <input
+                        id="telefono"
+                        type="text"
+                        maxlength="30">
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="rol">
+                        Rol
+                    </label>
+
+                    <select id="rol">
+
+                        <option value="Administrador">
+                            Administrador
+                        </option>
+
+                        <option value="Colaborador">
+                            Colaborador
+                        </option>
+
+                        <option value="Consulta">
+                            Consulta
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="estado">
+                        Estado
+                    </label>
+
+                    <select id="estado">
+
+                        <option value="Activo">
+                            Activo
+                        </option>
+
+                        <option value="Inactivo">
+                            Inactivo
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div
+                    class="campo full"
+                    id="campo-contrasena">
+
+                    <label for="contrasena">
+                        Contraseña
+                    </label>
+
+                    <input
+                        id="contrasena"
+                        type="password"
+                        minlength="6"
+                        placeholder="Mínimo 6 caracteres">
+
+                    <div class="alerta">
+                        La contraseña se conectará con Oracle y deberá almacenarse de forma segura.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-actions">
+
+                <button
+                    id="btn-cancelar"
+                    class="btn-secondary"
+                    type="button">
+
+                    Cancelar
+
+                </button>
+
+
+                <button
+                    class="btn-primary"
+                    type="submit">
+
+                    Guardar usuario
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!--MODAL CONFIRMACIÓN-->
+
+<div
+    id="modal-confirmacion"
+    class="modal-overlay"
+    aria-hidden="true">
+
+    <div class="modal-card">
+
+        <h2 id="titulo-confirmacion">
+            Desactivar usuario
+        </h2>
+
+        <p id="texto-confirmacion">
+        </p>
+
+        <div class="modal-actions">
+
+            <button
+                id="btn-cancelar-confirmacion"
+                class="btn-secondary"
+                type="button">
+
+                Cancelar
+
+            </button>
+
+            <button
+                id="btn-confirmar-estado"
+                class="btn-danger"
+                type="button">
+
+                Desactivar
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- JS EXISTENTE -->
+<script src="../assets/js/app.js"></script>
+
+<!-- JS NUEVO -->
+<script src="../assets/js/usuarios.js"></script>
+
+</body>
+</html>
