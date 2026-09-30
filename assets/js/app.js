@@ -254,4 +254,27 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.href = resolved.pathname;
     });
   });
+
+  const seccionUsuario = document.querySelector('.seccion-usuario');
+  if (seccionUsuario) {
+    const calcularIniciales = (nombre) => {
+      const partes = (nombre || '').trim().split(' ').filter(Boolean);
+      if (partes.length === 0) return '--';
+      if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+      return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+    };
+
+    fetch('/api/sesion', { headers: { Accept: 'application/json' } })
+      .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
+      .then((datos) => {
+        if (!datos || !datos.ok) return;
+        const nombreEl = seccionUsuario.querySelector('.datos-usuario .nombre');
+        const rolEl = seccionUsuario.querySelector('.datos-usuario .rol');
+        const avatarEl = seccionUsuario.querySelector('.avatar-usuario');
+        if (nombreEl) nombreEl.textContent = datos.nombre_completo;
+        if (rolEl) rolEl.textContent = datos.rol;
+        if (avatarEl) avatarEl.textContent = calcularIniciales(datos.nombre_completo);
+      })
+      .catch(() => {});
+  }
 });

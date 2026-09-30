@@ -201,6 +201,14 @@
             font-size: .8rem;
         }
 
+        .cerrar-sesion {
+            color: #ffe9c8;
+            font-size: .82rem;
+            font-weight: 600;
+            margin-top: 6px;
+            display: inline-block;
+        }
+
         /*CONTENIDO*/
 
         .contenido {
@@ -663,7 +671,7 @@
                     </a>
 
                     <a class="item-menu"
-                       href="index.html">
+                       href="/login">
                         Login
                     </a>
 
@@ -714,6 +722,10 @@
                 <div class="rol">
                     Administrador
                 </div>
+
+                <a href="/logout" class="cerrar-sesion">
+                    Cerrar sesión
+                </a>
 
             </div>
 
@@ -972,6 +984,21 @@
 
                 <div class="campo">
 
+                    <label for="nombre-usuario">
+                        Nombre de usuario
+                    </label>
+
+                    <input
+                        id="nombre-usuario"
+                        type="text"
+                        maxlength="50"
+                        required>
+
+                </div>
+
+
+                <div class="campo">
+
                     <label for="rol">
                         Rol
                     </label>
@@ -1031,7 +1058,7 @@
                         placeholder="Mínimo 6 caracteres">
 
                     <div class="alerta">
-                        La contraseña se conectará con Oracle y deberá almacenarse de forma segura.
+                        La contraseña se guarda cifrada (hash) en Oracle, igual que en el inicio de sesión.
                     </div>
 
                 </div>

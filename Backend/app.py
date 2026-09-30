@@ -1,6 +1,53 @@
-from conexion import obtener_conexion
+import os
+from pathlib import Path
 
-with obtener_conexion() as conexion:
-    with conexion.cursor() as cursor:
-        cursor.execute("SELECT USER FROM DUAL")
-        print(cursor.fetchone())
+from flask import Flask, redirect, send_from_directory, url_for
+from flask_login import current_user, login_required
+
+import auth
+import usuarios_api
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PAGINAS_DIR = BASE_DIR / "paginas"
+ASSETS_DIR = BASE_DIR / "assets"
+
+app = Flask(__name__, static_folder=str(ASSETS_DIR), static_url_path="/assets")
+app.secret_key = os.getenv("FLASK_SECRET_KEY") or os.urandom(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("FLASK_ENV") == "production"
+
+auth.init_app(app)
+usuarios_api.init_app(app)
+
+
+@app.route("/")
+def inicio():
+    if current_user.is_authenticated:
+        return redirect(url_for("paginas_estaticas", filename="dashboard.html"))
+    return redirect(url_for("auth.login"))
+
+
+@app.route("/paginas/<path:filename>")
+@login_required
+def paginas_estaticas(filename):
+    return send_from_directory(PAGINAS_DIR, filename)
+
+
+@app.route("/api/sesion")
+@login_required
+def sesion_actual():
+    """Datos del usuario logueado, para que el sidebar deje de mostrar un nombre fijo."""
+    return {
+        "ok": True,
+        "nombre_completo": current_user.nombre_completo,
+        "nombre_usuario": current_user.nombre_usuario,
+        "rol": current_user.rol_principal.capitalize(),
+    }
+
+
+if __name__ == "__main__":
+    puerto = int(os.getenv("FLASK_PORT", "5000"))
+    depurar = os.getenv("FLASK_ENV") != "production"
+    app.run(host="127.0.0.1", port=puerto, debug=depurar)
+

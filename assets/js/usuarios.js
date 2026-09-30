@@ -1,43 +1,11 @@
-const usuariosIniciales = [
+/* Fuente de datos: API Flask /api/usuarios -> Oracle (ya no localStorage) */
 
-    {
-        id: 1,
-        nombre: "Sofia Santamaria",
-        identificacion: "1 2345 6789",
-        correo: "sofia@fundacionmaria.org",
-        telefono: "1111-1111",
-        rol: "Administrador",
-        estado: "Activo"
-    },
-
-   {
-        id: 2,
-        nombre: "Sofia Santamaria",
-        identificacion: "1 2345 6789",
-        correo: "sofia@fundacionmaria.org",
-        telefono: "1111-1111",
-        rol: "Administrador",
-        estado: "Activo"
-    },
-
-    {
-        id: 3,
-        nombre: "Sofia Santamaria",
-        identificacion: "1 2345 6789",
-        correo: "sofia@fundacionmaria.org",
-        telefono: "1111-1111",
-        rol: "Administrador",
-        estado: "Activo"
-    }
-
-];
+const API_USUARIOS = "/api/usuarios";
 
 
-/*CARGAR USUARIOS*/
+/* Usuarios cargados desde Oracle */
 
-let usuarios = JSON.parse(
-    localStorage.getItem("fundacionMariaUsuarios")
-) || usuariosIniciales;
+let usuarios = [];
 
 
 /* Usuario seleccionado para activar/desactivar */
@@ -73,17 +41,9 @@ const form = document.getElementById(
     "form-usuario"
 );
 
-
-/*GUARDAR USUARIOS*/
-
-function guardarUsuarios() {
-
-    localStorage.setItem(
-        "fundacionMariaUsuarios",
-        JSON.stringify(usuarios)
-    );
-
-}
+const sinResultados = document.getElementById(
+    "sin-resultados"
+);
 
 
 /*PROTEGER HTML */
@@ -104,6 +64,75 @@ function escapeHtml(valor) {
             }[caracter];
 
         });
+
+}
+
+
+/*LLAMADA GENERICA A LA API DE USUARIOS (Flask -> Oracle)*/
+
+async function apiUsuarios(ruta, opciones = {}) {
+
+    const respuesta = await fetch(
+        `${API_USUARIOS}${ruta}`,
+        {
+            headers: { "Content-Type": "application/json" },
+            ...opciones
+        }
+    );
+
+    let cuerpo = null;
+
+    try {
+        cuerpo = await respuesta.json();
+    } catch (error) {
+        cuerpo = null;
+    }
+
+    if (!respuesta.ok || !cuerpo || cuerpo.ok === false) {
+
+        const mensaje =
+            (cuerpo && cuerpo.error) ||
+            "No se pudo completar la operación.";
+
+        throw new Error(mensaje);
+
+    }
+
+    return cuerpo;
+
+}
+
+
+/*CARGAR USUARIOS DESDE ORACLE*/
+
+async function cargarUsuarios() {
+
+    try {
+
+        const resultado = await apiUsuarios("");
+
+        usuarios = resultado.usuarios || [];
+
+        renderUsuarios();
+
+    } catch (error) {
+
+        console.error("No se pudieron cargar los usuarios:", error);
+
+        if (tbody) {
+            tbody.innerHTML = "";
+        }
+
+        if (sinResultados) {
+
+            sinResultados.textContent =
+                "No se pudieron cargar los usuarios desde el servidor.";
+
+            sinResultados.classList.remove("hidden");
+
+        }
+
+    }
 
 }
 
@@ -132,7 +161,7 @@ function renderUsuarios() {
 
             const coincideTexto =
                 !texto ||
-                `${usuario.nombre}
+                `${usuario.nombre_completo}
                 ${usuario.identificacion}
                 ${usuario.correo}`
                 .toLowerCase()
@@ -154,7 +183,7 @@ function renderUsuarios() {
 
 
             const iniciales =
-                obtenerIniciales(usuario.nombre);
+                obtenerIniciales(usuario.nombre_completo);
 
 
             return `
@@ -176,7 +205,7 @@ function renderUsuarios() {
                                 <div class="nombre-usuario">
 
                                     ${escapeHtml(
-                                        usuario.nombre
+                                        usuario.nombre_completo
                                     )}
 
                                 </div>
@@ -303,13 +332,10 @@ function renderUsuarios() {
         .join("");
 
 
-    const sinResultados =
-        document.getElementById(
-            "sin-resultados"
-        );
-
-
     if (sinResultados) {
+
+        sinResultados.textContent =
+            "No se encontraron usuarios.";
 
         sinResultados.classList.toggle(
             "hidden",
@@ -372,10 +398,15 @@ function renderUsuarios() {
 function obtenerIniciales(nombre) {
 
     const partes =
-        nombre
+        (nombre || "")
             .trim()
             .split(" ")
             .filter(Boolean);
+
+
+    if (partes.length === 0) {
+        return "--";
+    }
 
 
     if (partes.length === 1) {
@@ -509,7 +540,7 @@ function abrirFormulario(id = null) {
 
         document.getElementById(
             "nombre-completo"
-        ).value = usuario.nombre;
+        ).value = usuario.nombre_completo;
 
 
         document.getElementById(
@@ -524,7 +555,12 @@ function abrirFormulario(id = null) {
 
         document.getElementById(
             "telefono"
-        ).value = usuario.telefono;
+        ).value = usuario.telefono || "";
+
+
+        document.getElementById(
+            "nombre-usuario"
+        ).value = usuario.nombre_usuario || "";
 
 
         document.getElementById(
@@ -612,7 +648,7 @@ function prepararCambioEstado(id) {
 
 
         texto.textContent =
-            `¿Desea activar a ${usuario.nombre}?`;
+            `¿Desea activar a ${usuario.nombre_completo}?`;
 
 
         boton.textContent =
@@ -625,7 +661,7 @@ function prepararCambioEstado(id) {
 
 
         texto.textContent =
-            `¿Desea desactivar a ${usuario.nombre}? El usuario no será eliminado del sistema.`;
+            `¿Desea desactivar a ${usuario.nombre_completo}? El usuario no será eliminado del sistema.`;
 
 
         boton.textContent =
@@ -645,7 +681,7 @@ function prepararCambioEstado(id) {
 
 form?.addEventListener(
     "submit",
-    event => {
+    async event => {
 
         event.preventDefault();
 
@@ -655,12 +691,12 @@ form?.addEventListener(
                 document.getElementById(
                     "id-usuario"
                 ).value
-            );
+            ) || null;
 
 
         const datos = {
 
-            nombre:
+            nombre_completo:
                 document.getElementById(
                     "nombre-completo"
                 ).value.trim(),
@@ -680,6 +716,11 @@ form?.addEventListener(
                     "telefono"
                 ).value.trim(),
 
+            nombre_usuario:
+                document.getElementById(
+                    "nombre-usuario"
+                ).value.trim(),
+
             rol:
                 document.getElementById(
                     "rol"
@@ -696,13 +737,14 @@ form?.addEventListener(
         /*VALIDACIÓN*/
 
         if (
-            !datos.nombre ||
+            !datos.nombre_completo ||
             !datos.identificacion ||
-            !datos.correo
+            !datos.correo ||
+            !datos.nombre_usuario
         ) {
 
             alert(
-                "Complete los campos obligatorios."
+                "Complete los campos obligatorios (incluyendo nombre de usuario)."
             );
 
             return;
@@ -710,57 +752,78 @@ form?.addEventListener(
         }
 
 
-        /*MODIFICAR*/
+        if (!id) {
 
-        if (id) {
+            const contrasena =
+                document.getElementById(
+                    "contrasena"
+                ).value;
 
-            const indice =
-                usuarios.findIndex(
-                    usuario =>
-                        usuario.id === id
+
+            if (!contrasena || contrasena.length < 6) {
+
+                alert(
+                    "La contraseña debe tener al menos 6 caracteres."
                 );
 
-
-            if (indice >= 0) {
-
-                usuarios[indice] = {
-
-                    ...usuarios[indice],
-
-                    ...datos
-
-                };
+                return;
 
             }
 
-        }
 
-
-        /*REGISTRAR*/
-
-        else {
-
-            const nuevoUsuario = {
-
-                id: Date.now(),
-
-                ...datos
-
-            };
-
-
-            usuarios.push(
-                nuevoUsuario
-            );
+            datos.contrasena = contrasena;
 
         }
 
 
-        guardarUsuarios();
+        const botonGuardar =
+            form.querySelector('button[type="submit"]');
 
-        renderUsuarios();
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
+        }
 
-        cerrarModal();
+
+        try {
+
+            if (id) {
+
+                await apiUsuarios(
+                    `/${id}`,
+                    {
+                        method: "PUT",
+                        body: JSON.stringify(datos)
+                    }
+                );
+
+            } else {
+
+                await apiUsuarios(
+                    "",
+                    {
+                        method: "POST",
+                        body: JSON.stringify(datos)
+                    }
+                );
+
+            }
+
+
+            await cargarUsuarios();
+
+            cerrarModal();
+
+        } catch (error) {
+
+            alert(error.message);
+
+        } finally {
+
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+            }
+
+        }
 
     }
 );
@@ -817,39 +880,55 @@ document
     )
     ?.addEventListener(
         "click",
-        () => {
+        async () => {
 
             if (!usuarioPendiente) {
                 return;
             }
 
 
-            if (
-                usuarioPendiente.estado ===
-                "Activo"
-            ) {
+            const activar =
+                usuarioPendiente.estado === "Inactivo";
 
-                usuarioPendiente.estado =
-                    "Inactivo";
+            const boton =
+                document.getElementById(
+                    "btn-confirmar-estado"
+                );
 
-            } else {
-
-                usuarioPendiente.estado =
-                    "Activo";
-
+            if (boton) {
+                boton.disabled = true;
             }
 
 
-            guardarUsuarios();
+            try {
 
-            renderUsuarios();
+                await apiUsuarios(
+                    `/${usuarioPendiente.id}/estado`,
+                    {
+                        method: "PATCH",
+                        body: JSON.stringify({ activo: activar })
+                    }
+                );
 
 
-            usuarioPendiente = null;
+                await cargarUsuarios();
 
+            } catch (error) {
 
-            modalConfirmacion
-                ?.classList.remove("show");
+                alert(error.message);
+
+            } finally {
+
+                if (boton) {
+                    boton.disabled = false;
+                }
+
+                usuarioPendiente = null;
+
+                modalConfirmacion
+                    ?.classList.remove("show");
+
+            }
 
         }
     );
@@ -907,4 +986,6 @@ modalConfirmacion?.addEventListener(
 
     }
 );
-renderUsuarios();
+
+
+cargarUsuarios();
