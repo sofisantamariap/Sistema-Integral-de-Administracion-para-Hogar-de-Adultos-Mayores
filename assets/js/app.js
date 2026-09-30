@@ -256,7 +256,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const seccionUsuario = document.querySelector('.seccion-usuario');
-  if (seccionUsuario) {
+  const menuPrincipal = document.querySelector('.menu-navegacion, aside nav');
+  if (seccionUsuario || menuPrincipal) {
     const calcularIniciales = (nombre) => {
       const partes = (nombre || '').trim().split(' ').filter(Boolean);
       if (partes.length === 0) return '--';
@@ -269,16 +270,17 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((datos) => {
         if (!datos || !datos.ok) return;
         if ((datos.permisos || []).includes('roles.consultar')) {
-          const menu = document.querySelector('.menu-navegacion');
+          const menu = menuPrincipal;
           if (menu && !menu.querySelector('a[href="/roles/"]')) {
             const enlace = document.createElement('a');
-            enlace.className = 'item-menu';
+            enlace.className = menu.querySelector('.item-nav') ? 'item-nav' : 'item-menu';
             enlace.href = '/roles/';
             enlace.textContent = 'Roles y permisos';
-            // Acceso directo fuera del submenú, cuya altura limitada oculta los últimos enlaces.
+            // Mantiene el acceso visible fuera de los submenús.
             menu.prepend(enlace);
           }
         }
+        if (!seccionUsuario) return;
         const nombreEl = seccionUsuario.querySelector('.datos-usuario .nombre');
         const rolEl = seccionUsuario.querySelector('.datos-usuario .rol');
         const avatarEl = seccionUsuario.querySelector('.avatar-usuario');
