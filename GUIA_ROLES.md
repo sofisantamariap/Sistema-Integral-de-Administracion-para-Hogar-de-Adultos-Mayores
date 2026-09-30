@@ -4,10 +4,10 @@ Permite crear y modificar roles, asignar y retirar permisos, activar o desactiva
 
 ## Usar el módulo
 
-- Seleccionar un rol y pulsar **Editar datos** para cambiar su nombre o descripción.
-- Pulsar **Modificar permisos**, marcar o desmarcar las opciones e indicar el motivo.
-- Usar **Asignación de roles** para asociar roles a usuarios existentes.
-- Consultar **Historial de cambios** para revisar las modificaciones.
+- Seleccionar un rol y pulsar Editar datos para cambiar su nombre o descripción.
+- Pulsar Modificar permisos, marcar o desmarcar las opciones e indicar el motivo.
+- Usar Asignación de roles para asociar roles a usuarios existentes.
+- Consultar Historial de cambios para revisar las modificaciones.
 
 La configuración incluye Administrador, Empleado, Secretario, Funcionario y Colaborador. Los roles anteriores se conservan. Un rol inactivo no concede accesos y no se permite retirar al último administrador.
 
