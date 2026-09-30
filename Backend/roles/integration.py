@@ -1,0 +1,48 @@
+"""Adaptador entre la sesión de Alice y la autorización persistida en Oracle."""
+import secrets
+
+from flask import redirect, request, session, url_for
+from flask_login import current_user
+
+from .api import register_roles, service, actor_id
+from .service import DomainError
+
+
+def integrate_roles(app, connection_factory=None):
+    if connection_factory is None:
+        from conexion import obtener_conexion
+        connection_factory = obtener_conexion
+
+    def authenticated_id():
+        return int(current_user.get_id()) if current_user.is_authenticated else None
+
+    app.config['ROLES_USER_RESOLVER'] = authenticated_id
+    register_roles(app, connection_factory)
+
+    @app.before_request
+    def authorize_integrated_routes():
+        endpoint = request.endpoint
+        permissions = {
+            'usuarios_api.listar_usuarios': 'usuarios.consultar',
+            'usuarios_api.crear_usuario': 'usuarios.crear',
+            'usuarios_api.modificar_usuario': 'usuarios.modificar',
+            'usuarios_api.cambiar_estado': 'usuarios.desactivar',
+            'roles.screen': 'roles.consultar',
+        }
+        permission = permissions.get(endpoint)
+        if endpoint == 'paginas_estaticas' and request.view_args.get('filename') == 'gestion-usuarios.html':
+            permission = 'usuarios.consultar'
+        if permission is None:
+            return None
+        if not current_user.is_authenticated:
+            if request.method == 'GET' and endpoint in ('roles.screen', 'paginas_estaticas'):
+                return redirect(url_for('auth.login', next=request.path))
+            raise DomainError('Inicie sesión para continuar.', 401)
+        identity = service().identity(actor_id())
+        if permission not in identity['permisos']:
+            raise DomainError('No tiene permiso para realizar esta acción.', 403)
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            expected = session.get('roles_csrf')
+            given = request.headers.get('X-CSRF-Token', '')
+            if not expected or not secrets.compare_digest(expected, given):
+                raise DomainError('La sesión de edición caducó. Recargue la página.', 403)

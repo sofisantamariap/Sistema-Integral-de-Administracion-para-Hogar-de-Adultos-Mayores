@@ -73,7 +73,7 @@ def _obtener_roles(conexion, id_usuario):
             SELECT r.NOMBRE_ROL
             FROM USUARIOS_ROLES ur
             JOIN ROLES r ON r.ID_ROL = ur.ID_ROL
-            WHERE ur.ID_USUARIO = :id_usuario
+            WHERE ur.ID_USUARIO = :id_usuario AND r.ESTADO = 'ACTIVO'
             """,
             id_usuario=id_usuario,
         )
@@ -183,6 +183,7 @@ def login():
         flash("Usuario o contraseña incorrectos.", "error")
         return render_template("login.html", next_url=siguiente), 401
 
+    session.clear()
     login_user(Usuario(fila[0], fila[1], fila[2], fila[3], roles))
     session.pop("csrf_token", None)
 
@@ -264,7 +265,7 @@ def registro():
 
             with conexion.cursor() as cursor:
                 cursor.execute(
-                    "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol",
+                    "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol AND ESTADO = 'ACTIVO'",
                     rol=ROL_PREDETERMINADO,
                 )
                 fila_rol = cursor.fetchone()

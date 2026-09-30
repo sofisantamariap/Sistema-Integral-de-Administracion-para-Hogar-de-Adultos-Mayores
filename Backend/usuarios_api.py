@@ -15,6 +15,17 @@ from flask_login import login_required
 from werkzeug.security import generate_password_hash
 
 from conexion import obtener_conexion
+from roles.api import actor_id, service
+from roles.service import DomainError
+
+def _autorizar_escritura(conexion, permiso):
+    with conexion.cursor() as cursor:
+        cursor.execute("LOCK TABLE roles, usuarios_roles, roles_permisos, usuarios IN EXCLUSIVE MODE WAIT 5")
+        service().require(cursor, actor_id(), permiso)
+
+def _conservar_administrador(conexion):
+    with conexion.cursor() as cursor:
+        service().preserve_admin(cursor)
 
 # Unico rol disponible hoy; se asigna a los usuarios creados desde este panel.
 ROL_PREDETERMINADO = "COLABORADOR"
@@ -141,6 +152,7 @@ def crear_usuario():
 
     try:
         with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, 'usuarios.crear')
             with conexion.cursor() as cursor:
                 if _buscar_duplicado(cursor, "NOMBRE_USUARIO", datos["nombre_usuario"]):
                     return jsonify({"ok": False, "error": "Ese nombre de usuario ya está en uso."}), 409
@@ -153,7 +165,7 @@ def crear_usuario():
 
             with conexion.cursor() as cursor:
                 cursor.execute(
-                    "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol",
+                    "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol AND ESTADO = 'ACTIVO'",
                     rol=ROL_PREDETERMINADO,
                 )
                 fila_rol = cursor.fetchone()
@@ -211,10 +223,16 @@ def modificar_usuario(id_usuario):
 
     try:
         with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, 'usuarios.modificar')
             with conexion.cursor() as cursor:
                 cursor.execute("SELECT 1 FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
                 if not cursor.fetchone():
                     return jsonify({"ok": False, "error": "El usuario no existe."}), 404
+
+            with conexion.cursor() as cursor:
+                cursor.execute("SELECT ESTADO FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
+                if cursor.fetchone()[0] != datos['estado']:
+                    service().require(cursor, actor_id(), 'usuarios.desactivar')
 
             for columna, mensaje in (
                 ("NOMBRE_USUARIO", "Ese nombre de usuario ya está en uso."),
@@ -270,6 +288,7 @@ def modificar_usuario(id_usuario):
                         id=id_usuario,
                     )
 
+            _conservar_administrador(conexion)
             conexion.commit()
     except oracledb.IntegrityError:
         return jsonify({"ok": False, "error": "El usuario, correo o identificación ya está registrado."}), 409
@@ -288,6 +307,7 @@ def cambiar_estado(id_usuario):
 
     try:
         with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, 'usuarios.desactivar')
             with conexion.cursor() as cursor:
                 cursor.execute("SELECT 1 FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
                 if not cursor.fetchone():
@@ -298,6 +318,7 @@ def cambiar_estado(id_usuario):
                     estado=nuevo_estado,
                     id=id_usuario,
                 )
+            _conservar_administrador(conexion)
             conexion.commit()
     except oracledb.Error as error:
         current_app.logger.error("Error al cambiar estado de usuario %s: %s", id_usuario, error)

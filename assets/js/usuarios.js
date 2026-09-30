@@ -72,10 +72,13 @@ function escapeHtml(valor) {
 
 async function apiUsuarios(ruta, opciones = {}) {
 
+    const sesion = await fetch('/roles/api/sesion');
+    if (!sesion.ok) throw new Error('Inicie sesión nuevamente.');
+    const identidad = await sesion.json();
     const respuesta = await fetch(
         `${API_USUARIOS}${ruta}`,
         {
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": identidad.csrf },
             ...opciones
         }
     );

@@ -6,6 +6,8 @@ from flask_login import current_user, login_required
 
 import auth
 import usuarios_api
+from roles.integration import integrate_roles
+from roles.api import service, actor_id
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PAGINAS_DIR = BASE_DIR / "paginas"
@@ -19,6 +21,7 @@ app.config["SESSION_COOKIE_SECURE"] = os.getenv("FLASK_ENV") == "production"
 
 auth.init_app(app)
 usuarios_api.init_app(app)
+integrate_roles(app)
 
 
 @app.route("/")
@@ -40,6 +43,7 @@ def sesion_actual():
     """Datos del usuario logueado, para que el sidebar deje de mostrar un nombre fijo."""
     return {
         "ok": True,
+        "permisos": service().identity(actor_id())["permisos"],
         "nombre_completo": current_user.nombre_completo,
         "nombre_usuario": current_user.nombre_usuario,
         "rol": current_user.rol_principal.capitalize(),

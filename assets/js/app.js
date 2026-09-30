@@ -268,6 +268,17 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
       .then((datos) => {
         if (!datos || !datos.ok) return;
+        if ((datos.permisos || []).includes('roles.consultar')) {
+          const menu = document.querySelector('.menu-navegacion');
+          if (menu && !menu.querySelector('a[href="/roles/"]')) {
+            const enlace = document.createElement('a');
+            enlace.className = 'item-menu';
+            enlace.href = '/roles/';
+            enlace.textContent = 'Roles y permisos';
+            // Acceso directo fuera del submenú, cuya altura limitada oculta los últimos enlaces.
+            menu.prepend(enlace);
+          }
+        }
         const nombreEl = seccionUsuario.querySelector('.datos-usuario .nombre');
         const rolEl = seccionUsuario.querySelector('.datos-usuario .rol');
         const avatarEl = seccionUsuario.querySelector('.avatar-usuario');

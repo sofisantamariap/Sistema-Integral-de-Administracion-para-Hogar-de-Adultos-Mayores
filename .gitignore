@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 Backend/__pycache__/
 Backend/.env
+
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.local.json
