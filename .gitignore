@@ -10,3 +10,5 @@ Backend/.env
 .env.*
 !.env.example
 *.local.json
+# Variables de entorno y contraseñas
+.env
