@@ -6,8 +6,12 @@ roles/permisos mas alla de asignar el rol por defecto a las cuentas nuevas
 usando las tablas ROLES/USUARIOS_ROLES ya existentes.
 """
 
+import os
 import re
 import secrets
+import smtplib
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from urllib.parse import urljoin, urlparse
 
 import oracledb
@@ -192,75 +196,157 @@ def login():
     return _redirigir_al_destino_tras_login()
 
 
+def _enviar_codigo_recuperacion(correo, codigo):
+    """Envía el código temporal usando la configuración SMTP del archivo .env."""
+    mail_user = os.getenv("MAIL_USER")
+    mail_password = os.getenv("MAIL_PASSWORD")
+    mail_host = os.getenv("MAIL_HOST", "smtp.gmail.com")
+    mail_port = int(os.getenv("MAIL_PORT", "587"))
+
+    if not mail_user or not mail_password:
+        raise RuntimeError("Faltan MAIL_USER y MAIL_PASSWORD en Backend/.env")
+
+    mensaje = EmailMessage()
+    mensaje["Subject"] = "Código para recuperar tu contraseña - Fundación María"
+    mensaje["From"] = mail_user
+    mensaje["To"] = correo
+    mensaje.set_content(
+        "Hola,\n\n"
+        "Recibimos una solicitud para recuperar la contraseña de tu cuenta en el "
+        "sistema de Fundación María.\n\n"
+        f"Tu código de recuperación es: {codigo}\n\n"
+        "El código es válido durante 10 minutos. Si no solicitaste este cambio, "
+        "puedes ignorar este correo.\n\n"
+        "Fundación María"
+    )
+
+    with smtplib.SMTP(mail_host, mail_port, timeout=20) as servidor:
+        servidor.ehlo()
+        servidor.starttls()
+        servidor.ehlo()
+        servidor.login(mail_user, mail_password)
+        servidor.send_message(mensaje)
+
+
 @auth_bp.route("/recuperar", methods=["GET", "POST"])
 def recuperar():
-    """Permite restablecer la contraseña de una cuenta activa usando su correo."""
+    """Envía un código temporal al correo y permite cambiar la contraseña."""
     if request.method == "GET":
         if current_user.is_authenticated:
             return _redirigir_al_destino_tras_login()
-        return render_template("recuperar.html")
+        recuperacion = session.get("recuperacion_contrasena") or {}
+        paso = "codigo" if recuperacion.get("correo") else "correo"
+        return render_template("recuperar.html", paso=paso, correo=recuperacion.get("correo", ""))
 
     if not _csrf_valido(request.form.get("csrf_token")):
         flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
-        return render_template("recuperar.html"), 400
+        return render_template("recuperar.html", paso="correo"), 400
 
-    correo = (request.form.get("correo") or "").strip()
-    contrasena = request.form.get("contrasena") or ""
-    confirmar_contrasena = request.form.get("confirmar_contrasena") or ""
+    accion = request.form.get("accion", "correo")
 
-    errores = []
-    if not correo:
-        errores.append("El correo electrónico es obligatorio.")
-    elif not _PATRON_CORREO.match(correo):
-        errores.append("El formato del correo electrónico no es válido.")
-    if len(contrasena) < 6:
-        errores.append("La contraseña debe tener al menos 6 caracteres.")
-    if contrasena != confirmar_contrasena:
-        errores.append("Las contraseñas no coinciden.")
+    if accion == "enviar_codigo":
+        correo = (request.form.get("correo") or "").strip()
+        if not correo:
+            flash("El correo electrónico es obligatorio.", "error")
+            return render_template("recuperar.html", paso="correo", correo=correo), 400
+        if not _PATRON_CORREO.match(correo):
+            flash("El formato del correo electrónico no es válido.", "error")
+            return render_template("recuperar.html", paso="correo", correo=correo), 400
 
-    if errores:
-        for error in errores:
-            flash(error, "error")
-        return render_template("recuperar.html", correo=correo), 400
+        try:
+            with obtener_conexion() as conexion:
+                with conexion.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT ID_USUARIO, ESTADO
+                        FROM USUARIOS
+                        WHERE UPPER(CORREO) = UPPER(:correo)
+                        """,
+                        correo=correo,
+                    )
+                    fila = cursor.fetchone()
 
-    try:
-        with obtener_conexion() as conexion:
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT ID_USUARIO, ESTADO
-                    FROM USUARIOS
-                    WHERE UPPER(CORREO) = UPPER(:correo)
-                    """,
-                    correo=correo,
-                )
-                fila = cursor.fetchone()
+            if not fila or (fila[1] or "").upper() != "ACTIVO":
+                flash("No encontramos una cuenta activa con ese correo.", "error")
+                return render_template("recuperar.html", paso="correo", correo=correo), 404
 
-                if not fila:
-                    flash("No encontramos una cuenta registrada con ese correo.", "error")
-                    return render_template("recuperar.html", correo=correo), 404
+            codigo = f"{secrets.randbelow(1_000_000):06d}"
+            session["recuperacion_contrasena"] = {
+                "id_usuario": int(fila[0]),
+                "correo": correo,
+                "codigo": codigo,
+                "expira": (datetime.now(timezone.utc) + timedelta(minutes=10)).timestamp(),
+            }
 
-                if (fila[1] or "").upper() != "ACTIVO":
-                    flash("La cuenta no está activa. Contacta al administrador.", "error")
-                    return render_template("recuperar.html", correo=correo), 403
+            _enviar_codigo_recuperacion(correo, codigo)
+            flash("Te enviamos un código de recuperación a tu correo.", "exito")
+            return render_template("recuperar.html", paso="codigo", correo=correo), 200
 
-                cursor.execute(
-                    """
-                    UPDATE USUARIOS
-                    SET CONTRASENA = :contrasena
-                    WHERE ID_USUARIO = :id_usuario
-                    """,
-                    contrasena=generate_password_hash(contrasena),
-                    id_usuario=fila[0],
-                )
-            conexion.commit()
-    except oracledb.Error as error:
-        current_app.logger.error("Error al recuperar contraseña: %s", error)
-        flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
-        return render_template("recuperar.html", correo=correo), 500
+        except oracledb.Error as error:
+            current_app.logger.error("Error al solicitar recuperación: %s", error)
+            session.pop("recuperacion_contrasena", None)
+            flash("No se pudo procesar la solicitud. Intenta más tarde.", "error")
+            return render_template("recuperar.html", paso="correo", correo=correo), 500
+        except (smtplib.SMTPException, OSError, RuntimeError) as error:
+            current_app.logger.error("Error al enviar código de recuperación: %s", error)
+            session.pop("recuperacion_contrasena", None)
+            flash("No se pudo enviar el correo. Verifica la configuración del correo del sistema.", "error")
+            return render_template("recuperar.html", paso="correo", correo=correo), 500
 
-    flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
-    return redirect(url_for("auth.login"))
+    if accion == "cambiar_contrasena":
+        recuperacion = session.get("recuperacion_contrasena") or {}
+        correo = recuperacion.get("correo", "")
+        codigo_ingresado = (request.form.get("codigo") or "").strip()
+        contrasena = request.form.get("contrasena") or ""
+        confirmar_contrasena = request.form.get("confirmar_contrasena") or ""
+
+        if not recuperacion or not correo:
+            flash("Solicita primero un código de recuperación.", "error")
+            return render_template("recuperar.html", paso="correo"), 400
+
+        if datetime.now(timezone.utc).timestamp() > float(recuperacion.get("expira", 0)):
+            session.pop("recuperacion_contrasena", None)
+            flash("El código de recuperación expiró. Solicita uno nuevo.", "error")
+            return render_template("recuperar.html", paso="correo"), 400
+
+        if not secrets.compare_digest(codigo_ingresado, str(recuperacion.get("codigo", ""))):
+            flash("El código de recuperación no es válido.", "error")
+            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+
+        if len(contrasena) < 6:
+            flash("La contraseña debe tener al menos 6 caracteres.", "error")
+            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+        if contrasena != confirmar_contrasena:
+            flash("Las contraseñas no coinciden.", "error")
+            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+
+        try:
+            with obtener_conexion() as conexion:
+                with conexion.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        UPDATE USUARIOS
+                        SET CONTRASENA = :contrasena
+                        WHERE ID_USUARIO = :id_usuario AND ESTADO = 'ACTIVO'
+                        """,
+                        contrasena=generate_password_hash(contrasena),
+                        id_usuario=int(recuperacion["id_usuario"]),
+                    )
+                    if cursor.rowcount != 1:
+                        flash("No se pudo actualizar la contraseña. Intenta nuevamente.", "error")
+                        return render_template("recuperar.html", paso="correo"), 400
+                conexion.commit()
+        except oracledb.Error as error:
+            current_app.logger.error("Error al actualizar contraseña recuperada: %s", error)
+            flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
+            return render_template("recuperar.html", paso="codigo", correo=correo), 500
+
+        session.pop("recuperacion_contrasena", None)
+        flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
+        return redirect(url_for("auth.login"))
+
+    flash("Solicitud de recuperación no válida.", "error")
+    return render_template("recuperar.html", paso="correo"), 400
 
 
 @auth_bp.route("/registro", methods=["GET", "POST"])
