@@ -192,6 +192,77 @@ def login():
     return _redirigir_al_destino_tras_login()
 
 
+@auth_bp.route("/recuperar", methods=["GET", "POST"])
+def recuperar():
+    """Permite restablecer la contraseña de una cuenta activa usando su correo."""
+    if request.method == "GET":
+        if current_user.is_authenticated:
+            return _redirigir_al_destino_tras_login()
+        return render_template("recuperar.html")
+
+    if not _csrf_valido(request.form.get("csrf_token")):
+        flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
+        return render_template("recuperar.html"), 400
+
+    correo = (request.form.get("correo") or "").strip()
+    contrasena = request.form.get("contrasena") or ""
+    confirmar_contrasena = request.form.get("confirmar_contrasena") or ""
+
+    errores = []
+    if not correo:
+        errores.append("El correo electrónico es obligatorio.")
+    elif not _PATRON_CORREO.match(correo):
+        errores.append("El formato del correo electrónico no es válido.")
+    if len(contrasena) < 6:
+        errores.append("La contraseña debe tener al menos 6 caracteres.")
+    if contrasena != confirmar_contrasena:
+        errores.append("Las contraseñas no coinciden.")
+
+    if errores:
+        for error in errores:
+            flash(error, "error")
+        return render_template("recuperar.html", correo=correo), 400
+
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT ID_USUARIO, ESTADO
+                    FROM USUARIOS
+                    WHERE UPPER(CORREO) = UPPER(:correo)
+                    """,
+                    correo=correo,
+                )
+                fila = cursor.fetchone()
+
+                if not fila:
+                    flash("No encontramos una cuenta registrada con ese correo.", "error")
+                    return render_template("recuperar.html", correo=correo), 404
+
+                if (fila[1] or "").upper() != "ACTIVO":
+                    flash("La cuenta no está activa. Contacta al administrador.", "error")
+                    return render_template("recuperar.html", correo=correo), 403
+
+                cursor.execute(
+                    """
+                    UPDATE USUARIOS
+                    SET CONTRASENA = :contrasena
+                    WHERE ID_USUARIO = :id_usuario
+                    """,
+                    contrasena=generate_password_hash(contrasena),
+                    id_usuario=fila[0],
+                )
+            conexion.commit()
+    except oracledb.Error as error:
+        current_app.logger.error("Error al recuperar contraseña: %s", error)
+        flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
+        return render_template("recuperar.html", correo=correo), 500
+
+    flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
+    return redirect(url_for("auth.login"))
+
+
 @auth_bp.route("/registro", methods=["GET", "POST"])
 def registro():
     if request.method == "GET":
