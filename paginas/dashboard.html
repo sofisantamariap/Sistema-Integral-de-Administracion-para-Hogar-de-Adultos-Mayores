@@ -644,15 +644,6 @@
     </div>
   </div>
 
-  <script>
-    const gruposMenu = document.querySelectorAll('.grupo-menu');
-    gruposMenu.forEach((grupo) => {
-      const boton = grupo.querySelector('.boton-grupo');
-      boton.addEventListener('click', () => {
-        const abierto = grupo.classList.toggle('abierto');
-        boton.setAttribute('aria-expanded', String(abierto));
-      });
-    });
-  </script>
+  <script defer src="/assets/js/app.js"></script>
 </body>
 </html>
