@@ -1,4 +1,4 @@
-"""AN01 v2. DDL aditivo separado de la transacción de permisos (Oracle hace commit en DDL)."""
+"""Actualiza roles según AN01. Oracle confirma los cambios de estructura por separado."""
 import oracledb
 from .policy import CATALOG, DEFAULTS, DESCRIPTIONS
 from .legacy_policy import DEFAULTS as OLD_DEFAULTS
@@ -30,7 +30,7 @@ def migrate_policy(factory):
                 if key in normalized:
                     raise RuntimeError('Hay roles duplicados por mayúsculas. No se actualizaron permisos.')
                 normalized[key] = role
-            # No sobrescribir una política que alguien haya personalizado desde la instalación.
+            # Conserva los permisos que ya se hayan personalizado.
             for name, desired in DEFAULTS.items():
                 role = normalized.get(name.casefold())
                 if not role:
@@ -63,7 +63,7 @@ def migrate_policy(factory):
                 service.audit(cursor,None,'ROLES',rid,'MIGRACION_AN01',before,service.role(cursor,rid),
                     'AN01 v2 aplicada desde consola Oracle autenticada; preserva usuarios, asignaciones y estados')
                 changed.append(name)
-            # No exige administrador cuando se prepara una base vacía antes del alta inicial.
+            # Una base nueva todavía puede no tener administrador.
             if rows(cursor,'SELECT id_usuario FROM usuarios_roles'):
                 service.preserve_admin(cursor)
             cursor.execute('INSERT INTO roles_migraciones(version) VALUES (:version)',version=VERSION)

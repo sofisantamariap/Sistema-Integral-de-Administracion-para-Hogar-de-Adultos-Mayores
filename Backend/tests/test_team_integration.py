@@ -1,4 +1,4 @@
-"""Ejecuta el login real de Alice contra una base aislada, sin tocar Oracle local."""
+"""Pruebas del inicio de sesión integrado sobre una base aislada."""
 import pytest
 from werkzeug.security import generate_password_hash
 from test_roles import setup

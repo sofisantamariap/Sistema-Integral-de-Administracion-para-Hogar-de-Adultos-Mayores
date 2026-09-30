@@ -1,4 +1,4 @@
-"""Catálogo propuesto. Denegación por defecto; los permisos no son roles Oracle."""
+"""Permisos anteriores usados al actualizar la instalación."""
 CATALOG = []
 
 
@@ -48,7 +48,7 @@ DEFAULTS = {
     "Colaborador": {"horas.propias.consultar", "horas.propias.solicitar"},
     "Consulta": {"reportes.generales"},
 }
-# Roles independientes confirmados por la responsable del módulo.
+# Roles operativos independientes.
 # Módulo 2: RF-FD34/35/36 (registro propio), RF-FD42/43 (consulta propia).
 SEPARATE_ROLES = ('Empleado', 'Secretario', 'Funcionario')
 for role_name in SEPARATE_ROLES:

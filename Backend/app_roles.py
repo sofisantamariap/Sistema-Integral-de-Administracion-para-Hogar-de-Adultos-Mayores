@@ -1,4 +1,4 @@
-"""Ejecutor local del módulo. El Blueprint se integra posteriormente en el Flask de Alice."""
+"""Permite probar roles sin iniciar toda la aplicación."""
 import os
 import secrets
 import time

@@ -78,7 +78,7 @@ class RolesService:
         connection = self.connect()
         try:
             with connection.cursor() as cursor:
-                # Serializa las mutaciones de seguridad y evita carreras al retirar al último administrador.
+                # Bloquea cambios simultáneos para proteger al último administrador.
                 cursor.execute("LOCK TABLE roles, usuarios_roles, roles_permisos, usuarios IN EXCLUSIVE MODE WAIT 5")
                 actor = self.require(cursor, user_id, permission)
                 yield cursor, actor
@@ -137,7 +137,7 @@ class RolesService:
         return catalog
 
     def delegation(self, codes, actor):
-        # Administrar asignaciones no concede acceso de uso a datos clínicos.
+        # Asignar permisos no da acceso a los datos médicos.
         if 'roles.delegar' in actor['permisos']:
             return
         if not set(codes) <= actor["permisos"]:
@@ -154,7 +154,7 @@ class RolesService:
         with self.connect() as connection, connection.cursor() as cursor:
             self.require(cursor, user_id, "usuarios.roles")
             query = query.strip().lower()[:100]
-            # INSTR trata %, _ y comillas como texto, no como comodines SQL.
+            # Busca el texto literal, incluidos los signos % y _.
             result = rows(cursor, """SELECT id_usuario, COUNT(*) OVER() AS total FROM usuarios
                 WHERE INSTR(LOWER(nombre_completo || ' ' || nombre_usuario), :q)>0 OR :q IS NULL
                 ORDER BY LOWER(nombre_completo), id_usuario OFFSET :offset ROWS FETCH NEXT 30 ROWS ONLY""",

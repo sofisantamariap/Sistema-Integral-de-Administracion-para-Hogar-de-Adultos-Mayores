@@ -12,7 +12,7 @@ def service():
 
 
 def actor_id():
-    # Alice debe establecer este id DESPUÉS de validar la contraseña en el servidor.
+    # Obtiene el usuario desde la sesión iniciada.
     resolver = current_app.config.get('ROLES_USER_RESOLVER')
     value = resolver() if resolver else session.get('id_usuario')
     if type(value) is not int or value < 1:
@@ -152,7 +152,7 @@ def history(uid):
 
 
 def require_permission(permission):
-    """Decorador reutilizable por los demás módulos; no valida propiedad de registros."""
+    """Comprueba el permiso; cada módulo valida de quién es el registro."""
     def decorate(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
@@ -168,5 +168,5 @@ def register_roles(app, connection_factory):
     from .service import RolesService
     app.extensions['roles_service'] = RolesService(connection_factory)
     app.register_blueprint(blueprint)
-    # También convierte denegaciones del decorador en respuestas 401/403 fuera del Blueprint.
+    # Devuelve el mismo error de acceso en los demás módulos.
     app.register_error_handler(DomainError, domain_error)

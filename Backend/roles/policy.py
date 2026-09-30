@@ -1,4 +1,4 @@
-"""Catálogo propuesto. Denegación por defecto; los permisos no son roles Oracle."""
+"""Permisos del sistema según AN01. Lo no asignado se deniega."""
 CATALOG = []
 
 
@@ -48,7 +48,7 @@ DEFAULTS = {
     "Colaborador": {"horas.propias.consultar", "horas.propias.solicitar"},
     "Consulta": {"reportes.generales"},
 }
-# Roles independientes confirmados por la responsable del módulo.
+# Roles operativos independientes.
 # Módulo 2: RF-FD34/35/36 (registro propio), RF-FD42/43 (consulta propia).
 SEPARATE_ROLES = ('Empleado', 'Secretario', 'Funcionario')
 for role_name in SEPARATE_ROLES:
@@ -61,7 +61,7 @@ DESCRIPTIONS = {
 for role_name in SEPARATE_ROLES:
     DESCRIPTIONS[role_name] = f'{role_name}: registro de horas extra propias y consulta de pendientes e historial propio.'
 
-# AN01 v2. Se conservan códigos previos para compatibilidad; la asignación es explícita.
+# Conserva los códigos anteriores para no romper las asignaciones.
 module('Seguridad', [
     ('roles.estado', 'Activar y desactivar roles', False),
     ('roles.delegar', 'Administrar la delegación de permisos', True),

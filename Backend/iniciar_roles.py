@@ -1,4 +1,4 @@
-"""Inicio guiado local. Credenciales solo en memoria; nunca escribe ni lee contraseñas de .env."""
+"""Inicia el sistema sin guardar las contraseñas ingresadas."""
 import getpass
 import os
 import sys
@@ -10,7 +10,7 @@ from roles.service import RolesService, rows, DomainError
 
 
 def initialize(connection_factory):
-    """Instala catálogo y roles solo en un esquema de seguridad vacío; no sobrescribe la política existente."""
+    """Crea los permisos iniciales si todavía no hay roles ni permisos."""
     with connection_factory() as connection, connection.cursor() as cursor:
         required = {'USUARIOS', 'ROLES', 'PERMISOS', 'USUARIOS_ROLES', 'ROLES_PERMISOS', 'HISTORIAL_CAMBIOS'}
         found = {r['table_name'] for r in rows(cursor, 'SELECT table_name FROM user_tables')}
@@ -108,7 +108,7 @@ def main():
     print('Las credenciales se solicitan ocultas y permanecen solo en memoria.')
     os.environ.update(DB_USER='FUNDACION_MARIA', DB_HOST='localhost', DB_PORT='1521', DB_SERVICE='xepdb1')
     os.environ['DB_PASSWORD'] = getpass.getpass('Contraseña de Oracle FUNDACION_MARIA: ')
-    # Se importa después de establecer el entorno: el .env de Bri no sobrescribe estos valores.
+    # Usa los datos ingresados antes de cargar la conexión.
     from conexion import obtener_conexion
     with obtener_conexion() as connection, connection.cursor() as cursor:
         result = rows(cursor, "SELECT USER AS usuario, SYS_CONTEXT('USERENV','CON_NAME') AS contenedor FROM dual")[0]

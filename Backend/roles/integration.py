@@ -1,4 +1,4 @@
-"""Adaptador entre la sesión de Alice y la autorización persistida en Oracle."""
+"""Conecta la sesión del usuario con sus permisos."""
 import secrets
 
 from flask import redirect, request, session, url_for
