@@ -1,0 +1,835 @@
+'use strict';
+
+(() => {
+  const $ = id => document.getElementById(id);
+
+  let session;
+  let people = [];
+  let editing = null;
+  let selected = null;
+
+  const has = permiso => session.permisos.includes(permiso);
+
+  const msg = texto => {
+    $('mensaje-personal').textContent = texto;
+  };
+
+  const formData = id => {
+    return Object.fromEntries(new FormData($(id)));
+  };
+
+  const today = () => {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Costa_Rica',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  };
+
+  async function api(path, method = 'GET', data) {
+    const response = await fetch('/api/personal' + path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': session?.csrf || ''
+      },
+      body: data === undefined ? undefined : JSON.stringify(data)
+    });
+
+    const json = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        json.error || 'No se pudo completar la operación.'
+      );
+    }
+
+    return json;
+  }
+
+  function bind(id, event, action) {
+    $(id).addEventListener(event, async e => {
+      e.preventDefault();
+
+      const button = e.submitter || (
+        e.currentTarget.tagName === 'BUTTON'
+          ? e.currentTarget
+          : null
+      );
+
+      if (button) {
+        button.disabled = true;
+      }
+
+      try {
+        await action(e);
+      } catch (error) {
+        msg(error.message);
+      } finally {
+        if (button) {
+          button.disabled = false;
+        }
+      }
+    });
+  }
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+
+    if (text !== undefined) {
+      node.textContent = text ?? '—';
+    }
+
+    return node;
+  }
+
+  function table(id, items, fields, extra) {
+    const tbody = $(id);
+    tbody.replaceChildren();
+
+    if (!items.length) {
+      const row = element('tr');
+      const cell = element('td', 'No hay registros disponibles.');
+
+      cell.colSpan = fields.length + (extra ? 1 : 0);
+      row.append(cell);
+      tbody.append(row);
+      return;
+    }
+
+    items.forEach(item => {
+      const row = element('tr');
+
+      fields.forEach(field => {
+        const value = typeof field === 'function'
+          ? field(item)
+          : item[field];
+
+        row.append(element('td', value));
+      });
+
+      if (extra) {
+        const cell = element('td');
+        extra(cell, item);
+        row.append(cell);
+      }
+
+      tbody.append(row);
+    });
+  }
+
+  function button(parent, label, action) {
+    const btn = element('button', label);
+
+    btn.type = 'button';
+    btn.className = 'accion';
+    parent.append(btn);
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+
+      try {
+        await action();
+      } catch (error) {
+        msg(error.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  const day = value => value ? value.slice(0, 10) : '—';
+  const hour = value => value ? value.slice(11, 19) : '—';
+
+  function options(id, items, key, label, blank = 'Seleccione') {
+    const select = $(id);
+    select.replaceChildren();
+
+    const emptyOption = element('option', blank);
+    emptyOption.value = '';
+    select.append(emptyOption);
+
+    items.forEach(item => {
+      const option = element('option', item[label]);
+      option.value = item[key];
+      select.append(option);
+    });
+  }
+
+  async function catalog() {
+    const data = await api('/catalogo');
+
+    ['f-usuario', 'r-usuario'].forEach(id => {
+      options(
+        id,
+        data.usuarios,
+        'id_usuario',
+        'nombre_usuario'
+      );
+    });
+
+    ['f-rol', 'r-rol'].forEach(id => {
+      options(
+        id,
+        data.roles,
+        'id_rol',
+        'nombre_rol'
+      );
+    });
+  }
+
+  async function loadPeople() {
+    const params = new URLSearchParams({
+      q: $('buscar-personal').value,
+      estado: $('estado-personal').value
+    });
+
+    const data = await api('/colaboradores?' + params);
+    people = data.items;
+
+    table(
+      'personal-rows',
+      people,
+      [
+        'nombre_completo',
+        'puesto',
+        'estado',
+        item => day(item.fecha_ingreso),
+        'horario'
+      ],
+      (cell, colaborador) => {
+        button(cell, 'Ver', () => {
+          return detail(colaborador.id_colaborador);
+        });
+
+        if (has('personal.modificar') && has('personal.sensible')) {
+          button(cell, 'Editar', () => editor(colaborador));
+        }
+
+        if (has('personal.desactivar')) {
+          const label = colaborador.estado === 'ACTIVO'
+            ? 'Desactivar'
+            : 'Activar';
+
+          button(cell, label, async () => {
+            const estado = colaborador.estado === 'ACTIVO'
+              ? 'INACTIVO'
+              : 'ACTIVO';
+
+            const accion = estado === 'INACTIVO'
+              ? 'desactivar'
+              : 'activar';
+
+            if (!confirm(
+              `¿Desea ${accion} a ${colaborador.nombre_completo}?`
+            )) {
+              return;
+            }
+
+            await api(
+              `/colaboradores/${colaborador.id_colaborador}/estado`,
+              'PUT',
+              { estado }
+            );
+
+            msg('Estado actualizado.');
+            await loadPeople();
+          });
+        }
+      }
+    );
+  }
+
+  async function editor(colaborador = null) {
+    editing = colaborador?.id_colaborador || null;
+
+    $('persona-form').reset();
+
+    $('editor-titulo').textContent = editing
+      ? 'Modificar colaborador'
+      : 'Registrar colaborador';
+
+    $('editor-personal').classList.remove('hidden');
+
+    document.querySelectorAll('.cuenta-nueva').forEach(node => {
+      node.classList.toggle('hidden', Boolean(editing));
+    });
+
+    ['f-usuario', 'f-rol'].forEach(id => {
+      $(id).required = !editing;
+      $(id).disabled = Boolean(editing);
+    });
+
+    if (colaborador) {
+      Object.keys(colaborador).forEach(key => {
+        const input = $('f-' + key);
+
+        if (input) {
+          input.value = key.startsWith('fecha_')
+            ? day(colaborador[key])
+            : colaborador[key] || '';
+        }
+      });
+    }
+
+    $('editor-personal').scrollIntoView({
+      behavior: 'smooth'
+    });
+  }
+
+  async function detail(cid) {
+    selected = cid;
+
+    const colaborador = await api(`/colaboradores/${cid}`);
+    const detalle = $('detalle-datos');
+
+    detalle.replaceChildren();
+
+    const labels = {
+      nombre_completo: 'Nombre',
+      identificacion: 'Cédula',
+      fecha_nacimiento: 'Nacimiento',
+      direccion: 'Dirección',
+      telefono: 'Teléfono',
+      correo: 'Correo',
+      puesto: 'Puesto',
+      fecha_ingreso: 'Ingreso',
+      estado: 'Estado',
+      horario: 'Horario'
+    };
+
+    Object.entries(labels).forEach(([key, label]) => {
+      if (key in colaborador) {
+        detalle.append(
+          element('dt', label),
+          element('dd', colaborador[key])
+        );
+      }
+    });
+
+    const cuentas = colaborador.cuenta
+      .map(cuenta => cuenta.nombre_usuario)
+      .join(', ');
+
+    detalle.append(
+      element('dt', 'Cuenta'),
+      element('dd', cuentas || 'Sin vínculo')
+    );
+
+    $('detalle-personal').classList.remove('hidden');
+
+    $('horario-form').classList.toggle(
+      'hidden',
+      !has('personal.horarios')
+    );
+
+    $('rol-form').classList.toggle(
+      'hidden',
+      !(has('personal.modificar') && has('usuarios.roles'))
+    );
+
+    const partesHorario = (colaborador.horario || '').split(' - ');
+
+    $('h-entrada').value = partesHorario[0] || '';
+    $('h-salida').value = partesHorario[1] || '';
+
+    const dias = (colaborador.dias_laborales || '').split(',');
+
+    document.querySelectorAll('#h-dias input').forEach(input => {
+      input.checked = dias.includes(input.value);
+    });
+
+    if (colaborador.cuenta.length) {
+      $('r-usuario').value = colaborador.cuenta[0].id_usuario;
+    }
+
+    $('saldo-equipo').textContent = '';
+
+    if (has('vacaciones.gestionar')) {
+      try {
+        const saldo = await api(
+          '/vacaciones/saldo?id_colaborador=' + cid
+        );
+
+        $('saldo-equipo').textContent =
+          `Vacaciones disponibles: ${saldo.disponibles} días; ` +
+          `reservados: ${saldo.reservados}.`;
+      } catch (error) {
+        $('saldo-equipo').textContent = error.message;
+      }
+    }
+
+    $('detalle-personal').scrollIntoView({
+      behavior: 'smooth'
+    });
+  }
+
+  const attendanceFields = [
+    'nombre_completo',
+    item => day(item.fecha),
+    item => hour(item.hora_entrada),
+    item => hour(item.hora_salida),
+    'estado_asistencia'
+  ];
+
+  async function loadAttendance() {
+    const params = new URLSearchParams(
+      formData('asistencia-filtros')
+    );
+
+    const data = await api('/asistencia?' + params);
+
+    table(
+      'asistencia-rows',
+      data.items,
+      attendanceFields
+    );
+
+    $('asistencia-resumen').textContent = Object
+      .entries(data.resumen)
+      .map(([estado, cantidad]) => `${estado}: ${cantidad}`)
+      .join(' · ');
+  }
+
+  async function loadRequests() {
+    const data = await api('/solicitudes');
+
+    table(
+      'solicitudes-rows',
+      data.items,
+      [
+        'nombre_completo',
+        'clase_solicitud',
+        item => `${day(item.fecha_inicio)} al ${day(item.fecha_fin)}`,
+        'dias_solicitados',
+        'motivo',
+        'estado_aprobacion'
+      ],
+      (cell, solicitud) => {
+        if (solicitud.estado_aprobacion !== 'PENDIENTE') {
+          return;
+        }
+
+        let select;
+
+        if (solicitud.clase_solicitud === 'PERMISO') {
+          select = element('select');
+          select.setAttribute('aria-label', 'Tipo de permiso');
+
+          ['', 'MEDICO', 'PERSONAL', 'OTRO'].forEach(tipo => {
+            const option = element(
+              'option',
+              tipo || 'Tipo de permiso'
+            );
+
+            option.value = tipo;
+            select.append(option);
+          });
+
+          cell.append(select);
+        }
+
+        ['APROBADO', 'RECHAZADO'].forEach(estado => {
+          const label = estado === 'APROBADO'
+            ? 'Aprobar'
+            : 'Rechazar';
+
+          button(cell, label, async () => {
+            if (!confirm(`¿Confirmar ${estado.toLowerCase()}?`)) {
+              return;
+            }
+
+            await api(
+              `/solicitudes/${solicitud.id_permiso}/resolver`,
+              'PUT',
+              {
+                estado,
+                tipo_permiso: select?.value
+              }
+            );
+
+            msg(
+              'Solicitud resuelta. El colaborador verá ' +
+              'la decisión en su historial.'
+            );
+
+            await loadRequests();
+          });
+        });
+      }
+    );
+  }
+
+  async function loadMine() {
+    if (!session.id_colaborador) {
+      $('cuenta-aviso').textContent =
+        'Su cuenta todavía no está vinculada a un colaborador. ' +
+        'Solicite la vinculación al administrador.';
+
+      return;
+    }
+
+    if (has('ausencias.propias.consultar')) {
+      const data = await api('/solicitudes?propias=1');
+
+      table(
+        'mi-solicitudes',
+        data.items,
+        [
+          'clase_solicitud',
+          'tipo_permiso',
+          item => day(item.fecha_inicio),
+          item => day(item.fecha_fin),
+          'dias_solicitados',
+          'estado_aprobacion'
+        ]
+      );
+
+      try {
+        const saldo = await api('/vacaciones/saldo');
+
+        $('mi-saldo').textContent =
+          `Vacaciones: ${saldo.disponibles} días disponibles, ` +
+          `${saldo.utilizados} utilizados, ` +
+          `${saldo.reservados} reservados.`;
+      } catch (error) {
+        $('mi-saldo').textContent = error.message;
+      }
+    }
+
+    if (has('asistencia.propia.marcar')) {
+      const fecha = today();
+
+      const params = new URLSearchParams({
+        propia: '1',
+        desde: fecha.slice(0, 8) + '01',
+        hasta: fecha
+      });
+
+      const data = await api('/asistencia?' + params);
+
+      table(
+        'mi-asistencia',
+        data.items,
+        attendanceFields
+      );
+    }
+  }
+
+  async function showTab(id) {
+    document.querySelectorAll('.personal-tab').forEach(node => {
+      node.classList.toggle('hidden', node.id !== id);
+    });
+
+    if (id === 'equipo') {
+      await loadPeople();
+    }
+
+    if (id === 'solicitudes') {
+      await loadRequests();
+    }
+
+    if (id === 'mi-personal') {
+      await loadMine();
+    }
+  }
+
+  async function init() {
+    session = await api('/sesion');
+
+    document.querySelectorAll('.datos-usuario .nombre').forEach(node => {
+      node.textContent = session.nombre;
+    });
+
+    document.querySelectorAll(
+      '.chip-rol, .datos-usuario .rol'
+    ).forEach(node => {
+      node.textContent = 'Sesión activa';
+    });
+
+    document.querySelectorAll('.boton-grupo').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.closest('.grupo-menu').classList.toggle('abierto');
+      });
+    });
+
+    const tabs = {
+      equipo: has('personal.consultar'),
+
+      asistencia:
+        has('asistencia.gestionar') ||
+        has('reportes.asistencia'),
+
+      solicitudes:
+        has('permisos.gestionar') ||
+        has('vacaciones.gestionar'),
+
+      'mi-personal': [
+        'asistencia.propia.marcar',
+        'ausencias.propias.consultar',
+        'permisos.propios.solicitar',
+        'vacaciones.propias.solicitar'
+      ].some(has)
+    };
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.classList.toggle(
+        'hidden',
+        !tabs[btn.dataset.tab]
+      );
+
+      btn.addEventListener('click', () => {
+        if (location.hash === '#' + btn.dataset.tab) {
+          showTab(btn.dataset.tab).catch(error => msg(error.message));
+        } else {
+          location.hash = btn.dataset.tab;
+        }
+      });
+    });
+
+    $('nuevo-personal').classList.toggle(
+      'hidden',
+      !(
+        has('personal.crear') &&
+        has('personal.sensible') &&
+        has('usuarios.roles')
+      )
+    );
+
+    $('asistencia-manual').classList.toggle(
+      'hidden',
+      !has('asistencia.gestionar')
+    );
+
+    $('mi-acciones').classList.toggle(
+      'hidden',
+      !has('asistencia.propia.marcar')
+    );
+
+    if (has('usuarios.roles')) {
+      await catalog();
+    }
+
+    if (has('personal.consultar')) {
+      const data = await api('/colaboradores');
+
+      options(
+        'a-colaborador',
+        data.items,
+        'id_colaborador',
+        'nombre_completo',
+        'Todos'
+      );
+
+      options(
+        'm-colaborador',
+        data.items.filter(item => item.estado === 'ACTIVO'),
+        'id_colaborador',
+        'nombre_completo'
+      );
+    }
+
+    [
+      'a-desde',
+      'a-hasta',
+      'm-fecha',
+      's-inicio',
+      's-fin'
+    ].forEach(id => {
+      $(id).value = today();
+    });
+
+    $('a-desde').value = today().slice(0, 8) + '01';
+
+    [
+      'f-fecha_ingreso',
+      'f-fecha_nacimiento',
+      'm-fecha'
+    ].forEach(id => {
+      $(id).max = today();
+    });
+
+    const clases = [];
+
+    if (has('permisos.propios.solicitar')) {
+      clases.push({
+        key: 'PERMISO',
+        label: 'Permiso'
+      });
+    }
+
+    if (has('vacaciones.propias.solicitar')) {
+      clases.push({
+        key: 'VACACIONES',
+        label: 'Vacaciones'
+      });
+    }
+
+    options(
+      's-clase',
+      clases,
+      'key',
+      'label'
+    );
+
+    $('solicitud-form').classList.toggle(
+      'hidden',
+      !clases.length
+    );
+
+    bind('buscar-btn', 'click', loadPeople);
+
+    bind('nuevo-personal', 'click', () => editor());
+
+    bind('cancelar-editor', 'click', () => {
+      $('editor-personal').classList.add('hidden');
+    });
+
+    bind('persona-form', 'submit', async () => {
+      const data = formData('persona-form');
+
+      if (!editing) {
+        data.id_usuario = Number(data.id_usuario);
+        data.id_rol = Number(data.id_rol);
+      }
+
+      await api(
+        '/colaboradores' + (editing ? '/' + editing : ''),
+        editing ? 'PUT' : 'POST',
+        data
+      );
+
+      $('editor-personal').classList.add('hidden');
+
+      msg('Colaborador guardado en Oracle.');
+      await loadPeople();
+    });
+
+    bind('horario-form', 'submit', async () => {
+      const data = formData('horario-form');
+
+      data.dias = [
+        ...document.querySelectorAll('#h-dias input:checked')
+      ].map(input => Number(input.value));
+
+      await api(
+        `/colaboradores/${selected}/horario`,
+        'PUT',
+        data
+      );
+
+      msg('Horario guardado.');
+      await detail(selected);
+      await loadPeople();
+    });
+
+    bind('rol-form', 'submit', async () => {
+      const data = formData('rol-form');
+
+      data.id_usuario = Number(data.id_usuario);
+      data.id_rol = Number(data.id_rol);
+
+      await api(
+        `/colaboradores/${selected}/rol`,
+        'PUT',
+        data
+      );
+
+      msg('Cuenta vinculada y rol agregado.');
+      await catalog();
+      await detail(selected);
+    });
+
+    bind(
+      'asistencia-filtros',
+      'submit',
+      loadAttendance
+    );
+
+    bind('asistencia-manual', 'submit', async () => {
+      const data = formData('asistencia-manual');
+
+      data.id_colaborador = Number(data.id_colaborador);
+
+      await api(
+        '/asistencia',
+        'POST',
+        data
+      );
+
+      msg('Asistencia guardada.');
+      await loadAttendance();
+    });
+
+    bind(
+      'refresh-solicitudes',
+      'click',
+      loadRequests
+    );
+
+    bind(
+      'refresh-mi',
+      'click',
+      loadMine
+    );
+
+    ['entrada', 'salida'].forEach(accion => {
+      bind('marcar-' + accion, 'click', async () => {
+        const data = await api(
+          '/asistencia/marcar',
+          'POST',
+          { accion }
+        );
+
+        msg(
+          `Marcación registrada: ${hour(data.hora)}.`
+        );
+
+        await loadMine();
+      });
+    });
+
+    bind('solicitud-form', 'submit', async () => {
+      const data = await api(
+        '/solicitudes',
+        'POST',
+        formData('solicitud-form')
+      );
+
+      msg(
+        `Solicitud enviada: ${data.dias_solicitados} días.`
+      );
+
+      await loadMine();
+    });
+
+    const abrirDesdeEnlace = () => {
+      const destino = location.hash.slice(1);
+
+      if (Object.hasOwn(tabs, destino) && tabs[destino]) {
+        showTab(destino).catch(error => msg(error.message));
+      }
+    };
+
+    window.addEventListener('hashchange', abrirDesdeEnlace);
+
+    const solicitada = location.hash.slice(1);
+
+    const primera = Object.hasOwn(tabs, solicitada) && tabs[solicitada]
+      ? solicitada
+      : Object.keys(tabs).find(key => tabs[key]);
+
+    if (primera) {
+      await showTab(primera);
+    } else {
+      msg(
+        'Su rol no tiene funciones habilitadas en este módulo.'
+      );
+    }
+  }
+
+  init().catch(error => {
+    msg(error.message);
+  });
+})();

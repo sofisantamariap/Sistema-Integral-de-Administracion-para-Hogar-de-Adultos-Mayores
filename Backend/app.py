@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 
 import auth
 import usuarios_api
+from Personal import api as personal_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 
@@ -13,21 +14,35 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 PAGINAS_DIR = BASE_DIR / "paginas"
 ASSETS_DIR = BASE_DIR / "assets"
 
-app = Flask(__name__, static_folder=str(ASSETS_DIR), static_url_path="/assets")
+app = Flask(
+    __name__,
+    static_folder=str(ASSETS_DIR),
+    static_url_path="/assets",
+)
+
 app.secret_key = os.getenv("FLASK_SECRET_KEY") or os.urandom(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.getenv("FLASK_ENV") == "production"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.getenv("FLASK_ENV") == "production"
+)
 
 auth.init_app(app)
 usuarios_api.init_app(app)
 integrate_roles(app)
+personal_api.init_app(app)
 
 
 @app.route("/")
 def inicio():
     if current_user.is_authenticated:
-        return redirect(url_for("paginas_estaticas", filename="dashboard.html"))
+        return redirect(
+            url_for(
+                "paginas_estaticas",
+                filename="dashboard.html",
+            )
+        )
+
     return redirect(url_for("auth.login"))
 
 
@@ -40,7 +55,8 @@ def paginas_estaticas(filename):
 @app.route("/api/sesion")
 @login_required
 def sesion_actual():
-    """Datos del usuario logueado, para que el sidebar deje de mostrar un nombre fijo."""
+    """Devuelve los datos del usuario que inició sesión."""
+
     return {
         "ok": True,
         "permisos": service().identity(actor_id())["permisos"],
@@ -53,5 +69,9 @@ def sesion_actual():
 if __name__ == "__main__":
     puerto = int(os.getenv("FLASK_PORT", "5000"))
     depurar = os.getenv("FLASK_ENV") != "production"
-    app.run(host="127.0.0.1", port=puerto, debug=depurar)
 
+    app.run(
+        host="127.0.0.1",
+        port=puerto,
+        debug=depurar,
+    )

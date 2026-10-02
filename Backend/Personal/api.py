@@ -1,0 +1,607 @@
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta
+from functools import wraps
+import os
+import re
+import secrets
+from zoneinfo import ZoneInfo
+
+import oracledb
+from flask import Blueprint, current_app, jsonify, request, session
+from conexion import obtener_conexion
+from roles.api import actor_id, service, body
+from roles.service import DomainError, rows, one
+
+bp = Blueprint('personal', __name__, url_prefix='/api/personal')
+TZ = ZoneInfo('America/Costa_Rica')
+SENSITIVE = ('identificacion', 'fecha_nacimiento', 'direccion', 'telefono', 'correo')
+FIELDS = ('nombre_completo', 'identificacion', 'fecha_nacimiento', 'direccion', 'telefono', 'correo', 'puesto', 'fecha_ingreso')
+
+
+def now():
+    return datetime.now(TZ).replace(tzinfo=None)
+
+
+def parse_date(value, label):
+    try:
+        if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+            raise ValueError()
+        return date.fromisoformat(value)
+    except ValueError:
+        raise DomainError(f'{label}: ingrese una fecha válida.')
+
+
+def text(data, key, limit):
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+        raise DomainError(f'{key}: dato obligatorio, máximo {limit} caracteres.')
+    return value.strip()
+
+
+def positive(value, label):
+    if type(value) is not int or value < 1:
+        raise DomainError(f'{label}: seleccione un registro válido.')
+    return value
+
+
+def time_value(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{2}:\d{2}', value):
+        raise DomainError('Ingrese las horas en formato HH:MM.')
+    try:
+        return datetime.strptime(value, '%H:%M').time()
+    except ValueError:
+        raise DomainError('Hora inválida.')
+
+
+def serialize(value):
+    if hasattr(value, 'read'):
+        return value.read()
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    return value
+
+
+def clean(item):
+    return {k: serialize(v) for k, v in item.items()}
+
+
+@contextmanager
+def db(write=False):
+    con = obtener_conexion()
+    try:
+        with con.cursor() as cur:
+            if write:
+                # Misma barrera de permisos que usuarios/roles. Evita revocaciones durante una escritura.
+                cur.execute('LOCK TABLE roles, usuarios_roles, roles_permisos, usuarios IN EXCLUSIVE MODE WAIT 5')
+            actor = service().actor(cur, actor_id())
+            yield cur, actor
+        if write:
+            con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def permit(actor, code):
+    if code not in actor['permisos']:
+        raise DomainError('No tiene permiso para realizar esta acción.', 403)
+
+
+def protected(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        actor_id()
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            expected = session.get('roles_csrf', '')
+            given = request.headers.get('X-CSRF-Token', '')
+            if not expected or not secrets.compare_digest(expected, given):
+                raise DomainError('Recargue la página para renovar su sesión.', 403)
+        return fn(*args, **kwargs)
+    return wrapped
+
+
+def colleague(cur, cid, active=False, lock=False):
+    c = one(cur, 'SELECT * FROM colaboradores WHERE id_colaborador=:id' + (' FOR UPDATE' if lock else ''), id=cid)
+    if active and c['estado'] != 'ACTIVO':
+        raise DomainError('El colaborador está inactivo.', 409)
+    return c
+
+
+def own_id(cur, actor):
+    u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
+    if not u['id_colaborador']:
+        raise DomainError('Su cuenta no está vinculada a un colaborador. Solicite la vinculación al administrador.', 409)
+    cid = int(u['id_colaborador'])
+    colleague(cur, cid, active=True)
+    return cid
+
+
+def filtered(c, actor):
+    if 'personal.sensible' not in actor['permisos']:
+        c = {k: v for k, v in c.items() if k not in SENSITIVE}
+    return clean(c)
+
+
+def validate_person(data):
+    limits = {'nombre_completo':150, 'identificacion':30, 'direccion':300, 'telefono':30, 'correo':150, 'puesto':100}
+    result = {k: text(data, k, n) for k, n in limits.items()}
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', result['correo']):
+        raise DomainError('Correo electrónico inválido.')
+    result['fecha_nacimiento'] = parse_date(data.get('fecha_nacimiento'), 'Fecha de nacimiento')
+    result['fecha_ingreso'] = parse_date(data.get('fecha_ingreso'), 'Fecha de ingreso')
+    today = now().date()
+    if result['fecha_nacimiento'] >= today or result['fecha_ingreso'] > today:
+        raise DomainError('Revise las fechas: nacimiento anterior a hoy e ingreso no futuro.')
+    if result['fecha_ingreso'] <= result['fecha_nacimiento']:
+        raise DomainError('La fecha de ingreso debe ser posterior al nacimiento.')
+    return result
+
+
+def link_role(cur, actor, cid, data):
+    permit(actor, 'usuarios.roles')
+    uid = positive(data.get('id_usuario'), 'Cuenta de usuario')
+    rid = positive(data.get('id_rol'), 'Rol')
+
+    u = one(
+        cur,
+        'SELECT id_usuario, id_colaborador, estado '
+        'FROM usuarios WHERE id_usuario=:usuario_id',
+        usuario_id=uid
+    )
+
+    if u['estado'] != 'ACTIVO' or u['id_colaborador'] not in (None, cid):
+        raise DomainError(
+            'Seleccione una cuenta activa que no esté vinculada '
+            'a otro colaborador.',
+            409
+        )
+
+    others = rows(
+        cur,
+        'SELECT id_usuario FROM usuarios '
+        'WHERE id_colaborador=:colaborador_id '
+        'AND id_usuario<>:usuario_id',
+        colaborador_id=cid,
+        usuario_id=uid
+    )
+
+    if others:
+        raise DomainError(
+            'El colaborador ya tiene otra cuenta vinculada.',
+            409
+        )
+
+    r = service().role(cur, rid)
+    if r['estado'] != 'ACTIVO':
+        raise DomainError('Seleccione un rol activo.')
+
+    before = service().user_roles(cur, uid)
+
+    if rid not in before['roles']:
+        codes = [
+            p['nombre_permiso']
+            for p in rows(
+                cur,
+                'SELECT p.nombre_permiso FROM permisos p '
+                'JOIN roles_permisos rp '
+                'ON rp.id_permiso=p.id_permiso '
+                'WHERE rp.id_rol=:rol_id',
+                rol_id=rid
+            )
+        ]
+
+        service().delegation(codes, actor)
+
+        cur.execute(
+            'INSERT INTO usuarios_roles (id_usuario,id_rol) '
+            'VALUES (:usuario_id,:rol_id)',
+            usuario_id=uid,
+            rol_id=rid
+        )
+
+    cur.execute(
+        'UPDATE usuarios SET id_colaborador=:colaborador_id '
+        'WHERE id_usuario=:usuario_id',
+        colaborador_id=cid,
+        usuario_id=uid
+    )
+
+    service().preserve_admin(cur)
+    service().audit(
+        cur,
+        actor['id_usuario'],
+        'USUARIOS_ROLES',
+        uid,
+        'ASIGNAR',
+        before,
+        service().user_roles(cur, uid),
+        'Vinculación desde gestión del personal'
+    )
+@bp.errorhandler(oracledb.Error)
+def oracle_error(error):
+    code = getattr(error.args[0], 'code', 0) if error.args else 0
+    current_app.logger.error(
+        "Personal: código %s; detalle: %s", code, str(error)
+    )
+    if code == 1:
+        return jsonify(error='Ya existe la cédula, cuenta vinculada o asistencia para esa fecha.'), 409
+    if code in (54, 60, 30006):
+        return jsonify(error='Hay otra operación en curso. Intente nuevamente.'), 409
+    return jsonify(error='Oracle no pudo completar la operación. Revise la conexión y ejecute preparar_personal.py.'), 503
+
+
+@bp.after_request
+def no_cache(response):
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@bp.get('/sesion')
+@protected
+def identity():
+    with db() as (cur, actor):
+        u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
+        session.setdefault('roles_csrf', secrets.token_urlsafe(32))
+        return jsonify(nombre=actor['nombre_completo'], permisos=sorted(actor['permisos']), id_colaborador=u['id_colaborador'], csrf=session['roles_csrf'])
+
+
+@bp.get('/catalogo')
+@protected
+def catalog():
+    with db() as (cur, actor):
+        permit(actor, 'usuarios.roles')
+        return jsonify(usuarios=rows(cur, "SELECT id_usuario,nombre_usuario,id_colaborador FROM usuarios WHERE estado='ACTIVO' ORDER BY nombre_usuario"), roles=rows(cur, "SELECT id_rol,nombre_rol FROM roles WHERE estado='ACTIVO' ORDER BY nombre_rol"))
+
+
+@bp.get('/colaboradores')
+@protected
+def list_people():
+    with db() as (cur, actor):
+        permit(actor, 'personal.consultar')
+        q = request.args.get('q', '').strip()[:150]
+        status = request.args.get('estado', '')
+        if status not in ('', 'ACTIVO', 'INACTIVO'):
+            raise DomainError('Estado inválido.')
+        sensitive = 'personal.sensible' in actor['permisos']
+        result = rows(cur, '''SELECT c.* FROM colaboradores c WHERE
+            (:q IS NULL OR INSTR(LOWER(nombre_completo),LOWER(:q))>0 OR (:s=1 AND INSTR(identificacion,:q)>0))
+            AND (:estado IS NULL OR estado=:estado) ORDER BY nombre_completo''', q=q, s=int(sensitive), estado=status)
+        return jsonify(items=[filtered(c, actor) for c in result])
+
+
+@bp.get('/colaboradores/<int:cid>')
+@protected
+def get_person(cid):
+    with db() as (cur, actor):
+        permit(actor, 'personal.consultar')
+        c = filtered(colleague(cur, cid), actor)
+        c['cuenta'] = rows(cur, 'SELECT id_usuario,nombre_usuario FROM usuarios WHERE id_colaborador=:id', id=cid)
+        return jsonify(c)
+
+
+@bp.post('/colaboradores')
+@protected
+def create_person():
+    data = body()
+    values = validate_person(data)
+    with db(True) as (cur, actor):
+        permit(actor, 'personal.crear')
+        permit(actor, 'personal.sensible')
+        permit(actor, 'usuarios.roles')
+        out = cur.var(oracledb.NUMBER)
+        cols = ','.join(FIELDS)
+        cur.execute(f'INSERT INTO colaboradores ({cols},estado) VALUES ({",".join(":"+k for k in FIELDS)},\'ACTIVO\') RETURNING id_colaborador INTO :new_id', **values, new_id=out)
+        cid = int(out.getvalue()[0])
+        link_role(cur, actor, cid, data)
+        return jsonify(ok=True, id_colaborador=cid), 201
+
+
+@bp.put('/colaboradores/<int:cid>')
+@protected
+def edit_person(cid):
+    values = validate_person(body())
+    with db(True) as (cur, actor):
+        permit(actor, 'personal.modificar')
+        permit(actor, 'personal.sensible')
+        colleague(cur, cid, lock=True)
+        cur.execute('UPDATE colaboradores SET '+','.join(k+'=:'+k for k in FIELDS)+' WHERE id_colaborador=:cid', **values, cid=cid)
+        return jsonify(ok=True)
+
+
+@bp.put('/colaboradores/<int:cid>/rol')
+@protected
+def assign_role(cid):
+    data = body()
+    with db(True) as (cur, actor):
+        permit(actor, 'personal.modificar')
+        colleague(cur, cid, active=True, lock=True)
+        link_role(cur, actor, cid, data)
+        return jsonify(ok=True)
+
+
+@bp.put('/colaboradores/<int:cid>/estado')
+@protected
+def set_state(cid):
+    desired = body().get('estado')
+    if desired not in ('ACTIVO', 'INACTIVO'):
+        raise DomainError('Estado inválido.')
+    with db(True) as (cur, actor):
+        permit(actor, 'personal.desactivar')
+        colleague(cur, cid, lock=True)
+        if desired == 'INACTIVO':
+            close_days(cur, now().date()-timedelta(days=1), cid)
+        cur.execute('UPDATE colaboradores SET estado=:estado WHERE id_colaborador=:cid', estado=desired, cid=cid)
+        return jsonify(ok=True)
+
+
+@bp.put('/colaboradores/<int:cid>/horario')
+@protected
+def set_schedule(cid):
+    data = body()
+    start, end = time_value(data.get('entrada')), time_value(data.get('salida'))
+    days = data.get('dias')
+    if end <= start:
+        raise DomainError('La salida debe ser posterior a la entrada.')
+    if not isinstance(days, list) or not days or any(type(x) is not int or x not in range(7) for x in days) or len(set(days)) != len(days):
+        raise DomainError('Seleccione los días laborales.')
+    with db(True) as (cur, actor):
+        permit(actor, 'personal.horarios')
+        colleague(cur, cid, active=True, lock=True)
+        close_days(cur, now().date()-timedelta(days=1), cid)
+        cur.execute('UPDATE colaboradores SET horario=:horario,dias_laborales=:dias,horario_desde=:desde WHERE id_colaborador=:cid', horario=start.strftime('%H:%M')+' - '+end.strftime('%H:%M'), dias=','.join(map(str, sorted(days))), desde=now().date(), cid=cid)
+        return jsonify(ok=True)
+
+
+def attendance_state(c, stamp):
+    if not c['horario'] or not c.get('dias_laborales') or stamp.weekday() not in [int(x) for x in c['dias_laborales'].split(',')]:
+        raise DomainError('No existe horario asignado para ese día.')
+    start = time_value(c['horario'].split(' - ')[0])
+    return 'TARDANZA' if stamp.time() > start else 'PUNTUAL'
+
+
+@bp.post('/asistencia/marcar')
+@protected
+def mark():
+    action = body().get('accion')
+    if action not in ('entrada', 'salida'):
+        raise DomainError('Seleccione entrada o salida.')
+    with db(True) as (cur, actor):
+        permit(actor, 'asistencia.propia.marcar')
+        cid = own_id(cur, actor)
+        c = colleague(cur, cid, active=True, lock=True)
+        stamp = now()
+        previous = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha FOR UPDATE', cid=cid, fecha=stamp.date())
+        if action == 'entrada':
+            if previous:
+                raise DomainError('Ya registró asistencia para hoy.', 409)
+            state = attendance_state(c, stamp)
+            cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,estado_asistencia) VALUES (:cid,:fecha,:hora,:estado)', cid=cid, fecha=stamp.date(), hora=stamp, estado=state)
+        else:
+            if not previous or not previous[0]['hora_entrada']:
+                raise DomainError('Debe marcar primero su entrada.', 409)
+            if previous[0]['hora_salida']:
+                raise DomainError('Ya registró su salida.', 409)
+            if stamp <= previous[0]['hora_entrada']:
+                raise DomainError('La salida debe ser posterior a la entrada.')
+            cur.execute('UPDATE asistencia SET hora_salida=:hora WHERE id_asistencia=:id', hora=stamp, id=previous[0]['id_asistencia'])
+        return jsonify(ok=True, hora=stamp.isoformat())
+
+
+@bp.post('/asistencia')
+@protected
+def manual_attendance():
+    data = body()
+    cid = positive(data.get('id_colaborador'), 'Colaborador')
+    day = parse_date(data.get('fecha'), 'Fecha')
+    if day > now().date():
+        raise DomainError('No puede registrar asistencia futura.')
+    entry = datetime.combine(day, time_value(data.get('entrada')))
+    exit_ = datetime.combine(day, time_value(data['salida'])) if data.get('salida') else None
+    if exit_ and exit_ <= entry:
+        raise DomainError('La salida debe ser posterior a la entrada.')
+    with db(True) as (cur, actor):
+        permit(actor, 'asistencia.gestionar')
+        c = colleague(cur, cid, active=True, lock=True)
+        state = attendance_state(c, entry)
+        if rows(cur, 'SELECT id_asistencia FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha', cid=cid, fecha=day):
+            raise DomainError('Ya existe asistencia para ese día.', 409)
+        cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,hora_salida,estado_asistencia) VALUES (:cid,:fecha,:entrada,:salida,:estado)', cid=cid, fecha=day, entrada=entry, salida=exit_, estado=state)
+        return jsonify(ok=True), 201
+
+
+def close_days(cur, until, cid=None):
+    """Cierre idempotente; se ejecuta con el comando Flask, nunca en GET."""
+    people = rows(cur, "SELECT * FROM colaboradores WHERE estado='ACTIVO' AND horario_desde IS NOT NULL AND (:cid IS NULL OR id_colaborador=:cid)", cid=cid)
+    total = 0
+    for c in people:
+        cur.execute('SELECT id_colaborador FROM colaboradores WHERE id_colaborador=:id FOR UPDATE', id=c['id_colaborador'])
+        day = c['horario_desde'].date()
+        days = set(map(int, (c['dias_laborales'] or '').split(',')))
+        while day <= until:
+            if day.weekday() in days:
+                leave = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion='APROBADO' AND fecha_inicio<=:dia AND fecha_fin>=:dia", cid=c['id_colaborador'], dia=day)
+                state = 'JUSTIFICADA' if leave else 'AUSENCIA'
+                cur.execute('''INSERT INTO asistencia (id_colaborador,fecha,estado_asistencia)
+                    SELECT :cid,:dia,:estado FROM dual WHERE NOT EXISTS
+                    (SELECT 1 FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:dia)''', cid=c['id_colaborador'], dia=day, estado=state)
+                total += cur.rowcount
+            day += timedelta(days=1)
+    return total
+
+
+@bp.get('/asistencia')
+@protected
+def report_attendance():
+    start = parse_date(request.args.get('desde'), 'Desde')
+    end = parse_date(request.args.get('hasta'), 'Hasta')
+    if end < start:
+        raise DomainError('El periodo es inválido.')
+    with db() as (cur, actor):
+        mine = request.args.get('propia') == '1'
+        if mine:
+            permit(actor, 'asistencia.propia.marcar')
+            cid = own_id(cur, actor)
+        else:
+            if not {'reportes.asistencia', 'asistencia.gestionar'} & actor['permisos']:
+                raise DomainError('No tiene permiso para consultar asistencias.', 403)
+            raw = request.args.get('id_colaborador', '')
+            if raw and (not raw.isdigit() or int(raw) < 1):
+                raise DomainError('Colaborador inválido.')
+            cid = int(raw) if raw else None
+        result = rows(cur, '''SELECT a.*,c.nombre_completo FROM asistencia a JOIN colaboradores c ON c.id_colaborador=a.id_colaborador
+            WHERE TRUNC(a.fecha) BETWEEN :desde AND :hasta AND (:cid IS NULL OR a.id_colaborador=:cid) ORDER BY a.fecha DESC,c.nombre_completo''', desde=start, hasta=end, cid=cid)
+        summary = {s: sum(c['estado_asistencia']==s for c in result) for s in ('PUNTUAL','TARDANZA','AUSENCIA','JUSTIFICADA')}
+        if not mine and 'personal.sensible' not in actor['permisos']:
+            for c in result:
+                c.pop('observaciones', None)
+        return jsonify(items=[clean(c) for c in result], resumen=summary)
+
+
+def months_since(joined, today):
+    return max(0, (today.year-joined.year)*12+today.month-joined.month-int(today.day<joined.day))
+
+
+def balance(cur, c, exclude=None):
+    raw = os.getenv('VACACIONES_DIAS_POR_MES', '')
+    try:
+        rate = float(raw)
+        if not 0 < rate <= 31:
+            raise ValueError()
+    except ValueError:
+        raise DomainError('Configure VACACIONES_DIAS_POR_MES con la política confirmada de la institución.', 409)
+    if not c['fecha_ingreso']:
+        raise DomainError('Falta la fecha de ingreso del colaborador.', 409)
+    accrued = int(months_since(c['fecha_ingreso'].date(), now().date()) * rate)
+    items = rows(cur, "SELECT id_permiso,dias_solicitados,estado_aprobacion FROM permisos_vacaciones WHERE id_colaborador=:cid AND clase_solicitud='VACACIONES' AND estado_aprobacion IN ('PENDIENTE','APROBADO')", cid=c['id_colaborador'])
+    used = sum(int(x['dias_solicitados'] or 0) for x in items if x['estado_aprobacion']=='APROBADO')
+    reserved = sum(int(x['dias_solicitados'] or 0) for x in items if x['estado_aprobacion']=='PENDIENTE' and x['id_permiso']!=exclude)
+    return dict(acumulados=accrued, utilizados=used, reservados=reserved, disponibles=max(0, accrued-used-reserved))
+
+
+@bp.get('/vacaciones/saldo')
+@protected
+def get_balance():
+    with db() as (cur, actor):
+        raw = request.args.get('id_colaborador')
+        if raw:
+            permit(actor, 'vacaciones.gestionar')
+            if not raw.isdigit() or int(raw) < 1:
+                raise DomainError('Colaborador inválido.')
+            cid = int(raw)
+        else:
+            permit(actor, 'ausencias.propias.consultar')
+            cid = own_id(cur, actor)
+        return jsonify(balance(cur, colleague(cur, cid)))
+
+
+@bp.post('/solicitudes')
+@protected
+def request_leave():
+    data = body()
+    kind = data.get('clase_solicitud')
+    if kind not in ('PERMISO', 'VACACIONES'):
+        raise DomainError('Seleccione permiso o vacaciones.')
+    start = parse_date(data.get('fecha_inicio'), 'Desde')
+    end = parse_date(data.get('fecha_fin'), 'Hasta')
+    if end < start:
+        raise DomainError('La fecha final no puede ser anterior a la inicial.')
+    motive = text(data, 'motivo', 500)
+    with db(True) as (cur, actor):
+        permit(actor, 'vacaciones.propias.solicitar' if kind=='VACACIONES' else 'permisos.propios.solicitar')
+        cid = own_id(cur, actor)
+        c = colleague(cur, cid, active=True, lock=True)
+        if not c['fecha_ingreso']:
+            raise DomainError('Falta la fecha de ingreso del colaborador.', 409)
+        if start < c['fecha_ingreso'].date():
+            raise DomainError('La solicitud no puede comenzar antes del ingreso.')
+        overlap = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion IN ('PENDIENTE','APROBADO') AND fecha_inicio<=:fin AND fecha_fin>=:inicio", cid=cid, inicio=start, fin=end)
+        if overlap:
+            raise DomainError('Existe otra solicitud pendiente o aprobada que coincide con esas fechas.', 409)
+        # Días laborales del horario. No se inventa una jornada de lunes a viernes.
+        if kind=='VACACIONES':
+            if not c.get('dias_laborales'):
+                raise DomainError('Solicite primero la asignación de su horario laboral.', 409)
+            weekdays = set(map(int, c['dias_laborales'].split(',')))
+            days = sum((start+timedelta(days=i)).weekday() in weekdays for i in range((end-start).days+1))
+            available = balance(cur, c)['disponibles']
+            if days < 1 or days > available:
+                raise DomainError(f'Días solicitados: {days}. Disponibles: {available}.')
+        else:
+            days = (end-start).days+1
+        cur.execute('''INSERT INTO permisos_vacaciones (id_colaborador,clase_solicitud,tipo_permiso,fecha_inicio,fecha_fin,motivo,estado_aprobacion,dias_solicitados)
+            VALUES (:cid,:clase,:tipo,:inicio,:fin,:motivo,'PENDIENTE',:dias)''', cid=cid, clase=kind, tipo='VACACIONES' if kind=='VACACIONES' else None, inicio=start, fin=end, motivo=motive, dias=days)
+        return jsonify(ok=True, dias_solicitados=days), 201
+
+
+@bp.get('/solicitudes')
+@protected
+def list_requests():
+    with db() as (cur, actor):
+        mine = request.args.get('propias') == '1'
+        if mine:
+            permit(actor, 'ausencias.propias.consultar')
+            cid = own_id(cur, actor)
+            kinds = ('PERMISO','VACACIONES')
+        else:
+            cid = None
+            kinds = tuple(k for k,p in [('PERMISO','permisos.gestionar'),('VACACIONES','vacaciones.gestionar')] if p in actor['permisos'])
+            if not kinds:
+                raise DomainError('No tiene permiso para consultar solicitudes.', 403)
+        result = rows(cur, '''SELECT p.*,c.nombre_completo FROM permisos_vacaciones p JOIN colaboradores c ON c.id_colaborador=p.id_colaborador
+            WHERE (:cid IS NULL OR p.id_colaborador=:cid) ORDER BY p.id_permiso DESC''', cid=cid)
+        result = [r for r in result if r['clase_solicitud'] in kinds]
+        if not mine and 'personal.sensible' not in actor['permisos']:
+            for r in result:
+                r.pop('motivo', None)
+        return jsonify(items=[clean(r) for r in result])
+
+
+@bp.put('/solicitudes/<int:sid>/resolver')
+@protected
+def resolve(sid):
+    data = body()
+    state = data.get('estado')
+    if state not in ('APROBADO','RECHAZADO'):
+        raise DomainError('Seleccione aprobar o rechazar.')
+    with db(True) as (cur, actor):
+        s = one(cur, 'SELECT * FROM permisos_vacaciones WHERE id_permiso=:id', id=sid)
+        kind = s['clase_solicitud']
+        if kind not in ('PERMISO','VACACIONES'):
+            raise DomainError('La solicitud anterior no tiene clasificación. Revísela antes de resolver.', 409)
+        permit(actor, 'vacaciones.gestionar' if kind=='VACACIONES' else 'permisos.gestionar')
+        c = colleague(cur, s['id_colaborador'], active=True, lock=True)
+        s = one(cur, 'SELECT * FROM permisos_vacaciones WHERE id_permiso=:id FOR UPDATE', id=sid)
+        if s['estado_aprobacion'] != 'PENDIENTE':
+            raise DomainError('La solicitud ya fue resuelta.', 409)
+        subtype = 'VACACIONES' if kind=='VACACIONES' else data.get('tipo_permiso')
+        if state=='APROBADO':
+            if kind=='PERMISO' and subtype not in ('MEDICO','PERSONAL','OTRO'):
+                raise DomainError('Seleccione el tipo de permiso antes de aprobar.')
+            if kind=='VACACIONES' and int(s['dias_solicitados']) > balance(cur, c, sid)['disponibles']:
+                raise DomainError('La solicitud excede el saldo disponible.', 409)
+        cur.execute('UPDATE permisos_vacaciones SET estado_aprobacion=:estado,tipo_permiso=:tipo WHERE id_permiso=:id', estado=state, tipo=subtype if state=='APROBADO' else s['tipo_permiso'], id=sid)
+        if state=='APROBADO':
+            cur.execute("UPDATE asistencia SET estado_asistencia='JUSTIFICADA' WHERE id_colaborador=:cid AND TRUNC(fecha) BETWEEN :inicio AND :fin AND estado_asistencia='AUSENCIA'", cid=c['id_colaborador'], inicio=s['fecha_inicio'], fin=s['fecha_fin'])
+        # El historial propio es la notificación persistente para el colaborador.
+        return jsonify(ok=True)
+
+
+def init_app(app):
+    app.register_blueprint(bp)
+
+    @app.cli.command('cerrar-asistencia')
+    def close_attendance():
+        """Genera ausencias de días completos, con zona horaria Costa Rica."""
+        con = obtener_conexion()
+        try:
+            with con.cursor() as cur:
+                total = close_days(cur, now().date()-timedelta(days=1))
+            con.commit()
+            print(f'Cierre completo: {total} registros nuevos.')
+        except Exception:
+            con.rollback()
+            raise
+        finally:
+            con.close()
