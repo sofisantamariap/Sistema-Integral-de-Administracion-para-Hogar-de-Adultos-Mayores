@@ -1,10 +1,8 @@
 """API JSON para el modulo "Gestion de usuarios" (listar/crear/editar/estado).
 
 Reutiliza la misma conexion Oracle (conexion.py) y el mismo hashing de
-contrasenas que auth.py (werkzeug generate_password_hash). No toca login,
-registro, logout ni la asignacion de roles: a los usuarios nuevos se les
-sigue asignando unicamente el rol COLABORADOR, igual que en /registro,
-porque es el unico rol que existe hoy en la tabla ROLES.
+contrasenas que auth.py (werkzeug generate_password_hash). La asignación de rol se administra en el módulo de roles. Los cuatro roles
+permitidos son Administrador, Secretaria, Enfermeria y Funcionario.
 """
 
 import re
@@ -28,7 +26,7 @@ def _conservar_administrador(conexion):
         service().preserve_admin(cursor)
 
 # Unico rol disponible hoy; se asigna a los usuarios creados desde este panel.
-ROL_PREDETERMINADO = "COLABORADOR"
+ROL_PREDETERMINADO = "FUNCIONARIO"
 
 _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -74,6 +72,10 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
     contrasena = datos.get("contrasena") or ""
     estado_texto = (datos.get("estado") or "Activo").strip().lower()
     estado = "INACTIVO" if estado_texto == "inactivo" else "ACTIVO"
+    rol = (datos.get("rol") or ROL_PREDETERMINADO).strip()
+    roles_permitidos = {"Administrador", "Secretaria", "Enfermeria", "Funcionario"}
+    if rol not in roles_permitidos:
+        return None, "El rol debe ser Administrador, Secretaria, Enfermeria o Funcionario."
 
     if not nombre_completo:
         return None, "El nombre completo es obligatorio."
@@ -98,6 +100,7 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
         "nombre_usuario": nombre_usuario,
         "contrasena": contrasena,
         "estado": estado,
+        "rol": rol,
     }, None
 
 
@@ -166,7 +169,7 @@ def crear_usuario():
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol AND ESTADO = 'ACTIVO'",
-                    rol=ROL_PREDETERMINADO,
+                    rol=datos["rol"].upper(),
                 )
                 fila_rol = cursor.fetchone()
             if not fila_rol:
@@ -288,6 +291,19 @@ def modificar_usuario(id_usuario):
                         id=id_usuario,
                     )
 
+            with conexion.cursor() as cursor:
+                cursor.execute("""SELECT r.NOMBRE_ROL FROM USUARIOS_ROLES ur
+                    JOIN ROLES r ON r.ID_ROL=ur.ID_ROL
+                    WHERE ur.ID_USUARIO=:id AND r.ESTADO='ACTIVO'""", id=id_usuario)
+                roles_actuales = {fila[0] for fila in cursor.fetchall()}
+                if datos["rol"] not in roles_actuales:
+                    service().require(cursor, actor_id(), 'usuarios.roles')
+                    cursor.execute("SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL)=:rol AND ESTADO='ACTIVO'", rol=datos["rol"].upper())
+                    nuevo_rol = cursor.fetchone()
+                    if not nuevo_rol:
+                        return jsonify({"ok": False, "error": "El rol seleccionado no existe o está inactivo."}), 400
+                    cursor.execute("DELETE FROM USUARIOS_ROLES WHERE ID_USUARIO=:id", id=id_usuario)
+                    cursor.execute("INSERT INTO USUARIOS_ROLES(ID_USUARIO,ID_ROL) VALUES(:usuario,:rol)", usuario=id_usuario, rol=nuevo_rol[0])
             _conservar_administrador(conexion)
             conexion.commit()
     except oracledb.IntegrityError:

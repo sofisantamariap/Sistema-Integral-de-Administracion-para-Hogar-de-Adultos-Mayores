@@ -50,7 +50,7 @@ DEFAULTS = {
 }
 # Roles operativos independientes.
 # Módulo 2: RF-FD34/35/36 (registro propio), RF-FD42/43 (consulta propia).
-SEPARATE_ROLES = ('Empleado', 'Secretario', 'Funcionario')
+SEPARATE_ROLES = ('Empleado', 'Secretaria', 'Secretario', 'Funcionario')
 for role_name in SEPARATE_ROLES:
     DEFAULTS[role_name] = {'horas.propias.consultar', 'horas.propias.solicitar'}
 DESCRIPTIONS = {
@@ -113,19 +113,27 @@ OWN = {'horas.propias.consultar','horas.propias.solicitar','horas.propias.modifi
        'horas.propias.eliminar','horas.propias.exportar','asistencia.propia.marcar',
        'permisos.propios.solicitar','vacaciones.propias.solicitar','ausencias.propias.consultar'}
 LEGACY_CODES = {'contenido.consultar','contenido.crear','contenido.modificar','contenido.desactivar','reportes.generales'}
+
+# Únicos cuatro roles operativos definidos para el sistema según lo solicitado.
 DEFAULTS = {
-    'Administrador': ({p['code'] for p in CATALOG} - LEGACY_CODES - {
-        'residentes.medico.consultar','residentes.medico.modificar','residentes.expediente.consultar',
-        'residentes.movimientos.fechas','residentes.visitas.gestionar'}),
-    'Colaborador': set(OWN),
-    'Empleado': OWN | {'residentes.medico.consultar','residentes.medico.modificar','residentes.expediente.consultar'},
-    'Secretario': OWN | {'residentes.movimientos.fechas','residentes.visitas.gestionar'},
-    'Funcionario': set(OWN),
+    'Administrador': ({p['code'] for p in CATALOG} - LEGACY_CODES),
+    'Secretaria': OWN | {
+        'residentes.consultar', 'residentes.movimientos.fechas',
+        'residentes.visitas.gestionar', 'residentes.familiares.gestionar',
+        'horas.consultar', 'horas.modificar', 'personal.consultar',
+    },
+    'Enfermeria': OWN | {
+        'residentes.consultar', 'residentes.medico.consultar',
+        'residentes.medico.modificar', 'residentes.expediente.consultar',
+        'residentes.expediente.imprimir', 'residentes.familiares.gestionar',
+    },
+    'Funcionario': OWN | {
+        'horas.consultar', 'horas.modificar', 'personal.consultar',
+    },
 }
-DESCRIPTIONS.update({
-    'Administrador':'Gestión administrativa y de accesos según AN01. Sin edición clínica.',
-    'Colaborador':'Horas extra, asistencia, permisos laborales y vacaciones propios.',
-    'Empleado':'Información médica y expediente completo; operaciones laborales propias.',
-    'Secretario':'Fechas de ingreso/salida y personas autorizadas para visitas; operaciones laborales propias.',
-    'Funcionario':'Horas extra y operaciones laborales propias.',
-})
+DESCRIPTIONS = {
+    'Administrador': 'Administración integral del sistema, usuarios, roles y módulos.',
+    'Secretaria': 'Gestión de ingresos y salidas, visitas autorizadas y tareas administrativas asignadas.',
+    'Enfermeria': 'Consulta y actualización de expedientes e información médica de residentes.',
+    'Funcionario': 'Funciones laborales propias, asistencia y registro de horas extra según permisos asignados.',
+}

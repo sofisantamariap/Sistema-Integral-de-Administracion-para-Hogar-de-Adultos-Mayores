@@ -24,8 +24,9 @@ def ids(value):
 
 def role_fields(data):
     name, description = data.get("nombre"), data.get("descripcion", "")
-    if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100:
-        raise DomainError("El nombre debe tener entre 2 y 100 caracteres.")
+    allowed_roles = {"administrador", "secretaria", "enfermeria", "funcionario"}
+    if not isinstance(name, str) or name.strip().casefold() not in allowed_roles:
+        raise DomainError("Solo se permiten estos roles: Administrador, Secretaria, Enfermeria y Funcionario.")
     if not isinstance(description, str) or len(description.strip()) > 500:
         raise DomainError("La descripción admite hasta 500 caracteres.")
     return name.strip(), description.strip()
@@ -146,7 +147,7 @@ class RolesService:
     def overview(self, user_id):
         with self.connect() as connection, connection.cursor() as cursor:
             actor = self.require(cursor, user_id, "roles.consultar")
-            roles = [self.role(cursor, r["id_rol"]) for r in rows(cursor, "SELECT id_rol FROM roles ORDER BY LOWER(nombre_rol)")]
+            roles = [self.role(cursor, r["id_rol"]) for r in rows(cursor, "SELECT id_rol FROM roles WHERE estado='ACTIVO' ORDER BY LOWER(nombre_rol)")]
             permissions = rows(cursor, "SELECT id_permiso,nombre_permiso,descripcion,modulo FROM permisos ORDER BY modulo,nombre_permiso")
             return {"roles": roles, "permisos": permissions, "actor": {**actor, "permisos": sorted(actor["permisos"])}}
 

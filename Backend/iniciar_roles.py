@@ -24,7 +24,7 @@ def initialize(connection_factory):
                 raise RuntimeError('Hay una política existente diferente. Revísela antes de inicializar; no se modificó.')
             return
         print('\nSe creará el catálogo y estos roles: ' + ', '.join(DEFAULTS))
-        print('Se asignan los permisos definidos en AN01, incluidos los accesos médicos de Empleado y las exportaciones administrativas.')
+        print('Se asignan los permisos definidos en AN01, con los cuatro roles oficiales: Administrador, Secretaria, Enfermeria y Funcionario.')
         if input('Escriba INICIALIZAR para crear esta configuración en su Oracle local: ').strip() != 'INICIALIZAR':
             raise RuntimeError('Inicialización cancelada. No se guardaron cambios.')
         try:
