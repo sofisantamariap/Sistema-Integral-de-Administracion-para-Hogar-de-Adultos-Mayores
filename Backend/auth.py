@@ -1,9 +1,7 @@
 """Modulo de autenticacion: login, registro y logout.
 
 Encapsula todo lo relacionado con sesiones de usuario (Flask-Login), hashing
-de contrasenas y las rutas /login, /registro y /logout. No conoce nada sobre
-roles/permisos mas alla de asignar el rol por defecto a las cuentas nuevas
-usando las tablas ROLES/USUARIOS_ROLES ya existentes.
+de contrasenas y las rutas /login, /registro y /logout. La creación de cuentas se realiza únicamente desde el módulo de administración, protegido por permisos.
 """
 
 import os
@@ -38,7 +36,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from conexion import obtener_conexion
 
 # Unico rol disponible hoy en la tabla ROLES; se asigna a las cuentas nuevas.
-ROL_PREDETERMINADO = "COLABORADOR"
+ROL_PREDETERMINADO = "FUNCIONARIO"
 
 # Validacion basica de formato de correo (usuario@dominio.algo, sin espacios).
 _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -351,127 +349,8 @@ def recuperar():
 
 @auth_bp.route("/registro", methods=["GET", "POST"])
 def registro():
-    if request.method == "GET":
-        if current_user.is_authenticated:
-            return _redirigir_al_destino_tras_login()
-        return render_template("registro.html")
-
-    if not _csrf_valido(request.form.get("csrf_token")):
-        flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
-        return render_template("registro.html"), 400
-
-    nombre_completo = (request.form.get("nombre_completo") or "").strip()
-    identificacion = (request.form.get("identificacion") or "").strip()
-    correo = (request.form.get("correo") or "").strip()
-    telefono = (request.form.get("telefono") or "").strip()
-    nombre_usuario = (request.form.get("nombre_usuario") or "").strip()
-    contrasena = request.form.get("contrasena") or ""
-    confirmar_contrasena = request.form.get("confirmar_contrasena") or ""
-
-    errores = []
-    if not nombre_completo:
-        errores.append("El nombre completo es obligatorio.")
-    if not identificacion:
-        errores.append("La identificación es obligatoria.")
-    if not correo:
-        errores.append("El correo es obligatorio.")
-    elif not _PATRON_CORREO.match(correo):
-        errores.append("El formato del correo no es válido.")
-    if not nombre_usuario:
-        errores.append("El nombre de usuario es obligatorio.")
-    if len(contrasena) < 6:
-        errores.append("La contraseña debe tener al menos 6 caracteres.")
-    if contrasena != confirmar_contrasena:
-        errores.append("Las contraseñas no coinciden.")
-
-    if errores:
-        for error in errores:
-            flash(error, "error")
-        return render_template("registro.html"), 400
-
-    try:
-        with obtener_conexion() as conexion:
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    "SELECT 1 FROM USUARIOS WHERE UPPER(NOMBRE_USUARIO) = UPPER(:v)",
-                    v=nombre_usuario,
-                )
-                if cursor.fetchone():
-                    errores.append("Ese nombre de usuario ya está en uso.")
-
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    "SELECT 1 FROM USUARIOS WHERE UPPER(CORREO) = UPPER(:v)",
-                    v=correo,
-                )
-                if cursor.fetchone():
-                    errores.append("Ese correo ya está registrado.")
-
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    "SELECT 1 FROM USUARIOS WHERE UPPER(IDENTIFICACION) = UPPER(:v)",
-                    v=identificacion,
-                )
-                if cursor.fetchone():
-                    errores.append("Esa identificación ya está registrada.")
-
-            if errores:
-                for error in errores:
-                    flash(error, "error")
-                return render_template("registro.html"), 409
-
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    "SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = :rol AND ESTADO = 'ACTIVO'",
-                    rol=ROL_PREDETERMINADO,
-                )
-                fila_rol = cursor.fetchone()
-
-            if not fila_rol:
-                current_app.logger.error("No existe el rol predeterminado %s", ROL_PREDETERMINADO)
-                flash("No se pudo asignar un rol al nuevo usuario.", "error")
-                return render_template("registro.html"), 500
-            id_rol = fila_rol[0]
-
-            with conexion.cursor() as cursor:
-                nuevo_id = cursor.var(int)
-                cursor.execute(
-                    """
-                    INSERT INTO USUARIOS (
-                        NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
-                        NOMBRE_USUARIO, CONTRASENA, ESTADO
-                    ) VALUES (
-                        :nombre_completo, :identificacion, :correo, :telefono,
-                        :nombre_usuario, :contrasena, 'ACTIVO'
-                    ) RETURNING ID_USUARIO INTO :nuevo_id
-                    """,
-                    nombre_completo=nombre_completo,
-                    identificacion=identificacion,
-                    correo=correo,
-                    telefono=telefono or None,
-                    nombre_usuario=nombre_usuario,
-                    contrasena=generate_password_hash(contrasena),
-                    nuevo_id=nuevo_id,
-                )
-                id_usuario = nuevo_id.getvalue()[0]
-
-            with conexion.cursor() as cursor:
-                cursor.execute(
-                    "INSERT INTO USUARIOS_ROLES (ID_USUARIO, ID_ROL) VALUES (:id_usuario, :id_rol)",
-                    id_usuario=id_usuario,
-                    id_rol=id_rol,
-                )
-
-            conexion.commit()
-    except oracledb.IntegrityError:
-        flash("El usuario, correo o identificación ya está registrado.", "error")
-        return render_template("registro.html"), 409
-    except oracledb.Error as error:
-        current_app.logger.error("Error al registrar usuario: %s", error)
-        flash("No se pudo completar el registro. Intenta más tarde.", "error")
-        return render_template("registro.html"), 500
-
-    flash("Cuenta creada correctamente. Ya puedes iniciar sesión.", "exito")
+    """Deshabilita el autorregistro: las cuentas solo las crea Administración."""
+    flash("La creación de cuentas está deshabilitada. Solicite acceso a Administración.", "error")
     return redirect(url_for("auth.login"))
 
 

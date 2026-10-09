@@ -100,7 +100,7 @@ button, input, select, textarea { font: inherit; }
 }
 .modal-card h3 {
   margin: 0 0 12px;
-  font-family: 'Fraunces', serif;
+  font-family: 'Work Sans', sans-serif;
   color: var(--azul-oscuro);
 }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
