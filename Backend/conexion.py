@@ -1,21 +1,53 @@
+
 import os
 from pathlib import Path
 
 import oracledb
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
-load_dotenv(Path(__file__).resolve().parent / ".env")
+# Ruta absoluta al archivo .env que está junto a conexion.py
+RUTA_ENV = Path(__file__).resolve().parent / ".env"
+
+# Leer directamente la configuración del archivo
+CONFIG = dotenv_values(RUTA_ENV)
 
 
 def obtener_conexion():
-    usuario = os.getenv("DB_USER")
-    contrasena = os.getenv("DB_PASSWORD")
-    host = os.getenv("DB_HOST", "localhost")
-    puerto = int(os.getenv("DB_PORT", "1521"))
-    servicio = os.getenv("DB_SERVICE", "xepdb1")
+    usuario = (
+        CONFIG.get("DB_USER")
+        or os.getenv("DB_USER")
+        or ""
+    ).strip()
+
+    contrasena = (
+        CONFIG.get("DB_PASSWORD")
+        or os.getenv("DB_PASSWORD")
+        or ""
+    ).strip()
+
+    host = (
+        CONFIG.get("DB_HOST")
+        or os.getenv("DB_HOST")
+        or "localhost"
+    ).strip()
+
+    puerto = int(
+        CONFIG.get("DB_PORT")
+        or os.getenv("DB_PORT")
+        or "1521"
+    )
+
+    servicio = (
+        CONFIG.get("DB_SERVICE")
+        or os.getenv("DB_SERVICE")
+        or "xepdb1"
+    ).strip()
 
     if not usuario or not contrasena:
-        raise ValueError("Completa DB_USER y DB_PASSWORD en Backend/.env")
+        raise ValueError(
+            f"Faltan DB_USER o DB_PASSWORD. "
+            f"Revisa el archivo: {RUTA_ENV}"
+        )
 
     return oracledb.connect(
         user=usuario,
