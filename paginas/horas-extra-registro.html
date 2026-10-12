@@ -107,7 +107,7 @@
         <div class="circulo-escudo">FM</div>
         <div class="texto-logo">Fundación<br />María</div>
       </div>
-      <div class="chip-permisos">Permisos de la sesión activa</div>
+      <div class="chip-permisos">Sesión con permisos de Administrador</div>
       <nav class="menu-navegacion" aria-label="Menú principal">
         <div class="grupo-menu abierto">
           <button class="boton-grupo" type="button">
@@ -128,10 +128,10 @@
         </div>
       </nav>
       <div class="seccion-usuario">
-        <div class="avatar-usuario" aria-label="Usuario autenticado">—</div>
+        <div class="avatar-usuario">AM</div>
         <div class="datos-usuario">
-          <div class="nombre">Usuario autenticado</div>
-          <div class="rol">Rol de la sesión</div>
+          <div class="nombre">Alicia Moreno</div>
+          <div class="rol">Administrador</div>
           <a href="/logout" class="cerrar-sesion">Cerrar sesión</a>
         </div>
       </div>
@@ -140,7 +140,7 @@
       <header class="topbar">
         <div class="migas"><span>Inicio</span><span>/</span><span>Colaboradores</span><span>/</span><span class="actual">Registro de horas extra</span></div>
         <div class="topbar-acciones">
-          <div class="chip-rol">Rol de la sesión</div>
+          <div class="chip-rol">Administrador</div>
           <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
         </div>
       </header>
@@ -155,18 +155,18 @@
         <section class="resumen-grid">
           <article class="tarjeta">
             <div class="label">Horas acumuladas este mes</div>
-            <div class="valor" id="horas-mes">—</div>
-            <div class="subvalor">Información de la base de datos</div>
+            <div class="valor">18.5 h</div>
+            <div class="subvalor">Incluye jornadas aprobadas y pendientes</div>
           </article>
           <article class="tarjeta">
             <div class="label">Pendientes de aprobación</div>
-            <div class="valor" id="horas-pendientes">—</div>
-            <div class="subvalor">Información de la base de datos</div>
+            <div class="valor">6.0 h</div>
+            <div class="subvalor">Requieren validación del administrador</div>
           </article>
           <article class="tarjeta">
             <div class="label">Monto estimado</div>
-            <div class="valor" id="monto-estimado">—</div>
-            <div class="subvalor">Información de la base de datos</div>
+            <div class="valor">$ 1.240</div>
+            <div class="subvalor">Estimación según el último cálculo</div>
           </article>
         </section>
 
@@ -177,19 +177,19 @@
               <div class="form-grid">
                 <div class="campo">
                   <label for="fecha">Fecha</label>
-                  <input id="fecha" type="date" />
+                  <input id="fecha" type="date" value="2026-08-02" />
                 </div>
                 <div class="campo">
                   <label for="horaInicio">Hora de inicio</label>
-                  <input id="horaInicio" type="time" />
+                  <input id="horaInicio" type="time" value="18:00" />
                 </div>
                 <div class="campo">
                   <label for="horaFin">Hora de fin</label>
-                  <input id="horaFin" type="time" />
+                  <input id="horaFin" type="time" value="22:00" />
                 </div>
                 <div class="campo">
                   <label for="horasTotales">Horas totales</label>
-                  <input id="horasTotales" type="text" value="—" readonly />
+                  <input id="horasTotales" type="text" value="4.0 h" readonly />
                 </div>
                 <div class="campo full">
                   <label for="motivo">Motivo</label>
@@ -197,7 +197,7 @@
                 </div>
               </div>
               <div style="margin-top:18px;">
-                <button class="btn-primary" type="button" id="guardar-solicitud">Guardar solicitud</button>
+                <button class="btn-primary" type="button">Guardar solicitud</button>
               </div>
             </form>
           </div>
@@ -214,7 +214,26 @@
                     <th>Estado</th>
                   </tr>
                 </thead>
-                <tbody id="historial-horas"><tr><td colspan="4" style="text-align:center;">No hay solicitudes cargadas desde la base de datos.</td></tr></tbody>
+                <tbody>
+                  <tr>
+                    <td>02/08/2026</td>
+                    <td>18:00 - 22:00</td>
+                    <td>4.0 h</td>
+                    <td><span class="badge pendiente">Pendiente</span></td>
+                  </tr>
+                  <tr>
+                    <td>29/07/2026</td>
+                    <td>20:00 - 23:00</td>
+                    <td>3.0 h</td>
+                    <td><span class="badge aprobada">Aprobada</span></td>
+                  </tr>
+                  <tr>
+                    <td>24/07/2026</td>
+                    <td>16:00 - 18:00</td>
+                    <td>2.0 h</td>
+                    <td><span class="badge rechazada">Rechazada</span></td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
@@ -241,7 +260,7 @@
     function calcularHoras() {
       const ini = horaInicio.value;
       const fin = horaFin.value;
-      if (!ini || !fin) { horasTotales.value = '—'; return; }
+      if (!ini || !fin) return;
       const [h1, m1] = ini.split(':').map(Number);
       const [h2, m2] = fin.split(':').map(Number);
       const inicioMin = h1 * 60 + m1;
