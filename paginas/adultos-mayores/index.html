@@ -367,15 +367,15 @@
 
       <div class="rol-usuario">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 8.5 9 10 5-1.5 9-5 9-10V6l-9-4Z"/></svg>
-        Sesión con permisos de <strong>Administrador</strong> — acceso total
+        Sesión con permisos según el usuario autenticado
       </div>
     </nav>
 
     <div class="usuario-lateral">
-      <div class="avatar">DM</div>
+      <div class="avatar avatar-sesion">--</div>
       <div class="info">
-        <strong>Daisy Meza Navarro</strong>
-        <span>Administradora</span>
+        <strong class="nombre-sesion">Usuario autenticado</strong>
+        <span class="rol-sesion">Rol no disponible</span>
       </div>
     </div>
     <a class="salir" href="/logout">
@@ -459,12 +459,7 @@
                 <div class="campo">
                   <label for="habitacion">Habitación asignada</label>
                   <select id="habitacion" required>
-                    <option value="">Seleccionar...</option>
-                    <option>Habitación 1</option>
-                    <option>Habitación 2</option>
-                    <option>Habitación 3</option>
-                    <option>Habitación 4</option>
-                    <option>Habitación 5</option>
+                    <option value="">Habitaciones disponibles no configuradas</option>
                   </select>
                 </div>
                 <div class="campo full">
@@ -548,7 +543,7 @@
     document.getElementById('formResidente').addEventListener('submit', function(e){
       e.preventDefault();
       // Aquí se conecta después con el backend (Python) vía fetch/POST.
-      console.log('Registrar residente: formulario válido, listo para enviar al backend.');
+      alert('El formulario todavía no está conectado a un endpoint de adultos mayores. No se guardó ningún dato.');
     });
   </script>
 

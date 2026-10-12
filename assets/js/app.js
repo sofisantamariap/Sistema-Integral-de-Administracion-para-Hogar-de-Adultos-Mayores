@@ -61,26 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="panel-close" type="button" aria-label="Cerrar">×</button>
       </div>
       <div class="noti-item">
-        <div class="noti-icon">📝</div>
-        <div class="noti-text">Nueva solicitud de horas extra pendiente.</div>
-        <span class="noti-dot"></span>
+        <div class="noti-text">No hay notificaciones disponibles desde el sistema.</div>
       </div>
-      <div class="noti-item">
-        <div class="noti-icon">🎂</div>
-        <div class="noti-text">Residente con cumpleaños esta semana.</div>
-        <span class="noti-dot"></span>
-      </div>
-      <div class="noti-item">
-        <div class="noti-icon">🩺</div>
-        <div class="noti-text">Recordatorio de visita médica para mañana.</div>
-        <span class="noti-dot"></span>
-      </div>
-      <div class="noti-item">
-        <div class="noti-icon">✅</div>
-        <div class="noti-text">Dos solicitudes ya fueron aprobadas.</div>
-      </div>
-    `;
-    wrapper.appendChild(panel);
+    `;    wrapper.appendChild(panel);
 
     button.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -269,6 +252,16 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
       .then((datos) => {
         if (!datos || !datos.ok) return;
+        document.querySelectorAll('.nombre-sesion').forEach(el => el.textContent = datos.nombre_completo || datos.nombre_usuario || 'Usuario');
+        document.querySelectorAll('.rol-sesion').forEach(el => el.textContent = datos.rol || 'Usuario');
+        document.querySelectorAll('.avatar-sesion').forEach(el => {
+          const nombre = datos.nombre_completo || datos.nombre_usuario || 'Usuario';
+          el.textContent = nombre.split(/\\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+        });
+        document.querySelectorAll('.rol-usuario strong, .chip-rol').forEach(el => {
+          if (el.classList.contains('chip-rol')) el.textContent = datos.rol || 'Usuario';
+          else el.textContent = datos.rol || 'Usuario';
+        });
         if ((datos.permisos || []).includes('roles.consultar')) {
           const menu = menuPrincipal;
           if (menu && !menu.querySelector('a[href="/roles/"]')) {

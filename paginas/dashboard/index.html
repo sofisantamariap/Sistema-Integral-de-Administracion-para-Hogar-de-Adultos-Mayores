@@ -480,25 +480,25 @@
           <article class="tarjeta">
             <div class="icono-tarjeta">👥</div>
             <h3>Total registrados</h3>
-            <p class="numero">128</p>
+            <p class="numero">—</p>
             <p class="subtexto">Crecimiento estable del mes</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">✅</div>
             <h3>Activos</h3>
-            <p class="numero">96</p>
+            <p class="numero">—</p>
             <p class="subtexto">Atención diaria confirmada</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">⚠️</div>
             <h3>En observación</h3>
-            <p class="numero">18</p>
+            <p class="numero">—</p>
             <p class="subtexto">Revisión médica pendiente</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">🛏️</div>
             <h3>Habitaciones libres</h3>
-            <p class="numero">15</p>
+            <p class="numero">—</p>
             <p class="subtexto">Disponibles para nuevos ingresos</p>
           </article>
         </section>
@@ -522,10 +522,7 @@
               <label for="habitacion">Habitación</label>
               <select id="habitacion">
                 <option>Todas</option>
-                <option>101</option>
-                <option>204</option>
-                <option>305</option>
-              </select>
+                </select>
             </div>
           </div>
         </section>
@@ -544,94 +541,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>
-                  <div class="residente-cell">
-                    <img class="avatar-tabla" src="https://picsum.photos/id/1005/120/120" alt="Foto de María Lucero" />
-                    <div class="residente-texto">
-                      <strong>María Lucero</strong>
-                      <span>1-234-567</span>
-                    </div>
-                  </div>
-                </td>
-                <td>78</td>
-                <td>204</td>
-                <td><span class="badge activo">Activo</span></td>
-                <td>José Lucero</td>
-                <td>14/02/2025</td>
-                <td>
-                  <div class="acciones">
-                    <button class="accion" type="button" aria-label="Ver expediente">👁</button>
-                    <button class="accion" type="button" aria-label="Editar">✎</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <div class="residente-cell">
-                    <img class="avatar-tabla" src="https://picsum.photos/id/1011/120/120" alt="Foto de Ramón Sosa" />
-                    <div class="residente-texto">
-                      <strong>Ramón Sosa</strong>
-                      <span>3-456-789</span>
-                    </div>
-                  </div>
-                </td>
-                <td>82</td>
-                <td>305</td>
-                <td><span class="badge observacion">En observación</span></td>
-                <td>Laura Sosa</td>
-                <td>03/01/2025</td>
-                <td>
-                  <div class="acciones">
-                    <button class="accion" type="button" aria-label="Ver expediente">👁</button>
-                    <button class="accion" type="button" aria-label="Editar">✎</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <div class="residente-cell">
-                    <img class="avatar-tabla" src="https://picsum.photos/id/1027/120/120" alt="Foto de Elena Díaz" />
-                    <div class="residente-texto">
-                      <strong>Elena Díaz</strong>
-                      <span>7-890-123</span>
-                    </div>
-                  </div>
-                </td>
-                <td>71</td>
-                <td>101</td>
-                <td><span class="badge activo">Activo</span></td>
-                <td>Carla Díaz</td>
-                <td>28/11/2024</td>
-                <td>
-                  <div class="acciones">
-                    <button class="accion" type="button" aria-label="Ver expediente">Ver</button>
-                    <button class="accion" type="button" aria-label="Editar">Editar</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <div class="residente-cell">
-                    <img class="avatar-tabla" src="https://picsum.photos/id/1062/120/120" alt="Foto de Luis Ortega" />
-                    <div class="residente-texto">
-                      <strong>Luis Ortega</strong>
-                      <span>2-345-678</span>
-                    </div>
-                  </div>
-                </td>
-                <td>84</td>
-                <td>118</td>
-                <td><span class="badge egresado">Egresado</span></td>
-                <td>Patricia Ortega</td>
-                <td>09/09/2023</td>
-                <td>
-                  <div class="acciones">
-                    <button class="accion" type="button" aria-label="Ver expediente">Ver</button>
-                    <button class="accion" type="button" aria-label="Editar">Editar</button>
-                  </div>
-                </td>
-              </tr>
+              <tr class="sin-registros"><td colspan="20">No hay registros cargados desde la base de datos.</td></tr>
             </tbody>
           </table>
           <div class="paginacion">
@@ -658,7 +568,7 @@
           <label>Cédula<input type="text" name="cedula" required /></label>
           <label>Fecha de nacimiento<input type="date" name="nacimiento" required /></label>
           <label>Sexo<select name="sexo" required><option value="">Seleccione</option><option>Femenino</option><option>Masculino</option><option>Otro</option></select></label>
-          <label>Habitación<select name="habitacion" required><option value="">Seleccione</option><option>101</option><option>204</option><option>305</option><option>118</option></select></label>
+          <label>Habitación<select name="habitacion" required><option value="">Seleccione</option></select></label>
           <label>Estado<select name="estado" required><option>Activo</option><option>En observación</option><option>Egresado</option></select></label>
           <label>Familiar<input type="text" name="familiar" required /></label>
           <label>Parentesco<input type="text" name="parentesco" required /></label>
@@ -728,6 +638,8 @@
 
     formModalResidente.addEventListener('submit', (event) => {
       event.preventDefault();
+      alert('El módulo de adultos mayores aún no tiene una API conectada a Oracle. No se guardaron cambios.');
+      return;
       const data = new FormData(formModalResidente);
       const values = Object.fromEntries(data.entries());
       const nuevoEstado = values.estado === 'Activo' ? 'Activo' : values.estado === 'En observación' ? 'En observación' : 'Egresado';
@@ -735,7 +647,7 @@
       const filaHtml = `
         <td>
           <div class="residente-cell">
-            <img class="avatar-tabla" src="https://picsum.photos/id/1025/120/120" alt="Foto de ${values.nombre}" />
+            
             <div class="residente-texto">
               <strong>${values.nombre}</strong>
               <span>${values.cedula}</span>
