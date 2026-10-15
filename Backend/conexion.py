@@ -9,7 +9,12 @@ from dotenv import dotenv_values
 RUTA_ENV = Path(__file__).resolve().parent / ".env"
 
 # Leer directamente la configuración del archivo
-CONFIG = dotenv_values(RUTA_ENV)
+CONFIG = dotenv_values(RUTA_ENV, encoding="utf-8-sig")
+
+print("Archivo de configuración:", RUTA_ENV)
+print("¿Existe?", RUTA_ENV.is_file())
+print("¿DB_USER tiene valor?", bool((CONFIG.get("DB_USER") or "").strip()))
+print("¿DB_PASSWORD tiene valor?", bool((CONFIG.get("DB_PASSWORD") or "").strip()))
 
 
 def obtener_conexion():
