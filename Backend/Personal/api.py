@@ -11,6 +11,7 @@ from flask import Blueprint, current_app, jsonify, request, session
 from conexion import obtener_conexion
 from roles.api import actor_id, service, body
 from roles.service import DomainError, rows, one
+from roles.navigation import allowed_pages
 
 bp = Blueprint('personal', __name__, url_prefix='/api/personal')
 TZ = ZoneInfo('America/Costa_Rica')
@@ -244,7 +245,7 @@ def identity():
     with db() as (cur, actor):
         u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
         session.setdefault('roles_csrf', secrets.token_urlsafe(32))
-        return jsonify(nombre=actor['nombre_completo'], permisos=sorted(actor['permisos']), id_colaborador=u['id_colaborador'], csrf=session['roles_csrf'])
+        return jsonify(nombre=actor['nombre_completo'], permisos=sorted(actor['permisos']), paginas=allowed_pages(actor['permisos']), id_colaborador=u['id_colaborador'], csrf=session['roles_csrf'])
 
 
 @bp.get('/catalogo')
@@ -355,6 +356,10 @@ def set_schedule(cid):
 
 
 def attendance_state(c, stamp):
+    for key in ('fecha_ingreso', 'horario_desde'):
+        value = c.get(key)
+        if value and stamp.date() < (value.date() if isinstance(value, datetime) else value):
+            raise DomainError('La fecha es anterior al ingreso o al horario vigente.')
     if not c['horario'] or not c.get('dias_laborales') or stamp.weekday() not in [int(x) for x in c['dias_laborales'].split(',')]:
         raise DomainError('No existe horario asignado para ese día.')
     start = time_value(c['horario'].split(' - ')[0])
@@ -399,6 +404,8 @@ def manual_attendance():
         raise DomainError('No puede registrar asistencia futura.')
     entry = datetime.combine(day, time_value(data.get('entrada')))
     exit_ = datetime.combine(day, time_value(data['salida'])) if data.get('salida') else None
+    if entry > now() or (exit_ and exit_ > now()):
+        raise DomainError('No puede registrar marcaciones futuras.')
     if exit_ and exit_ <= entry:
         raise DomainError('La salida debe ser posterior a la entrada.')
     with db(True) as (cur, actor):
@@ -417,8 +424,15 @@ def close_days(cur, until, cid=None):
     total = 0
     for c in people:
         cur.execute('SELECT id_colaborador FROM colaboradores WHERE id_colaborador=:id FOR UPDATE', id=c['id_colaborador'])
-        day = c['horario_desde'].date()
-        days = set(map(int, (c['dias_laborales'] or '').split(',')))
+        c = colleague(cur, c['id_colaborador'])
+        if c['estado'] != 'ACTIVO':
+            continue
+        if not c.get('fecha_ingreso'):
+            raise DomainError('Falta la fecha de ingreso para cerrar la asistencia.', 409)
+        day = max(c['horario_desde'].date(), c['fecha_ingreso'].date())
+        if not c.get('dias_laborales'):
+            continue
+        days = set(map(int, c['dias_laborales'].split(',')))
         while day <= until:
             if day.weekday() in days:
                 leave = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion='APROBADO' AND fecha_inicio<=:dia AND fecha_fin>=:dia", cid=c['id_colaborador'], dia=day)
@@ -429,6 +443,25 @@ def close_days(cur, until, cid=None):
                 total += cur.rowcount
             day += timedelta(days=1)
     return total
+
+
+@bp.post('/asistencia/cerrar')
+@protected
+def close_attendance_days():
+    with db(True) as (cur, actor):
+        permit(actor, 'asistencia.gestionar')
+        total = close_days(cur, now().date() - timedelta(days=1))
+        return jsonify(ok=True, registros_nuevos=total)
+
+
+@bp.get('/asistencia/colaboradores')
+@protected
+def attendance_people():
+    with db() as (cur, actor):
+        if not {'reportes.asistencia', 'asistencia.gestionar'} & actor['permisos']:
+            raise DomainError('No tiene permiso para consultar asistencias.', 403)
+        return jsonify(items=rows(cur, '''SELECT id_colaborador,nombre_completo,estado
+            FROM colaboradores ORDER BY nombre_completo'''))
 
 
 @bp.get('/asistencia')
@@ -450,8 +483,13 @@ def report_attendance():
             if raw and (not raw.isdigit() or int(raw) < 1):
                 raise DomainError('Colaborador inválido.')
             cid = int(raw) if raw else None
+        state = request.args.get('estado', '')
+        if state not in ('', 'PUNTUAL', 'TARDANZA', 'AUSENCIA', 'JUSTIFICADA'):
+            raise DomainError('Estado de asistencia inválido.')
         result = rows(cur, '''SELECT a.*,c.nombre_completo FROM asistencia a JOIN colaboradores c ON c.id_colaborador=a.id_colaborador
-            WHERE TRUNC(a.fecha) BETWEEN :desde AND :hasta AND (:cid IS NULL OR a.id_colaborador=:cid) ORDER BY a.fecha DESC,c.nombre_completo''', desde=start, hasta=end, cid=cid)
+            WHERE TRUNC(a.fecha) BETWEEN :desde AND :hasta AND (:cid IS NULL OR a.id_colaborador=:cid)
+            AND (:estado IS NULL OR a.estado_asistencia=:estado)
+            ORDER BY a.fecha DESC,c.nombre_completo''', desde=start, hasta=end, cid=cid, estado=state or None)
         summary = {s: sum(c['estado_asistencia']==s for c in result) for s in ('PUNTUAL','TARDANZA','AUSENCIA','JUSTIFICADA')}
         if not mine and 'personal.sensible' not in actor['permisos']:
             for c in result:
@@ -581,10 +619,41 @@ def resolve(sid):
                 raise DomainError('Seleccione el tipo de permiso antes de aprobar.')
             if kind=='VACACIONES' and int(s['dias_solicitados']) > balance(cur, c, sid)['disponibles']:
                 raise DomainError('La solicitud excede el saldo disponible.', 409)
-        cur.execute('UPDATE permisos_vacaciones SET estado_aprobacion=:estado,tipo_permiso=:tipo WHERE id_permiso=:id', estado=state, tipo=subtype if state=='APROBADO' else s['tipo_permiso'], id=sid)
+        cur.execute('''UPDATE permisos_vacaciones SET estado_aprobacion=:estado,tipo_permiso=:tipo,
+            fecha_resolucion=:fecha,resuelto_por=:usuario,notificacion_leida=0 WHERE id_permiso=:id''',
+            estado=state, tipo=subtype if state=='APROBADO' else s['tipo_permiso'],
+            fecha=now(), usuario=actor['id_usuario'], id=sid)
         if state=='APROBADO':
-            cur.execute("UPDATE asistencia SET estado_asistencia='JUSTIFICADA' WHERE id_colaborador=:cid AND TRUNC(fecha) BETWEEN :inicio AND :fin AND estado_asistencia='AUSENCIA'", cid=c['id_colaborador'], inicio=s['fecha_inicio'], fin=s['fecha_fin'])
-        # El historial propio es la notificación persistente para el colaborador.
+            cur.execute("UPDATE asistencia SET estado_asistencia='JUSTIFICADA' WHERE id_colaborador=:cid AND TRUNC(fecha) BETWEEN :inicio AND :fin AND estado_asistencia='AUSENCIA'", cid=c['id_colaborador'], inicio=s['fecha_inicio'].date(), fin=s['fecha_fin'].date())
+        return jsonify(ok=True)
+
+
+@bp.get('/notificaciones')
+@protected
+def notifications():
+    with db() as (cur, actor):
+        permit(actor, 'ausencias.propias.consultar')
+        cid = own_id(cur, actor)
+        items = rows(cur, '''SELECT id_permiso,clase_solicitud,fecha_inicio,fecha_fin,
+            estado_aprobacion,fecha_resolucion FROM permisos_vacaciones
+            WHERE id_colaborador=:cid AND notificacion_leida=0
+            AND fecha_resolucion IS NOT NULL ORDER BY fecha_resolucion DESC''', cid=cid)
+        return jsonify(items=[clean(item) for item in items])
+
+
+@bp.post('/notificaciones/leidas')
+@protected
+def read_notifications():
+    identifiers = body().get('ids')
+    if not isinstance(identifiers, list) or not identifiers or len(identifiers) > 100:
+        raise DomainError('Seleccione hasta 100 notificaciones.')
+    identifiers = [positive(value, 'Notificación') for value in identifiers]
+    with db(True) as (cur, actor):
+        permit(actor, 'ausencias.propias.consultar')
+        cid = own_id(cur, actor)
+        for sid in set(identifiers):
+            cur.execute('''UPDATE permisos_vacaciones SET notificacion_leida=1
+                WHERE id_permiso=:id AND id_colaborador=:cid AND fecha_resolucion IS NOT NULL''', id=sid, cid=cid)
         return jsonify(ok=True)
 
 

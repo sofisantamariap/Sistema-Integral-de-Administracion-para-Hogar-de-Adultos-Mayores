@@ -109,7 +109,7 @@
             <input id="password" name="password" type="password" placeholder="••••••••" required />
           </div>
           <div class="acciones">
-            <a class="link-secundario" href="dashboard.html">Entrar sin autenticación</a>
+            <a class="link-secundario" href="/login">Iniciar sesión</a>
             <button class="btn-entrar" type="submit">Ingresar</button>
           </div>
           <div class="mensaje" id="mensaje-login" aria-live="polite"></div>
@@ -131,7 +131,7 @@
         return;
       }
       mensaje.classList.remove('visible');
-      window.location.href = 'dashboard.html';
+      window.location.href = '/login';
     });
   </script>
 </body>

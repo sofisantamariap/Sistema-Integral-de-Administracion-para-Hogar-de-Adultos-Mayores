@@ -78,7 +78,7 @@
   <div class="vista-dashboard">
     <aside class="sidebar">
       <div class="escudo-logo"><div class="circulo-escudo">FM</div><div class="texto-logo">Fundación<br />María</div></div>
-      <div class="chip-permisos">Sesión con permisos de Administrador</div>
+      <div class="chip-permisos">Acceso según los permisos de su cuenta</div>
       <nav class="menu-navegacion" aria-label="Menú principal">
         <div class="grupo-menu abierto">
           <button class="boton-grupo" type="button"><span>Administración</span><span class="flecha">▾</span></button>
@@ -96,12 +96,12 @@
           </div>
         </div>
       </nav>
-      <div class="seccion-usuario"><div class="avatar-usuario">AM</div><div class="datos-usuario"><div class="nombre">Alicia Moreno</div><div class="rol">Administrador</div><a href="/logout" class="cerrar-sesion">Cerrar sesión</a></div></div>
+      <div class="seccion-usuario"><div class="avatar-usuario"></div><div class="datos-usuario"><div class="nombre">Sesión actual</div><div class="rol">Sesión actual</div><a href="/logout" class="cerrar-sesion">Cerrar sesión</a></div></div>
     </aside>
     <div class="contenido">
       <header class="topbar">
         <div class="migas"><span>Inicio</span><span>/</span><span>Finanzas</span><span>/</span><span class="actual">Control de donaciones</span></div>
-        <div class="topbar-acciones"><div class="chip-rol">Administrador</div><button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button></div>
+        <div class="topbar-acciones"><div class="chip-rol">Sesión actual</div><button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button></div>
       </header>
       <main class="panel-principal">
         <section class="encabezado">
@@ -113,9 +113,9 @@
         </section>
 
         <section class="resumen-grid">
-          <article class="tarjeta"><div class="label">Total recaudado este mes</div><div class="valor">$ 18.400</div><div class="subvalor">Acumulado del periodo actual</div></article>
-          <article class="tarjeta"><div class="label">Número de donaciones</div><div class="valor">54</div><div class="subvalor">Movimientos registrados</div></article>
-          <article class="tarjeta"><div class="label">Donación promedio</div><div class="valor">$ 340</div><div class="subvalor">Promedio por contribución</div></article>
+          <article class="tarjeta"><div class="label">Total recaudado este mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Número de donaciones</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Donación promedio</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
         </section>
 
         <section class="grid-2">
@@ -128,32 +128,7 @@
                     <th>Donante</th><th>Tipo</th><th>Monto / descripción</th><th>Fecha</th><th>Método</th><th>Acciones</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td>María Fernández</td>
-                    <td><span class="badge monetaria">Monetaria</span></td>
-                    <td>$ 1.200</td>
-                    <td>02/08/2026</td>
-                    <td>Transferencia</td>
-                    <td><div class="acciones"><button class="accion" type="button">👁</button><button class="accion" type="button">✎</button></div></td>
-                  </tr>
-                  <tr>
-                    <td>Club Vecinal</td>
-                    <td><span class="badge material">Material</span></td>
-                    <td>Ropa y alimentos</td>
-                    <td>01/08/2026</td>
-                    <td>Entrega física</td>
-                    <td><div class="acciones"><button class="accion" type="button">👁</button><button class="accion" type="button">✎</button></div></td>
-                  </tr>
-                  <tr>
-                    <td>Juana Silva</td>
-                    <td><span class="badge monetaria">Monetaria</span></td>
-                    <td>$ 500</td>
-                    <td>29/07/2026</td>
-                    <td>MercadoPago</td>
-                    <td><div class="acciones"><button class="accion" type="button">👁</button><button class="accion" type="button">✎</button></div></td>
-                  </tr>
-                </tbody>
+                <tbody><tr><td colspan="6">No hay registros cargados desde la base de datos.</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -172,15 +147,8 @@
   </div>
 
   <script>
-    const grupos = document.querySelectorAll('.grupo-menu');
-    grupos.forEach((grupo) => {
-      const boton = grupo.querySelector('.boton-grupo');
-      boton.addEventListener('click', () => {
-        const abierto = grupo.classList.contains('abierto');
-        grupos.forEach((item) => item.classList.remove('abierto'));
-        if (!abierto) grupo.classList.add('abierto');
-      });
-    });
+
   </script>
+  <script defer src="/assets/js/app.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ import usuarios_api
 from Personal import api as personal_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
+from roles.navigation import allowed_pages
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PAGINAS_DIR = BASE_DIR / "paginas"
@@ -57,9 +58,11 @@ def paginas_estaticas(filename):
 def sesion_actual():
     """Devuelve los datos del usuario que inició sesión."""
 
+    permisos = service().identity(actor_id())["permisos"]
     return {
         "ok": True,
-        "permisos": service().identity(actor_id())["permisos"],
+        "permisos": permisos,
+        "paginas": allowed_pages(permisos),
         "nombre_completo": current_user.nombre_completo,
         "nombre_usuario": current_user.nombre_usuario,
         "rol": current_user.rol_principal.capitalize(),
@@ -67,6 +70,10 @@ def sesion_actual():
 
 
 if __name__ == "__main__":
+    from preparar_personal import preparar_personal
+    from Personal.cierre import iniciar_cierre
+    preparar_personal()
+    iniciar_cierre(app)
     puerto = int(os.getenv("FLASK_PORT", "5000"))
     depurar = os.getenv("FLASK_ENV") != "production"
 
@@ -74,4 +81,5 @@ if __name__ == "__main__":
         host="127.0.0.1",
         port=puerto,
         debug=depurar,
+        use_reloader=False,
     )

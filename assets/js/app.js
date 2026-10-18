@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .modal-overlay.show { display: flex; }
       .modal-card { width: min(700px, 100%); background: #ffffff; border-radius: 20px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2); padding: 24px; }
       .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-      .modal-head h3 { margin: 0; font-family: 'Fraunces', serif; color: #2F4156; }
+      .modal-head h3 { margin: 0; font-family: 'Work Sans', sans-serif; color: #2F4156; }
       .modal-close { border: none; background: transparent; font-size: 1.4rem; cursor: pointer; color: #567C8D; }
       .form-grid-modal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
       .form-grid-modal label { display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: #567C8D; font-weight: 700; }
@@ -33,6 +33,39 @@ document.addEventListener('DOMContentLoaded', () => {
     document.head.appendChild(style);
   }
 
+  const menuStyle = document.createElement('style');
+  menuStyle.textContent = `
+    [hidden] { display: none !important; }
+    .sidebar { overflow-y: auto; }
+    .sidebar .grupo-menu { flex-shrink: 0; }
+    .sidebar .grupo-menu.abierto .subitems { max-height: none; }
+    .sidebar .menu-navegacion { min-height: 0; overflow-y: auto; flex-shrink: 0; }
+    .aviso-datos { padding: 16px; margin: 16px 0; border: 1px solid #C8D9E6; border-radius: 12px; background: #FFEDD6; color: #2F4156; }
+    .menu-mobile { display: none; }
+    @media (max-width: 980px) {
+      .menu-mobile { display: block; padding: 12px; font: inherit; border-radius: 12px; border: 1px solid #C8D9E6; background: #C8D9E6; color: #2F4156; }
+      .sidebar .menu-navegacion { display: none; }
+      .sidebar.menu-visible .menu-navegacion { display: flex; }
+      .sidebar .chip-permisos { display: none; }
+    }
+  `;
+  document.head.appendChild(menuStyle);
+  const navigation = document.querySelector('.sidebar .menu-navegacion');
+  if (navigation) {
+    navigation.id = navigation.id || 'menu-principal';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'menu-mobile';
+    toggle.textContent = 'Mostrar menú principal';
+    toggle.setAttribute('aria-controls', navigation.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      const open = navigation.closest('.sidebar').classList.toggle('menu-visible');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Ocultar menú principal' : 'Mostrar menú principal';
+    });
+    navigation.before(toggle);
+  }
   const groups = document.querySelectorAll('.grupo-menu');
   groups.forEach((group) => {
     const button = group.querySelector('.boton-grupo');
@@ -41,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const open = group.classList.contains('abierto');
       groups.forEach((item) => item.classList.remove('abierto'));
       if (!open) group.classList.add('abierto');
+      groups.forEach(item => item.querySelector('.boton-grupo')?.setAttribute('aria-expanded', String(item.classList.contains('abierto'))));
     });
   });
 
@@ -137,14 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
     statusSelect?.addEventListener('change', applyFilters);
     roleSelect?.addEventListener('change', applyFilters);
 
-    tbody?.querySelectorAll('[data-delete-row]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const message = button.getAttribute('data-delete-message') || '¿Desea eliminar este registro?';
-        if (window.confirm(message)) {
-          button.closest('tr').remove();
-        }
-      });
-    });
+
   });
 
   document.querySelectorAll('[data-add-row-form]').forEach((form) => {
@@ -273,6 +300,35 @@ document.addEventListener('DOMContentLoaded', () => {
             menu.prepend(enlace);
           }
         }
+        const permissions = datos.permisos || [];
+        if (menuPrincipal && permissions.includes('usuarios.consultar') && !menuPrincipal.querySelector('a[href="/paginas/gestion-usuarios.html"]')) {
+          const link = document.createElement('a');
+          link.className = menuPrincipal.querySelector('.item-nav') ? 'item-nav' : 'item-menu';
+          link.href = '/paginas/gestion-usuarios.html';
+          link.textContent = 'Gestión de usuarios';
+          menuPrincipal.prepend(link);
+        }
+        const personalAccess = permissions.some(code => code.startsWith('personal.') || code.startsWith('asistencia.') || code.startsWith('permisos.') || code.startsWith('ausencias.') || code.startsWith('vacaciones.') || code === 'reportes.asistencia');
+        if (menuPrincipal && personalAccess) {
+          let link = menuPrincipal.querySelector('a[href="/paginas/gestion-personal.html"]');
+          if (!link) link = document.createElement('a');
+          link.className = menuPrincipal.querySelector('.item-nav') ? 'item-nav' : 'item-menu';
+          link.href = '/paginas/gestion-personal.html';
+          link.textContent = 'Gestión del personal';
+          menuPrincipal.prepend(link);
+        }
+        const pages = Array.isArray(datos.paginas) ? new Set(datos.paginas) : null;
+        document.querySelectorAll('aside a[href], main .tarjeta a[href]').forEach(link => {
+          const url = new URL(link.getAttribute('href'), location.href);
+          if (url.origin !== location.origin) return;
+          if (pages && (url.pathname.startsWith('/paginas/') || url.pathname === '/roles/')) {
+            const own = url.hash === '#mi-personal';
+            const allowed = pages.has(url.pathname) && (!own || permissions.some(code => ['asistencia.propia.marcar', 'permisos.propios.solicitar', 'ausencias.propias.consultar', 'vacaciones.propias.solicitar'].includes(code)));
+            (link.closest('main .tarjeta') || link).hidden = !allowed;
+          }
+          if (url.pathname === '/login') link.hidden = true;
+        });
+        document.querySelectorAll('.chip-permisos').forEach(node => { node.textContent = 'Sesión con permisos de ' + datos.rol; });
         if (!seccionUsuario) return;
         const nombreEl = seccionUsuario.querySelector('.datos-usuario .nombre');
         const rolEl = seccionUsuario.querySelector('.datos-usuario .rol');

@@ -7,11 +7,20 @@
   let people = [];
   let editing = null;
   let selected = null;
+  let unread = [];
+  let requests = [];
 
   const has = permiso => session.permisos.includes(permiso);
 
   const msg = texto => {
-    $('mensaje-personal').textContent = texto;
+    const box = $('mensaje-personal');
+    box.replaceChildren();
+    if (!texto) return;
+    const close = element('button', 'Cerrar aviso');
+    close.type = 'button';
+    close.className = 'accion';
+    close.addEventListener('click', () => box.replaceChildren());
+    box.append(close, document.createTextNode(texto));
   };
 
   const formData = id => {
@@ -37,6 +46,9 @@
       body: data === undefined ? undefined : JSON.stringify(data)
     });
 
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('Su sesión terminó. Inicie sesión nuevamente.');
+    }
     const json = await response.json();
 
     if (!response.ok) {
@@ -68,7 +80,7 @@
         msg(error.message);
       } finally {
         if (button) {
-          button.disabled = false;
+          button.disabled = button.dataset.unavailable === 'true';
         }
       }
     });
@@ -101,16 +113,20 @@
     items.forEach(item => {
       const row = element('tr');
 
-      fields.forEach(field => {
+      const labels = [...tbody.closest('table').querySelectorAll('thead th')].map(node => node.textContent.trim());
+      fields.forEach((field, index) => {
         const value = typeof field === 'function'
           ? field(item)
           : item[field];
 
-        row.append(element('td', value));
+        const cell = element('td', value);
+        cell.dataset.label = labels[index] || '';
+        row.append(cell);
       });
 
       if (extra) {
         const cell = element('td');
+        cell.dataset.label = labels[fields.length] || 'Acciones';
         extra(cell, item);
         row.append(cell);
       }
@@ -141,6 +157,7 @@
 
   const day = value => value ? value.slice(0, 10) : '—';
   const hour = value => value ? value.slice(11, 19) : '—';
+  const dateLabel = value => value ? day(value).split('-').reverse().join('/') : '—';
 
   function options(id, items, key, label, blank = 'Seleccione') {
     const select = $(id);
@@ -390,44 +407,62 @@
       .entries(data.resumen)
       .map(([estado, cantidad]) => `${estado}: ${cantidad}`)
       .join(' · ');
+    if (!data.items.length) {
+      $('asistencia-resumen').textContent = 'No hay información para el colaborador o periodo seleccionado.';
+    }
   }
 
   async function loadRequests() {
     const data = await api('/solicitudes');
+    requests = data.items;
+    renderRequests();
+  }
 
-    table(
-      'solicitudes-rows',
-      data.items,
-      [
-        'nombre_completo',
-        'clase_solicitud',
-        item => `${day(item.fecha_inicio)} al ${day(item.fecha_fin)}`,
-        'dias_solicitados',
-        'motivo',
-        'estado_aprobacion'
-      ],
-      (cell, solicitud) => {
+  function renderRequests() {
+    const state = $('solicitudes-estado').value;
+    const items = requests.filter(item => !state || item.estado_aprobacion === state);
+    const list = $('solicitudes-lista');
+    list.replaceChildren();
+    $('solicitudes-total').textContent = items.length
+      ? `${items.length} ${items.length === 1 ? 'solicitud' : 'solicitudes'} en esta vista.`
+      : 'No hay solicitudes con el estado seleccionado.';
+    items.forEach(solicitud => {
+        const card = element('article');
+        card.className = 'solicitud-card';
+        card.append(element('h3', solicitud.nombre_completo));
+        card.append(element('p', `${solicitud.clase_solicitud === 'PERMISO' ? 'Permiso' : 'Vacaciones'} del ${dateLabel(solicitud.fecha_inicio)} al ${dateLabel(solicitud.fecha_fin)} (${solicitud.dias_solicitados} ${solicitud.dias_solicitados === 1 ? 'día' : 'días'}).`));
+        card.append(element('p', `Estado: ${solicitud.estado_aprobacion.toLowerCase()}.`));
+        if (solicitud.tipo_permiso) card.append(element('p', `Tipo: ${solicitud.tipo_permiso.toLowerCase()}.`));
+        if (solicitud.motivo) card.append(element('p', `Motivo: ${solicitud.motivo}`));
+        list.append(card);
         if (solicitud.estado_aprobacion !== 'PENDIENTE') {
           return;
         }
-
+        const cell = element('div');
+        cell.className = 'acciones';
+        card.append(cell);
         let select;
 
         if (solicitud.clase_solicitud === 'PERMISO') {
           select = element('select');
-          select.setAttribute('aria-label', 'Tipo de permiso');
+          select.id = `tipo-permiso-${solicitud.id_permiso}`;
+          const field = element('div');
+          field.className = 'campo';
+          const label = element('label', 'Tipo de permiso para aprobar');
+          label.htmlFor = select.id;
 
           ['', 'MEDICO', 'PERSONAL', 'OTRO'].forEach(tipo => {
             const option = element(
               'option',
-              tipo || 'Tipo de permiso'
+              ({MEDICO: 'Médico', PERSONAL: 'Personal', OTRO: 'Otro'})[tipo] || 'Seleccione un tipo'
             );
 
             option.value = tipo;
             select.append(option);
           });
 
-          cell.append(select);
+          field.append(label, select);
+          cell.append(field);
         }
 
         ['APROBADO', 'RECHAZADO'].forEach(estado => {
@@ -436,7 +471,10 @@
             : 'Rechazar';
 
           button(cell, label, async () => {
-            if (!confirm(`¿Confirmar ${estado.toLowerCase()}?`)) {
+            if (estado === 'APROBADO' && select && !select.value) {
+              throw new Error('Seleccione el tipo de permiso antes de aprobar.');
+            }
+            if (!confirm(`¿${label} la solicitud de ${solicitud.nombre_completo} del ${day(solicitud.fecha_inicio)} al ${day(solicitud.fecha_fin)}?`)) {
               return;
             }
 
@@ -457,8 +495,7 @@
             await loadRequests();
           });
         });
-      }
-    );
+    });
   }
 
   async function loadMine() {
@@ -466,11 +503,23 @@
       $('cuenta-aviso').textContent =
         'Su cuenta todavía no está vinculada a un colaborador. ' +
         'Solicite la vinculación al administrador.';
+      document.querySelectorAll('#mi-acciones button, #solicitud-form input, #solicitud-form select, #solicitud-form button')
+        .forEach(node => { node.disabled = true; });
 
       return;
     }
 
     if (has('ausencias.propias.consultar')) {
+      const notices = await api('/notificaciones');
+      unread = notices.items.slice(0, 100).map(item => item.id_permiso);
+      $('notificaciones-lista').replaceChildren();
+      notices.items.forEach(item => {
+        $('notificaciones-lista').append(element('li',
+          `${item.clase_solicitud === 'PERMISO' ? 'Permiso' : 'Vacaciones'} del ` +
+          `${day(item.fecha_inicio)} al ${day(item.fecha_fin)}: ${item.estado_aprobacion.toLowerCase()}.`
+        ));
+      });
+      $('notificaciones-personal').classList.toggle('hidden', !notices.items.length);
       const data = await api('/solicitudes?propias=1');
 
       table(
@@ -486,7 +535,7 @@
         ]
       );
 
-      try {
+      if (has('vacaciones.propias.solicitar')) try {
         const saldo = await api('/vacaciones/saldo');
 
         $('mi-saldo').textContent =
@@ -494,7 +543,7 @@
           `${saldo.utilizados} utilizados, ` +
           `${saldo.reservados} reservados.`;
       } catch (error) {
-        $('mi-saldo').textContent = error.message;
+        $('mi-saldo').textContent = 'El saldo de vacaciones no está disponible. Consulte al administrador.';
       }
     }
 
@@ -508,6 +557,16 @@
       });
 
       const data = await api('/asistencia?' + params);
+      const current = data.items.find(item => day(item.fecha) === fecha);
+      const entered = Boolean(current?.hora_entrada);
+      const exited = Boolean(current?.hora_salida);
+      $('mi-marcacion').textContent = !entered ? 'Todavía no ha registrado su entrada de hoy.'
+        : exited ? `Jornada registrada: ${hour(current.hora_entrada)} a ${hour(current.hora_salida)}.`
+        : `Entrada registrada a las ${hour(current.hora_entrada)}. Falta marcar la salida.`;
+      for (const [id, unavailable] of [['marcar-entrada', entered], ['marcar-salida', !entered || exited]]) {
+        $(id).dataset.unavailable = String(unavailable);
+        $(id).disabled = unavailable;
+      }
 
       table(
         'mi-asistencia',
@@ -518,6 +577,11 @@
   }
 
   async function showTab(id) {
+    document.querySelectorAll('[data-tab]').forEach(button => {
+      if (button.dataset.tab === id) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    msg('');
     document.querySelectorAll('.personal-tab').forEach(node => {
       node.classList.toggle('hidden', node.id !== id);
     });
@@ -529,6 +593,9 @@
     if (id === 'solicitudes') {
       await loadRequests();
     }
+    if (id === 'asistencia') {
+      await loadAttendance();
+    }
 
     if (id === 'mi-personal') {
       await loadMine();
@@ -537,9 +604,24 @@
 
   async function init() {
     session = await api('/sesion');
+    const pages = Array.isArray(session.paginas) ? new Set(session.paginas) : null;
+    document.querySelectorAll('.menu-navegacion a[href]').forEach(link => {
+      const path = new URL(link.getAttribute('href'), location.href).pathname;
+      if (pages && (path.startsWith('/paginas/') || path === '/roles/')) {
+        link.classList.toggle('hidden', !pages.has(path));
+      }
+    });
+    bind('abrir-menu', 'click', () => {
+      const open = document.querySelector('.sidebar').classList.toggle('menu-visible');
+      $('abrir-menu').setAttribute('aria-expanded', String(open));
+      $('abrir-menu').textContent = open ? 'Ocultar menú principal' : 'Mostrar menú principal';
+    });
 
     document.querySelectorAll('.datos-usuario .nombre').forEach(node => {
       node.textContent = session.nombre;
+    });
+    document.querySelectorAll('.avatar-usuario').forEach(node => {
+      node.textContent = session.nombre.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     });
 
     document.querySelectorAll(
@@ -601,6 +683,7 @@
       'hidden',
       !has('asistencia.gestionar')
     );
+    $('cerrar-asistencia').classList.toggle('hidden', !has('asistencia.gestionar'));
 
     $('mi-acciones').classList.toggle(
       'hidden',
@@ -611,8 +694,8 @@
       await catalog();
     }
 
-    if (has('personal.consultar')) {
-      const data = await api('/colaboradores');
+    if (tabs.asistencia) {
+      const data = await api('/asistencia/colaboradores');
 
       options(
         'a-colaborador',
@@ -702,7 +785,7 @@
 
       $('editor-personal').classList.add('hidden');
 
-      msg('Colaborador guardado en Oracle.');
+      msg('Colaborador guardado.');
       await loadPeople();
     });
 
@@ -746,6 +829,18 @@
       'submit',
       loadAttendance
     );
+    $('historial-propio').classList.toggle('hidden', !has('ausencias.propias.consultar'));
+    $('asistencia-propia').classList.toggle('hidden', !has('asistencia.propia.marcar'));
+    bind('cerrar-asistencia', 'click', async () => {
+      const data = await api('/asistencia/cerrar', 'POST', {});
+      msg(`Cierre completado: ${data.registros_nuevos} registros nuevos.`);
+      await loadAttendance();
+    });
+    bind('leer-notificaciones', 'click', async () => {
+      await api('/notificaciones/leidas', 'POST', { ids: unread });
+      await loadMine();
+    });
+    bind('solicitudes-estado', 'change', renderRequests);
 
     bind('asistencia-manual', 'submit', async () => {
       const data = formData('asistencia-manual');
@@ -791,6 +886,9 @@
     });
 
     bind('solicitud-form', 'submit', async () => {
+      if ($('s-fin').value < $('s-inicio').value) {
+        throw new Error('La fecha final no puede ser anterior a la inicial.');
+      }
       const data = await api(
         '/solicitudes',
         'POST',
@@ -800,7 +898,7 @@
       msg(
         `Solicitud enviada: ${data.dias_solicitados} días.`
       );
-
+      $('s-motivo').value = '';
       await loadMine();
     });
 

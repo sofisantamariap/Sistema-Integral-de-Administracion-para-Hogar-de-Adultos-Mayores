@@ -557,10 +557,10 @@
       </nav>
 
       <div class="seccion-usuario">
-        <div class="avatar-usuario">AM</div>
+        <div class="avatar-usuario"></div>
         <div class="datos-usuario">
-          <div class="nombre">Alicia Moreno</div>
-          <div class="rol">Administrador</div>
+          <div class="nombre">Sesión actual</div>
+          <div class="rol">Sesión actual</div>
           <a href="/logout" class="cerrar-sesion">Cerrar sesión</a>
         </div>
       </div>
@@ -576,7 +576,7 @@
           <span class="actual">Horas extra</span>
         </div>
         <div class="topbar-acciones">
-          <div class="chip-rol">Administrador</div>
+          <div class="chip-rol">Sesión actual</div>
           <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
         </div>
       </header>
@@ -600,23 +600,23 @@
         <section class="resumen-grid">
           <article class="tarjeta">
             <div class="label">Horas pendientes de aprobar</div>
-            <div class="valor">42.5 h</div>
-            <div class="subvalor">7 solicitudes nuevas</div>
+            <div class="valor">—</div>
+            <div class="subvalor">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
             <div class="label">Aprobadas este mes</div>
-            <div class="valor">118.0 h</div>
-            <div class="subvalor">+12% respecto al mes pasado</div>
+            <div class="valor">—</div>
+            <div class="subvalor">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
             <div class="label">Horas acumuladas totales</div>
-            <div class="valor">624.5 h</div>
-            <div class="subvalor">Acumulado anual</div>
+            <div class="valor">—</div>
+            <div class="subvalor">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
             <div class="label">Monto estimado a pagar</div>
-            <div class="valor">$ 3.820</div>
-            <div class="subvalor">Se estima al cierre del período</div>
+            <div class="valor">—</div>
+            <div class="subvalor">Sin datos consultados.</div>
           </article>
         </section>
 
@@ -629,9 +629,9 @@
             <label for="puesto">Puesto</label>
             <select id="puesto">
               <option>Todos</option>
-              <option>Coordinador</option>
-              <option>Cuidador</option>
-              <option>Administración</option>
+
+
+
             </select>
           </div>
           <div class="campo">
@@ -659,114 +659,7 @@
                   <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <div class="colaborador">
-                      <div class="avatar-mini" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="32" cy="22" r="10"></circle>
-                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
-                        </svg>
-                      </div>
-                      <div>
-                        <div class="nombre-colab">María López</div>
-                        <div class="puesto-colab">Cuidador</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>02/08/2026</td>
-                  <td>18:00 - 22:00</td>
-                  <td class="horas">4.0 h</td>
-                  <td>Apoyo adicional en turno nocturno</td>
-                  <td><span class="badge pendiente">Pendiente</span></td>
-                  <td>
-                    <div class="acciones">
-                      <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
-                      <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div class="colaborador">
-                      <div class="avatar-mini" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="32" cy="22" r="10"></circle>
-                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
-                        </svg>
-                      </div>
-                      <div>
-                        <div class="nombre-colab">Sofía Rivera</div>
-                        <div class="puesto-colab">Coordinador</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>01/08/2026</td>
-                  <td>16:00 - 18:00</td>
-                  <td class="horas">2.0 h</td>
-                  <td>Entrega de documentos y cierre de turno</td>
-                  <td><span class="badge aprobada">Aprobada</span></td>
-                  <td>
-                    <div class="acciones">
-                      <button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div class="colaborador">
-                      <div class="avatar-mini" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="32" cy="22" r="10"></circle>
-                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
-                        </svg>
-                      </div>
-                      <div>
-                        <div class="nombre-colab">Carlos Núñez</div>
-                        <div class="puesto-colab">Administración</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>31/07/2026</td>
-                  <td>09:00 - 13:00</td>
-                  <td class="horas">4.0 h</td>
-                  <td>Soporte operativo para carga de informes</td>
-                  <td><span class="badge rechazada">Rechazada</span></td>
-                  <td>
-                    <div class="acciones">
-                      <button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div class="colaborador">
-                      <div class="avatar-mini" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="32" cy="22" r="10"></circle>
-                          <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
-                        </svg>
-                      </div>
-                      <div>
-                        <div class="nombre-colab">Valeria Díaz</div>
-                        <div class="puesto-colab">Cuidador</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>29/07/2026</td>
-                  <td>20:00 - 23:00</td>
-                  <td class="horas">3.0 h</td>
-                  <td>Reemplazo por ausencia de personal</td>
-                  <td><span class="badge pendiente">Pendiente</span></td>
-                  <td>
-                    <div class="acciones">
-                      <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
-                      <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody><tr><td colspan="7">No hay registros cargados desde la base de datos.</td></tr></tbody>
             </table>
           </div>
           <div class="paginacion">
@@ -781,15 +674,7 @@
 
   <script defer src="../assets/js/app.js"></script>
   <script>
-    const grupos = document.querySelectorAll('.grupo-menu');
-    grupos.forEach((grupo) => {
-      const boton = grupo.querySelector('.boton-grupo');
-      boton.addEventListener('click', () => {
-        const abierto = grupo.classList.contains('abierto');
-        grupos.forEach((item) => item.classList.remove('abierto'));
-        if (!abierto) grupo.classList.add('abierto');
-      });
-    });
+
 
     const tabs = document.querySelectorAll('.tab');
     tabs.forEach((tab) => {
@@ -813,11 +698,11 @@
             <label class="full">Colaborador
               <select name="colaborador" required>
                 <option value="">Seleccione</option>
-                <option>María López</option>
-                <option>Sofía Rivera</option>
-                <option>Carlos Núñez</option>
-                <option>Valeria Díaz</option>
-                <option>Julián Torres</option>
+
+
+
+
+
               </select>
             </label>
             <label>Fecha<input type="date" name="fecha" required /></label>
@@ -922,7 +807,7 @@
             </div>
             <div>
               <div class="nombre-colab">${values.colaborador}</div>
-              <div class="puesto-colab">Coordinador</div>
+              <div class="puesto-colab"></div>
             </div>
           </div>
         </td>

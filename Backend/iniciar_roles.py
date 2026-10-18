@@ -121,7 +121,11 @@ def main():
     changed = migrate_policy(obtener_conexion)
     print('Política AN01 actualizada: ' + ', '.join(changed) if changed else 'Política AN01 ya instalada. Se conservan los cambios posteriores.')
     bootstrap_admin(obtener_conexion)
+    from preparar_personal import preparar_personal
+    preparar_personal(obtener_conexion)
     from app import app
+    from Personal.cierre import iniciar_cierre
+    iniciar_cierre(app)
     print('\nAbra http://127.0.0.1:5000 e ingrese con su usuario DEL SISTEMA.')
     print('Para detener el servidor presione Ctrl+C. No cierre esta terminal mientras lo usa.')
     app.run(host='127.0.0.1', port=5000, debug=False)
@@ -135,7 +139,9 @@ if __name__ == '__main__':
     except oracledb.Error as error:
         detail = error.args[0]
         print('Oracle no pudo completar la operación. Código:', getattr(detail, 'full_code', 'desconocido'))
+        if getattr(detail, 'code', 0) in (20001, 20002, 20003):
+            print(detail.message)
         sys.exit(1)
-    except RuntimeError as error:
+    except (RuntimeError, ValueError) as error:
         print(str(error))
         sys.exit(1)

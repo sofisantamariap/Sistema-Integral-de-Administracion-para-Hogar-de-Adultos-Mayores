@@ -117,7 +117,7 @@
     .boton-grupo .flecha { transition: transform 0.25s ease; }
     .grupo-menu.abierto .flecha { transform: rotate(180deg); }
     .subitems { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; background: rgba(0, 0, 0, 0.08); }
-    .grupo-menu.abierto .subitems { max-height: 180px; }
+    .grupo-menu.abierto .subitems { max-height: none; }
     .item-menu {
       display: block;
       color: rgba(255, 255, 255, 0.95);
@@ -419,7 +419,7 @@
         <div class="texto-logo">Fundación Maria</div>
       </div>
 
-      <div class="chip-permisos">Sesión con permisos de Administrador</div>
+      <div class="chip-permisos">Acceso según los permisos de su cuenta</div>
 
       <nav class="menu-navegacion" aria-label="Menú principal">
         <div class="grupo-menu abierto">
@@ -443,10 +443,10 @@
       </nav>
 
       <div class="seccion-usuario">
-        <div class="avatar-usuario">LR</div>
+        <div class="avatar-usuario"></div>
         <div class="datos-usuario">
-          <div class="nombre">Luca Romero</div>
-          <div class="rol">Administrador</div>
+          <div class="nombre">Sesión actual</div>
+          <div class="rol">Sesión actual</div>
           <a href="/logout" class="cerrar-sesion">Cerrar sesión</a>
         </div>
       </div>
@@ -462,7 +462,7 @@
           <span class="actual">Listado</span>
         </div>
         <div class="topbar-acciones">
-          <div class="chip-rol">Administrador</div>
+          <div class="chip-rol">Sesión actual</div>
           <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
         </div>
       </header>
@@ -481,25 +481,25 @@
             <div class="icono-tarjeta">👥</div>
             <h3>Total registrados</h3>
             <p class="numero">—</p>
-            <p class="subtexto">Crecimiento estable del mes</p>
+            <p class="subtexto">Sin datos consultados.</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">✅</div>
             <h3>Activos</h3>
             <p class="numero">—</p>
-            <p class="subtexto">Atención diaria confirmada</p>
+            <p class="subtexto">Sin datos consultados.</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">⚠️</div>
             <h3>En observación</h3>
             <p class="numero">—</p>
-            <p class="subtexto">Revisión médica pendiente</p>
+            <p class="subtexto">Sin datos consultados.</p>
           </article>
           <article class="tarjeta">
             <div class="icono-tarjeta">🛏️</div>
             <h3>Habitaciones libres</h3>
             <p class="numero">—</p>
-            <p class="subtexto">Disponibles para nuevos ingresos</p>
+            <p class="subtexto">Sin datos consultados.</p>
           </article>
         </section>
 
@@ -540,9 +540,7 @@
                 <th>Acciones</th>
               </tr>
             </thead>
-            <tbody>
-              <tr class="sin-registros"><td colspan="20">No hay registros cargados desde la base de datos.</td></tr>
-            </tbody>
+            <tbody><tr><td colspan="7">No hay registros cargados desde la base de datos.</td></tr></tbody>
           </table>
           <div class="paginacion">
             <button type="button">‹</button>
@@ -586,14 +584,7 @@
 
   <script defer src="../../assets/js/app.js"></script>
   <script>
-    const gruposMenu = document.querySelectorAll('.grupo-menu');
-    gruposMenu.forEach((grupo) => {
-      const boton = grupo.querySelector('.boton-grupo');
-      boton.addEventListener('click', () => {
-        const abierto = grupo.classList.toggle('abierto');
-        boton.setAttribute('aria-expanded', String(abierto));
-      });
-    });
+
 
     const modalResidente = document.getElementById('modal-residente');
     const formModalResidente = document.getElementById('form-modal-residente');
@@ -614,13 +605,13 @@
         const fechaIngreso = cells[5].textContent.trim();
         formModalResidente.elements.nombre.value = nombre;
         formModalResidente.elements.cedula.value = cedula;
-        formModalResidente.elements.nacimiento.value = '2024-01-01';
-        formModalResidente.elements.sexo.value = 'Femenino';
+        formModalResidente.elements.nacimiento.value = '';
+        formModalResidente.elements.sexo.value = '';
         formModalResidente.elements.habitacion.value = habitacion;
         formModalResidente.elements.estado.value = estado;
         formModalResidente.elements.familiar.value = familiar;
-        formModalResidente.elements.parentesco.value = 'Familiar';
-        formModalResidente.elements.telefono.value = '0000-0000';
+        formModalResidente.elements.parentesco.value = '';
+        formModalResidente.elements.telefono.value = '';
         formModalResidente.elements.correo.value = '';
         formModalResidente.elements.observaciones.value = '';
         modalTitulo.textContent = 'Editar residente';
@@ -647,14 +638,14 @@
       const filaHtml = `
         <td>
           <div class="residente-cell">
-            
+
             <div class="residente-texto">
               <strong>${values.nombre}</strong>
               <span>${values.cedula}</span>
             </div>
           </div>
         </td>
-        <td>74</td>
+        <td></td>
         <td>${values.habitacion}</td>
         <td><span class="badge ${badgeClass}">${nuevoEstado}</span></td>
         <td>${values.familiar}</td>

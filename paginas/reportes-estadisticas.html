@@ -72,7 +72,7 @@
   <div class="vista-dashboard">
     <aside class="sidebar">
       <div class="escudo-logo"><div class="circulo-escudo">FM</div><div class="texto-logo">Fundación<br />María</div></div>
-      <div class="chip-permisos">Sesión con permisos de Administrador</div>
+      <div class="chip-permisos">Acceso según los permisos de su cuenta</div>
       <nav class="menu-navegacion" aria-label="Menú principal">
         <div class="grupo-menu abierto">
           <button class="boton-grupo" type="button"><span>Administración</span><span class="flecha">▾</span></button>
@@ -90,12 +90,12 @@
           </div>
         </div>
       </nav>
-      <div class="seccion-usuario"><div class="avatar-usuario">AM</div><div class="datos-usuario"><div class="nombre">Alicia Moreno</div><div class="rol">Administrador</div><a href="/logout" class="cerrar-sesion">Cerrar sesión</a></div></div>
+      <div class="seccion-usuario"><div class="avatar-usuario"></div><div class="datos-usuario"><div class="nombre">Sesión actual</div><div class="rol">Sesión actual</div><a href="/logout" class="cerrar-sesion">Cerrar sesión</a></div></div>
     </aside>
     <div class="contenido">
       <header class="topbar">
         <div class="migas"><span>Inicio</span><span>/</span><span>Reportes</span><span>/</span><span class="actual">Estadísticas</span></div>
-        <div class="topbar-acciones"><div class="chip-rol">Administrador</div><button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button></div>
+        <div class="topbar-acciones"><div class="chip-rol">Sesión actual</div><button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button></div>
       </header>
       <main class="panel-principal">
         <section class="encabezado">
@@ -106,10 +106,10 @@
         </section>
 
         <section class="resumen-grid">
-          <article class="tarjeta"><div class="label">Total residentes</div><div class="valor">—</div><div class="subvalor">Pendiente de conexión con la base de datos</div></article>
-          <article class="tarjeta"><div class="label">Colaboradores</div><div class="valor">—</div><div class="subvalor">Pendiente de conexión con la base de datos</div></article>
-          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor">—</div><div class="subvalor">Pendiente de conexión con la base de datos</div></article>
-          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor">—</div><div class="subvalor">Pendiente de conexión con la base de datos</div></article>
+          <article class="tarjeta"><div class="label">Total residentes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Colaboradores</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
         </section>
 
         <section class="grid-2">
@@ -139,15 +139,8 @@
   </div>
 
   <script>
-    const grupos = document.querySelectorAll('.grupo-menu');
-    grupos.forEach((grupo) => {
-      const boton = grupo.querySelector('.boton-grupo');
-      boton.addEventListener('click', () => {
-        const abierto = grupo.classList.contains('abierto');
-        grupos.forEach((item) => item.classList.remove('abierto'));
-        if (!abierto) grupo.classList.add('abierto');
-      });
-    });
+
   </script>
+  <script defer src="/assets/js/app.js"></script>
 </body>
 </html>

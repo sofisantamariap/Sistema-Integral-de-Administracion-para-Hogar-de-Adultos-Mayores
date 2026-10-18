@@ -1,11 +1,12 @@
 """Conecta la sesión del usuario con sus permisos."""
 import secrets
 
-from flask import redirect, request, session, url_for
+from flask import redirect, request, session, url_for, render_template
 from flask_login import current_user
 
 from .api import register_roles, service, actor_id
 from .service import DomainError
+from .navigation import PAGES, can_open, page_name
 
 
 def integrate_roles(app, connection_factory=None):
@@ -30,16 +31,20 @@ def integrate_roles(app, connection_factory=None):
             'roles.screen': 'roles.consultar',
         }
         permission = permissions.get(endpoint)
-        if endpoint == 'paginas_estaticas' and request.view_args.get('filename') == 'gestion-usuarios.html':
-            permission = 'usuarios.consultar'
-        if permission is None:
+        screen = endpoint == 'paginas_estaticas'
+        if screen and page_name(request.view_args.get('filename', '')) not in PAGES:
+            raise DomainError('La página no existe.', 404)
+        if permission is None and not screen:
             return None
         if not current_user.is_authenticated:
             if request.method == 'GET' and endpoint in ('roles.screen', 'paginas_estaticas'):
                 return redirect(url_for('auth.login', next=request.path))
             raise DomainError('Inicie sesión para continuar.', 401)
         identity = service().identity(actor_id())
-        if permission not in identity['permisos']:
+        allowed = can_open(request.view_args['filename'], identity['permisos']) if screen else permission in identity['permisos']
+        if not allowed:
+            if request.method == 'GET' and (screen or endpoint == 'roles.screen'):
+                return render_template('acceso_denegado.html'), 403
             raise DomainError('No tiene permiso para realizar esta acción.', 403)
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf')
