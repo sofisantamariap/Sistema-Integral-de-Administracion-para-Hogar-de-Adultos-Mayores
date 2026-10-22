@@ -90,6 +90,8 @@ BEGIN
     agregar_columna('HORAS_EXTRA', 'FECHA_REGISTRO', 'TIMESTAMP DEFAULT SYSTIMESTAMP');
     agregar_columna('HORAS_EXTRA', 'FECHA_RESOLUCION', 'TIMESTAMP');
     agregar_columna('HORAS_EXTRA', 'RESUELTO_POR', 'NUMBER');
+    agregar_columna('HORAS_EXTRA', 'FECHA_DESACTIVACION', 'TIMESTAMP');
+    agregar_columna('HORAS_EXTRA', 'DESACTIVADO_POR', 'NUMBER');
     agregar_columna('HORAS_EXTRA', 'OBSERVACION_RESOLUCION', 'VARCHAR2(500 CHAR)');
     agregar_columna('HORAS_EXTRA', 'NOTIFICACION_LEIDA', 'NUMBER(1) DEFAULT 1 NOT NULL CHECK (notificacion_leida IN (0,1))');
 
@@ -98,8 +100,8 @@ BEGIN
     ampliar_texto('HORAS_EXTRA', 'ESTADO_PERMISO', 20);
 
     EXECUTE IMMEDIATE q'[UPDATE horas_extra SET estado_permiso = 'PENDIENTE' WHERE estado_permiso IS NULL]';
-    reemplazar_check('CK_HORAS_EXTRA_ESTADO', 'ESTADO_PERMISO',
-        q'[estado_permiso IN ('PENDIENTE','APROBADO','RECHAZADO')]');
+    reemplazar_check('CK_HORAS_EXTRA_ESTADO_V2', 'ESTADO_PERMISO',
+        q'[estado_permiso IN ('PENDIENTE','APROBADO','RECHAZADO','INACTIVO')]');
     reemplazar_check('CK_HORAS_EXTRA_TIPO', 'TIPO_HORARIO',
         q'[tipo_horario IS NULL OR tipo_horario IN ('DIURNA','MIXTA','NOCTURNA')]');
 

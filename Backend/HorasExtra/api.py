@@ -31,7 +31,7 @@ from . import calculo
 bp = Blueprint('horas_extra', __name__, url_prefix='/api/horas-extra')
 TZ = ZoneInfo('America/Costa_Rica')
 
-ESTADOS = ('PENDIENTE', 'APROBADO', 'RECHAZADO')
+ESTADOS = ('PENDIENTE', 'APROBADO', 'RECHAZADO', 'INACTIVO')
 TIPOS = tuple(calculo.HORAS_JORNADA)
 CATEGORIAS = (
     'Cobertura de turno',
@@ -217,6 +217,8 @@ def serializar(reg, mostrar_montos):
         'resuelto_por': reg.get('resuelto_por_nombre'),
         'fecha_registro': reg['fecha_registro'].isoformat() if reg.get('fecha_registro') else None,
         'fecha_resolucion': reg['fecha_resolucion'].isoformat() if reg.get('fecha_resolucion') else None,
+        'fecha_desactivacion': reg['fecha_desactivacion'].isoformat() if reg.get('fecha_desactivacion') else None,
+        'desactivado_por': int(reg['desactivado_por']) if reg.get('desactivado_por') else None,
         'factor': numero(factor),
         'valor_hora': numero(valor) if mostrar_montos else None,
         'monto': numero(pago) if mostrar_montos else None,
@@ -494,13 +496,16 @@ def editar(rid):
 
 @bp.delete('/registros/<int:rid>')
 @protected
-def eliminar(rid):
+def desactivar(rid):
     with db(True) as (cur, actor):
         reg = registro(cur, rid, lock=True)
         alcance(cur, actor, reg, 'horas.propias.eliminar', 'horas.desactivar')
         if reg['estado_permiso'] != 'PENDIENTE':
-            raise DomainError('Solo se pueden eliminar registros pendientes.', 409)
-        cur.execute("DELETE FROM horas_extra WHERE id_hora_extra=:id AND estado_permiso='PENDIENTE'", id=rid)
+            raise DomainError('Solo se pueden desactivar registros pendientes.', 409)
+        cur.execute('''UPDATE horas_extra SET estado_permiso='INACTIVO',
+                fecha_desactivacion=:fecha, desactivado_por=:usuario
+            WHERE id_hora_extra=:id AND estado_permiso='PENDIENTE' ''',
+            id=rid, fecha=now(), usuario=actor['id_usuario'])
         return jsonify(ok=True)
 
 

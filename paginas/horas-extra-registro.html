@@ -300,6 +300,7 @@
                     <option value="PENDIENTE">Pendientes</option>
                     <option value="APROBADO">Aprobadas</option>
                     <option value="RECHAZADO">Rechazadas</option>
+                    <option value="INACTIVO">Inactivas</option>
                   </select>
                 </div>
               </div>
@@ -437,11 +438,11 @@
         $('tarjeta-formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      async function eliminar(item) {
-        if (!window.confirm(`¿Eliminar la solicitud del ${formato.fecha(item.fecha)} (${formato.horas(item.horas)})?`)) return;
+      async function desactivar(item) {
+        if (!window.confirm(`¿Desactivar la solicitud del ${formato.fecha(item.fecha)} (${formato.horas(item.horas)})?`)) return;
         await HE.api(`/registros/${item.id}`, 'DELETE');
         if (estado.editando === item.id) limpiarFormulario();
-        mostrarAviso('La solicitud pendiente fue eliminada.', 'exito');
+        mostrarAviso('La solicitud fue desactivada y se conserva en el historial.', 'exito');
         await recargar();
       }
 
@@ -466,8 +467,8 @@
         const c = detalle.calculo;
         const aprobado = detalle.estado === 'APROBADO';
         $('calculo-detalle').hidden = false;
-        if (detalle.estado === 'RECHAZADO') {
-          $('calculo-detalle').replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud fue rechazada y no genera pago.');
+        if (['RECHAZADO', 'INACTIVO'].includes(detalle.estado)) {
+          $('calculo-detalle').replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud rechazada o inactiva no genera pago.');
         } else $('calculo-detalle').replaceChildren(
           crear('h4', { texto: aprobado ? 'Pago aprobado' : 'Cálculo estimado' }),
           `Jornada ordinaria ${HE.TIPOS[c.jornada_ordinaria].toLowerCase()} de ${c.horas_jornada} h. `,
@@ -492,7 +493,7 @@
         agregar('Ver', verDetalle);
         if (item.estado === 'PENDIENTE') {
           if (estado.sesion.puede('horas.propias.modificar')) agregar('Editar', async registro => editar(registro));
-          if (estado.sesion.puede('horas.propias.eliminar')) agregar('Eliminar', eliminar, 'peligro');
+          if (estado.sesion.puede('horas.propias.eliminar')) agregar('Desactivar', desactivar, 'peligro');
         }
         if (item.estado === 'APROBADO' && estado.sesion.puede('horas.propias.exportar')) {
           agregar('Comprobante', async registro => window.open(`horas-extra-comprobante.html?id=${registro.id}`, '_blank', 'noopener'));

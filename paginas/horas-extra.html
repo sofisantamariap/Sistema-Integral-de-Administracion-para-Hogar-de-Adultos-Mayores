@@ -1054,7 +1054,7 @@
             acciones.append(botonIcono('✎', 'Editar', 'detalle', abrirEdicion, item));
           }
           if (puede(item, 'horas.propias.eliminar', 'horas.desactivar')) {
-            acciones.append(botonIcono('🗑', 'Eliminar', 'borrar', eliminar, item));
+            acciones.append(botonIcono('🗑', 'Desactivar', 'borrar', desactivar, item));
           }
         }
         acciones.append(botonIcono('ⓘ', 'Ver detalle', 'detalle', verDetalle, item));
@@ -1188,10 +1188,10 @@
         }
       }
 
-      async function eliminar(item) {
-        if (!window.confirm(`¿Eliminar la solicitud de ${item.colaborador} del ${formato.fecha(item.fecha)}?`)) return;
+      async function desactivar(item) {
+        if (!window.confirm(`¿Desactivar la solicitud de ${item.colaborador} del ${formato.fecha(item.fecha)}?`)) return;
         await HE.api(`/registros/${item.id}`, 'DELETE');
-        mostrarAviso('La solicitud pendiente fue eliminada.', 'exito');
+        mostrarAviso('La solicitud fue desactivada y se conserva en el historial.', 'exito');
         await cargarRegistros();
       }
 
@@ -1216,8 +1216,8 @@
       function pintarCalculo(contenedor, detalle) {
         const c = detalle.calculo;
         const aprobado = detalle.estado === 'APROBADO';
-        if (detalle.estado === 'RECHAZADO') {
-          contenedor.replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud fue rechazada y no genera pago.');
+        if (['RECHAZADO', 'INACTIVO'].includes(detalle.estado)) {
+          contenedor.replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud rechazada o inactiva no genera pago.');
           return;
         }
         const partes = [

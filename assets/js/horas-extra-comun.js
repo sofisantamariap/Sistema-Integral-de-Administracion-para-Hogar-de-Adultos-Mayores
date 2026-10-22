@@ -12,7 +12,8 @@ window.HorasExtra = (() => {
   const ESTADOS = {
     PENDIENTE: { texto: 'Pendiente', clase: 'pendiente' },
     APROBADO: { texto: 'Aprobada', clase: 'aprobada' },
-    RECHAZADO: { texto: 'Rechazada', clase: 'rechazada' }
+    RECHAZADO: { texto: 'Rechazada', clase: 'rechazada' },
+    INACTIVO: { texto: 'Inactiva', clase: 'rechazada' }
   };
 
   const TIPOS = { DIURNA: 'Diurna', MIXTA: 'Mixta', NOCTURNA: 'Nocturna' };

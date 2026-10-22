@@ -11,7 +11,7 @@ from HorasExtra import api, calculo
 from roles.service import DomainError
 
 FECHAS = {'fecha', 'hora_inicio', 'hora_fin', 'fecha_registro', 'fecha_resolucion',
-          'fecha_ingreso', 'horario_desde'}
+          'fecha_ingreso', 'horario_desde', 'fecha_desactivacion'}
 
 ADMIN, COLABORADOR, SIN_ACCESO, CONSULTA = 1, 2, 3, 4
 PROPIOS = {'horas.propias.consultar', 'horas.propias.solicitar', 'horas.propias.modificar',
@@ -62,7 +62,8 @@ def horas(tmp_path, monkeypatch):
             estado_permiso TEXT, pago_extra REAL, categoria_motivo TEXT, observaciones TEXT,
             es_feriado INTEGER DEFAULT 0, valor_hora REAL, factor_pago REAL, registrado_por INTEGER,
             fecha_registro TEXT, fecha_resolucion TEXT, resuelto_por INTEGER,
-            observacion_resolucion TEXT, notificacion_leida INTEGER DEFAULT 1);
+            observacion_resolucion TEXT, notificacion_leida INTEGER DEFAULT 1,
+            fecha_desactivacion TEXT, desactivado_por INTEGER);
         INSERT INTO usuarios VALUES (1, 1, 'Cuenta A'), (2, 2, 'Cuenta B'), (3, NULL, 'Cuenta C'), (4, NULL, 'Cuenta D');
         INSERT INTO colaboradores VALUES
             (1, 'Persona de prueba A', '100000001', 'Administración', 'ACTIVO', '2026-01-05',
@@ -192,14 +193,21 @@ def test_fin_de_semana_no_tiene_jornada_ordinaria(horas):
     assert response.status_code == 201
 
 
-def test_editar_y_eliminar_pendiente(horas):
+def test_editar_y_desactivar_pendiente(horas):
     client, _ = horas
     enviar(client, '/registros', registro())
     rid = listar(client, propios=1).json['items'][0]['id']
     assert enviar(client, f'/registros/{rid}', registro(hora_fin='19:00'), 'put').status_code == 200
     assert listar(client, propios=1).json['items'][0]['horas'] == 3.0
     assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 200
-    assert listar(client, propios=1).json['items'] == []
+    item = listar(client, propios=1).json['items'][0]
+    assert item['estado'] == 'INACTIVO'
+    assert item['desactivado_por'] == COLABORADOR
+    assert item['fecha_desactivacion'] == '2026-10-15T22:00:00'
+    assert listar(client, propios=1, estado='PENDIENTE').json['items'] == []
+    assert item['monto'] is None
+    assert enviar(client, f'/registros/{rid}', registro(), 'put').status_code == 409
+    assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 409
 
 
 def test_colaborador_no_modifica_registros_ajenos(horas):
@@ -211,6 +219,26 @@ def test_colaborador_no_modifica_registros_ajenos(horas):
     assert enviar(client, f'/registros/{rid}', registro(), 'put').status_code == 403
     assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 403
     assert listar(client, propios=1).json['items'] == []
+
+
+def test_administracion_desactiva_y_conserva_historial(horas):
+    client, path = horas
+    rid = _pendiente_del_colaborador(client)
+    assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 200
+    con = sqlite3.connect(path)
+    try:
+        row = con.execute('SELECT estado_permiso, motivo, desactivado_por FROM horas_extra WHERE id_hora_extra=?', (rid,)).fetchone()
+        assert row == ('INACTIVO', registro()['motivo'], ADMIN)
+    finally:
+        con.close()
+    inactivos = listar(client, estado='INACTIVO').json
+    assert len(inactivos['items']) == 1
+    assert inactivos['totales']['pendiente']['horas'] == 0
+    assert enviar(client, f'/registros/{rid}/resolver', {'estado': 'APROBADO'}, 'put').status_code == 409
+    como(client, COLABORADOR)
+    assert listar(client, propios=1).json['items'][0]['estado'] == 'INACTIVO'
+    assert client.get(f'/api/horas-extra/registros/{rid}/comprobante').status_code == 409
+    assert enviar(client, '/registros', registro()).status_code == 201
 
 
 def test_restriccion_segun_rol(horas):
@@ -249,6 +277,7 @@ def test_aprobar_requiere_salario_y_calcula_pago(horas):
     response = enviar(client, f'/registros/{rid}/resolver', {'estado': 'APROBADO'}, 'put')
     assert response.status_code == 200
     assert response.json['monto'] == 15000.0  # 2 h x 2 500 x 3 (feriado)
+    assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 409
     assert enviar(client, f'/registros/{rid}', registro(), 'put').status_code == 409
     assert enviar(client, f'/registros/{rid}/resolver', {'estado': 'RECHAZADO', 'observacion': 'Otra vez'}, 'put').status_code == 409
 
