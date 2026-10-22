@@ -108,7 +108,7 @@
         <section class="resumen-grid">
           <article class="tarjeta"><div class="label">Total residentes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
           <article class="tarjeta"><div class="label">Colaboradores</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor" id="horas-extra-mes">—</div><div class="subvalor" id="horas-extra-mes-detalle">Sin datos consultados.</div></article>
           <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
         </section>
 
@@ -123,7 +123,7 @@
             <div class="reporte-card">
               <div class="icono">🧾</div>
               <div style="flex:1;"><strong>Resumen de colaborador</strong><span>Detalle horario y horas extra aprobadas.</span></div>
-              <button class="btn-exportar" type="button">Exportar a Excel</button>
+              <button class="btn-exportar" type="button" id="exportar-horas-extra">Exportar a Excel</button>
             </div>
             <div class="reporte-card">
               <div class="icono">💰</div>
@@ -133,13 +133,67 @@
           </div>
           <div class="card">
             <h2>Tendencia de horas extra</h2>
-            <div class="chart">Los datos de tendencia aparecerán cuando se conecte el reporte con la base de datos.</div></div></section>
+            <div class="chart" id="tendencia-horas-extra">Los datos de tendencia aparecerán cuando se conecte el reporte con la base de datos.</div></div></section>
       </main>
     </div>
   </div>
 
+  <script src="/assets/js/horas-extra-comun.js"></script>
   <script>
+    // Indicadores de horas extra; si el rol no tiene acceso, la tarjeta conserva "—".
+    (() => {
+      const HE = window.HorasExtra;
+      const { crear, formato } = HE;
+      const $ = id => document.getElementById(id);
 
+      function pintarTendencia(meses) {
+        const grafico = $('tendencia-horas-extra');
+        const maximo = Math.max(...meses.map(m => m.horas), 0);
+        if (!maximo) {
+          grafico.textContent = 'No hay horas extra aprobadas en los últimos seis meses.';
+          return;
+        }
+        grafico.replaceChildren(...meses.map(m => {
+          const barra = crear('div', { clase: 'bar', title: `${formato.mes(m.mes)}: ${formato.horas(m.horas)}` });
+          barra.style.height = `${Math.max(4, (m.horas / maximo) * 190)}px`;
+          return crear('div', { clase: 'bar-col' },
+            crear('span', { clase: 'bar-label', texto: formato.horas(m.horas) }),
+            barra,
+            crear('span', { clase: 'bar-label', texto: formato.mesCorto(m.mes) }));
+        }));
+      }
+
+      async function cargarHorasExtra() {
+        const datos = await HE.api('/resumen-mensual');
+        const actual = datos.meses[datos.meses.length - 1];
+        $('horas-extra-mes').textContent = formato.horas(actual.horas);
+        const detalle = [`${actual.registros} aprobada(s)`, `${datos.pendientes.cantidad} pendiente(s)`];
+        if (datos.ve_montos) detalle.push(formato.dinero(actual.monto));
+        $('horas-extra-mes-detalle').textContent = detalle.join(' · ');
+        pintarTendencia(datos.meses);
+      }
+
+      async function exportarHorasExtra() {
+        const { desde, hasta } = HE.rangoDeMes(HE.hoy().slice(0, 7));
+        const datos = await HE.api(`/registros?desde=${desde}&hasta=${hasta}&estado=APROBADO`);
+        const encabezados = ['Colaborador', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Horas', 'Tipo', 'Motivo'];
+        if (datos.ve_montos) encabezados.push('Monto (CRC)');
+        const filas = datos.items.map(item => {
+          const fila = [item.colaborador, item.puesto || '', item.fecha, item.hora_inicio, item.hora_fin,
+            String(item.horas).replace('.', ','), formato.tipo(item.tipo, item.es_feriado), item.categoria || ''];
+          if (datos.ve_montos) fila.push(item.monto === null ? '' : String(item.monto).replace('.', ','));
+          return fila;
+        });
+        HE.descargarCsv(`horas-extra-aprobadas-${desde.slice(0, 7)}.csv`, encabezados, filas);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        cargarHorasExtra().catch(() => {});
+        $('exportar-horas-extra').addEventListener('click', () => {
+          exportarHorasExtra().catch(error => window.alert(error.message));
+        });
+      });
+    })();
   </script>
   <script defer src="/assets/js/app.js"></script>
 </body>

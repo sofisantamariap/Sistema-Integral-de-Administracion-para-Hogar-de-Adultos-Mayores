@@ -492,16 +492,145 @@
       color: var(--blanco);
       border-color: transparent;
     }
+    .page { font: inherit; cursor: pointer; }
+    .contenido { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+    .encabezado-acciones {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-exportar { border: none; cursor: pointer; font: inherit; font-weight: 700; }
+    .btn-exportar.secundario {
+      background: var(--blanco);
+      color: var(--azul-oscuro);
+      border: 1px solid rgba(86, 124, 141, 0.3);
+    }
+    .btn-exportar:disabled { opacity: 0.6; cursor: wait; }
+
+    .filtros { grid-template-columns: 1.3fr 0.9fr 0.9fr 0.8fr; }
+    .rango-personalizado {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: -6px 0 18px;
+      max-width: 520px;
+    }
+
+    .colaborador-boton {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .colaborador-boton:hover .nombre-colab { text-decoration: underline; }
+    .motivo-celda { max-width: 220px; }
+    .motivo-celda small { display: block; color: var(--texto-secundario); font-size: 0.78rem; margin-top: 2px; }
+    .celda-vacia { color: var(--texto-secundario); text-align: center; padding: 26px 16px; }
+    .monto { font-weight: 700; white-space: nowrap; }
+    .monto small { display: block; font-weight: 500; color: var(--texto-secundario); font-size: 0.72rem; }
+
+    .aviso {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .aviso-error { background: #fff1f1; color: #a53b3b; border: 1px solid #f0afaf; }
+    .aviso-exito { background: #e9f8ef; color: #2a7b52; border: 1px solid #8dd3a8; }
+    .aviso-info { background: var(--durazno-claro); color: var(--azul-oscuro); border: 1px solid #f3cf9f; }
+    .aviso-cerrar { border: none; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+    .modal-card.amplio { width: min(920px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+    .form-grid-modal .ayuda { font-weight: 500; font-size: 0.74rem; color: var(--texto-secundario); }
+    .form-grid-modal input[readonly] { background: #f1f6f9; font-weight: 700; }
+    .form-grid-modal .campo-check { flex-direction: row; align-items: center; gap: 10px; color: var(--texto-principal); }
+    .form-grid-modal .campo-check input { width: 18px; height: 18px; accent-color: var(--azul-oscuro); }
+    .vista-previa {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #f6fafc;
+      border: 1px dashed rgba(86, 124, 141, 0.35);
+      color: var(--texto-secundario);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .vista-previa strong { color: var(--azul-oscuro); }
+    .detalle-lista {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 8px 14px;
+      margin: 0;
+      font-size: 0.9rem;
+    }
+    .detalle-lista dt { color: var(--texto-secundario); font-weight: 700; }
+    .detalle-lista dd { margin: 0; color: var(--azul-oscuro); }
+    .detalle-calculo {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #f6fafc;
+      border: 1px solid rgba(86, 124, 141, 0.16);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    .detalle-calculo h4 { margin: 0 0 6px; color: var(--azul-oscuro); }
+    .opciones-resolucion { display: flex; gap: 10px; margin-top: 16px; }
+    .opciones-resolucion label {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(86, 124, 141, 0.24);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opciones-resolucion input { accent-color: var(--azul-oscuro); }
+
+    .colaborador-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .colaborador-cabecera h4 { margin: 0 0 4px; font-size: 1.15rem; color: var(--azul-oscuro); }
+    .colaborador-cabecera p { margin: 0; color: var(--texto-secundario); font-size: 0.86rem; }
+    .mini-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .mini-resumen .tarjeta { padding: 14px; box-shadow: none; }
+    .mini-resumen .valor { font-size: 1.2rem; font-weight: 700; color: var(--azul-oscuro); }
+    .form-salario { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+    .form-salario .campo { min-width: 220px; }
+    .tendencia { display: flex; align-items: flex-end; gap: 12px; height: 140px; margin: 6px 0 18px; }
+    .tendencia-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+    .tendencia-barra { width: 100%; max-width: 42px; min-height: 4px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, #8fb1c4 0%, #2F4156 100%); }
+    .tendencia-valor, .tendencia-mes { font-size: 0.74rem; font-weight: 700; color: var(--texto-secundario); }
+    .tendencia-mes { text-transform: capitalize; }
+    .tabla-compacta table { min-width: 640px; }
 
     @media (max-width: 980px) {
       .vista-dashboard { grid-template-columns: 1fr; }
       .sidebar { position: relative; height: auto; }
-      .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .resumen-grid, .mini-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .filtros { grid-template-columns: 1fr; }
     }
     @media (max-width: 700px) {
-      .resumen-grid { grid-template-columns: 1fr; }
+      .resumen-grid, .mini-resumen, .rango-personalizado { grid-template-columns: 1fr; }
+      .detalle-lista { grid-template-columns: 1fr; }
       .panel-principal { padding: 18px; }
+      .migas { flex-wrap: wrap; font-size: 0.8rem; }
+      .chip-rol { display: none; }
       .topbar { padding: 14px 18px; }
     }
   </style>
@@ -526,10 +655,9 @@
           </button>
           <div class="subitems">
             <a class="item-menu" href="dashboard.html">Dashboard</a>
-            <a class="item-menu" href="/login">Login</a>
             <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
             <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
-            <a class="item-menu" href="horas-extra.html">Horas extra</a>
+            <a class="item-menu" href="horas-extra.html">Horas extra · aprobación</a>
           </div>
         </div>
 
@@ -539,8 +667,8 @@
             <span class="flecha">▾</span>
           </button>
           <div class="subitems">
-            <a class="item-menu" href="gestion-personal.html">Personal</a>
-            <a class="item-menu" href="horas-extra-registro.html">Solicitudes</a>
+            <a class="item-menu" href="gestion-personal.html">Gestión del personal</a>
+            <a class="item-menu" href="horas-extra-registro.html">Horas extra · registro</a>
           </div>
         </div>
 
@@ -550,8 +678,9 @@
             <span class="flecha">▾</span>
           </button>
           <div class="subitems">
-            <a class="item-menu" href="reportes-estadisticas.html">Recursos humanos</a>
-            <a class="item-menu" href="control-donaciones.html">Finanzas</a>
+            <a class="item-menu" href="reportes-estadisticas.html">Reportes y estadísticas</a>
+            <a class="item-menu" href="control-donaciones.html">Control de donaciones</a>
+            <a class="item-menu" href="contenido-institucional.html">Página institucional</a>
           </div>
         </div>
       </nav>
@@ -559,8 +688,8 @@
       <div class="seccion-usuario">
         <div class="avatar-usuario"></div>
         <div class="datos-usuario">
-          <div class="nombre">Sesión actual</div>
-          <div class="rol">Sesión actual</div>
+          <div class="nombre"></div>
+          <div class="rol"></div>
           <a href="/logout" class="cerrar-sesion">Cerrar sesión</a>
         </div>
       </div>
@@ -576,7 +705,7 @@
           <span class="actual">Horas extra</span>
         </div>
         <div class="topbar-acciones">
-          <div class="chip-rol">Sesión actual</div>
+          <div class="chip-rol"></div>
           <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
         </div>
       </header>
@@ -587,61 +716,84 @@
             <h1>Horas extra</h1>
             <p>Revisión y aprobación de solicitudes reportadas por los colaboradores.</p>
           </div>
-          <a href="reportes-estadisticas.html" class="btn-exportar">Exportar reporte</a>
+          <div class="encabezado-acciones">
+            <button class="btn-exportar secundario" type="button" id="exportar-reporte" hidden>Exportar reporte</button>
+            <button class="btn-exportar" type="button" id="abrir-registro" hidden>Registrar horas</button>
+          </div>
         </section>
 
+        <div id="aviso-horas" role="status" aria-live="polite" hidden></div>
+
         <section class="tabs" aria-label="Pestañas de horas extra">
-          <button class="tab activo" type="button">Pendientes</button>
-          <button class="tab" type="button">Aprobadas</button>
-          <button class="tab" type="button">Rechazadas</button>
-          <button class="tab" type="button">Historial completo</button>
+          <button class="tab activo" type="button" data-estado="PENDIENTE">Pendientes</button>
+          <button class="tab" type="button" data-estado="APROBADO">Aprobadas</button>
+          <button class="tab" type="button" data-estado="RECHAZADO">Rechazadas</button>
+          <button class="tab" type="button" data-estado="">Historial completo</button>
         </section>
 
         <section class="resumen-grid">
           <article class="tarjeta">
             <div class="label">Horas pendientes de aprobar</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="valor" id="resumen-pendientes">—</div>
+            <div class="subvalor" id="resumen-pendientes-detalle">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
-            <div class="label">Aprobadas este mes</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="label">Horas aprobadas en el período</div>
+            <div class="valor" id="resumen-aprobadas">—</div>
+            <div class="subvalor" id="resumen-aprobadas-detalle">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
             <div class="label">Horas acumuladas totales</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="valor" id="resumen-acumuladas">—</div>
+            <div class="subvalor" id="resumen-acumuladas-detalle">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
-            <div class="label">Monto estimado a pagar</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="label">Monto aprobado a pagar</div>
+            <div class="valor" id="resumen-monto">—</div>
+            <div class="subvalor" id="resumen-monto-detalle">Sin datos consultados.</div>
           </article>
         </section>
 
         <section class="filtros">
           <div class="campo">
             <label for="buscador">Buscar colaborador</label>
-            <input id="buscador" type="text" placeholder="Nombre o apellido" />
+            <input id="buscador" type="search" placeholder="Nombre o apellido" autocomplete="off" />
           </div>
           <div class="campo">
             <label for="puesto">Puesto</label>
             <select id="puesto">
-              <option>Todos</option>
-
-
-
+              <option value="">Todos</option>
             </select>
           </div>
           <div class="campo">
             <label for="fecha">Rango de fechas</label>
             <select id="fecha">
-              <option>Últimos 7 días</option>
-              <option>Últimos 30 días</option>
-              <option>Este mes</option>
-              <option>Mes anterior</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="mes" selected>Este mes</option>
+              <option value="anterior">Mes anterior</option>
+              <option value="personalizado">Personalizado</option>
             </select>
+          </div>
+          <div class="campo">
+            <label for="tipo">Tipo</label>
+            <select id="tipo">
+              <option value="">Todos</option>
+              <option value="DIURNA">Diurna</option>
+              <option value="MIXTA">Mixta</option>
+              <option value="NOCTURNA">Nocturna</option>
+              <option value="FERIADO">Feriado</option>
+            </select>
+          </div>
+        </section>
+        <section class="rango-personalizado" id="rango-personalizado" hidden>
+          <div class="campo">
+            <label for="desde">Desde</label>
+            <input id="desde" type="date" />
+          </div>
+          <div class="campo">
+            <label for="hasta">Hasta</label>
+            <input id="hasta" type="date" />
           </div>
         </section>
 
@@ -654,181 +806,661 @@
                   <th>Fecha</th>
                   <th>Horario</th>
                   <th>Horas</th>
+                  <th>Tipo</th>
                   <th>Motivo</th>
                   <th>Estado</th>
+                  <th>Monto</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody><tr><td colspan="7">No hay registros cargados desde la base de datos.</td></tr></tbody>
+              <tbody id="tabla-horas"><tr><td colspan="9" class="celda-vacia">No hay registros cargados desde la base de datos.</td></tr></tbody>
             </table>
           </div>
-          <div class="paginacion">
-            <span class="page">1</span>
-            <span class="page active">2</span>
-            <span class="page">3</span>
-          </div>
+          <div class="paginacion" id="paginacion" hidden></div>
         </section>
       </main>
     </div>
   </div>
 
-  <script defer src="../assets/js/app.js"></script>
-  <script>
-
-
-    const tabs = document.querySelectorAll('.tab');
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        tabs.forEach((item) => item.classList.remove('activo'));
-        tab.classList.add('activo');
-      });
-    });
-
-    const tableBody = document.querySelector('.tabla-card tbody');
-    const modal = document.createElement('div');
-    modal.className = 'modal-overlay';
-    modal.innerHTML = `
-      <div class="modal-card">
-        <div class="modal-head">
-          <h3 id="modal-horas-titulo">Registrar solicitud</h3>
-          <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
-        </div>
-        <form id="form-horas-modal">
-          <div class="form-grid-modal">
-            <label class="full">Colaborador
-              <select name="colaborador" required>
-                <option value="">Seleccione</option>
-
-
-
-
-
-              </select>
-            </label>
-            <label>Fecha<input type="date" name="fecha" required /></label>
-            <label>Horario inicio<input type="time" name="horarioInicio" required /></label>
-            <label>Horario fin<input type="time" name="horarioFin" required /></label>
-            <label class="full">Motivo<textarea name="motivo" rows="3" required></textarea></label>
-          </div>
-          <div class="modal-actions">
-            <button class="btn-cancelar" type="button" data-close-modal>Cancelar</button>
-            <button class="btn-guardar" type="submit">Guardar</button>
-          </div>
-        </form>
+  <!-- Registro y edición -->
+  <div class="modal-overlay" id="modal-horas" role="dialog" aria-modal="true" aria-labelledby="modal-horas-titulo">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-horas-titulo">Registrar horas extra</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
       </div>
-    `;
-    document.body.appendChild(modal);
+      <form id="form-horas-modal" novalidate>
+        <div id="aviso-modal-horas" role="alert" hidden></div>
+        <div class="form-grid-modal">
+          <label class="full">Colaborador
+            <select name="id_colaborador" id="modal-colaborador" required>
+              <option value="">Seleccione</option>
+            </select>
+          </label>
+          <label>Fecha<input type="date" name="fecha" id="modal-fecha" required /></label>
+          <label>Horas totales<input type="text" id="modal-horas-totales" readonly tabindex="-1" /></label>
+          <label>Hora de inicio<input type="time" name="hora_inicio" id="modal-inicio" required /></label>
+          <label>Hora de finalización<input type="time" name="hora_fin" id="modal-fin" required /></label>
+          <label>Tipo de hora extra<input type="text" id="modal-tipo" readonly tabindex="-1" /></label>
+          <label>Motivo
+            <select name="categoria" id="modal-categoria" required>
+              <option value="">Seleccione</option>
+            </select>
+          </label>
+          <label class="full campo-check"><input type="checkbox" name="es_feriado" id="modal-feriado" /> Las horas se laboraron en un día feriado</label>
+          <label class="full">Detalle del motivo<textarea name="motivo" id="modal-motivo" rows="3" maxlength="500" required></textarea></label>
+          <label class="full">Observaciones <span class="ayuda">(opcional)</span><textarea name="observaciones" id="modal-observaciones" rows="2" maxlength="500"></textarea></label>
+        </div>
+        <div class="vista-previa" id="modal-vista-previa">Complete el horario para ver la duración y el tipo.</div>
+        <div class="modal-actions">
+          <button class="btn-cancelar" type="button" data-close-modal>Cancelar</button>
+          <button class="btn-guardar" type="submit" id="modal-guardar">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    const openBtn = document.createElement('button');
-    openBtn.className = 'btn-exportar';
-    openBtn.type = 'button';
-    openBtn.textContent = 'Registrar solicitud';
-    openBtn.style.marginTop = '12px';
-    openBtn.addEventListener('click', () => modal.classList.add('show'));
-    const encabezado = document.querySelector('.encabezado');
-    encabezado.appendChild(openBtn);
+  <!-- Aprobación o rechazo -->
+  <div class="modal-overlay" id="modal-resolver" role="dialog" aria-modal="true" aria-labelledby="titulo-resolver">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="titulo-resolver">Revisar solicitud</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <form id="form-resolver" novalidate>
+        <div id="aviso-modal-resolver" role="alert" hidden></div>
+        <dl class="detalle-lista" id="resolver-resumen"></dl>
+        <div class="detalle-calculo" id="resolver-calculo"></div>
+        <div class="opciones-resolucion">
+          <label><input type="radio" name="estado" value="APROBADO" /> Aprobar</label>
+          <label><input type="radio" name="estado" value="RECHAZADO" /> Rechazar</label>
+        </div>
+        <div class="form-grid-modal" style="margin-top: 14px;">
+          <label class="full">Observación <span class="ayuda" id="ayuda-observacion">(opcional al aprobar, obligatoria al rechazar)</span>
+            <textarea name="observacion" id="resolver-observacion" rows="3" maxlength="500"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancelar" type="button" data-close-modal>Cancelar</button>
+          <button class="btn-guardar" type="submit" id="resolver-confirmar">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    const calcularHoras = (inicio, fin) => {
-      const [hi, mi] = inicio.split(':').map(Number);
-      const [hf, mf] = fin.split(':').map(Number);
-      const inicioMin = hi * 60 + mi;
-      const finMin = hf * 60 + mf;
-      const diffMin = Math.max(0, finMin - inicioMin);
-      const horas = diffMin / 60;
-      return `${horas % 1 === 0 ? horas.toFixed(0) : horas.toFixed(1)} h`;
-    };
+  <!-- Detalle de un registro -->
+  <div class="modal-overlay" id="modal-detalle" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="titulo-detalle">Detalle de la solicitud</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <dl class="detalle-lista" id="contenido-detalle"></dl>
+      <div class="detalle-calculo" id="calculo-detalle"></div>
+      <div class="modal-actions">
+        <a class="btn-guardar" id="enlace-comprobante" href="#" target="_blank" rel="noopener" hidden>Ver comprobante</a>
+        <button class="btn-cancelar" type="button" data-close-modal>Cerrar</button>
+      </div>
+    </div>
+  </div>
 
-    const renderActions = (row, estado) => {
-      const actions = row.querySelector('.acciones');
-      if (!actions) return;
-      if (estado === 'Pendiente') {
-        actions.innerHTML = `
-          <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
-          <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
-          <button class="icon-btn borrar" type="button" aria-label="Eliminar">🗑</button>
-        `;
-      } else {
-        actions.innerHTML = `<button class="icon-btn detalle" type="button" aria-label="Ver detalle">⎋</button>`;
+  <!-- Detalle por colaborador -->
+  <div class="modal-overlay" id="modal-por-colaborador" role="dialog" aria-modal="true" aria-labelledby="titulo-colaborador">
+    <div class="modal-card amplio">
+      <div class="modal-head">
+        <h3 id="titulo-colaborador">Detalle por colaborador</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <div class="colaborador-cabecera">
+        <div>
+          <h4 id="colaborador-nombre"></h4>
+          <p id="colaborador-datos"></p>
+        </div>
+        <div class="campo">
+          <label for="colaborador-mes">Mes</label>
+          <input type="month" id="colaborador-mes" />
+        </div>
+      </div>
+      <form class="form-salario" id="form-salario" hidden novalidate>
+        <div class="campo">
+          <label for="salario-mensual">Salario mensual (₡)</label>
+          <input type="text" id="salario-mensual" inputmode="decimal" autocomplete="off" placeholder="Ej.: 480000" />
+        </div>
+        <button class="btn-guardar" type="submit">Guardar salario</button>
+      </form>
+      <div class="mini-resumen">
+        <article class="tarjeta"><div class="label">Aprobadas</div><div class="valor" id="colaborador-aprobadas">—</div></article>
+        <article class="tarjeta"><div class="label">Pendientes</div><div class="valor" id="colaborador-pendientes">—</div></article>
+        <article class="tarjeta"><div class="label">Valor hora ordinaria</div><div class="valor" id="colaborador-valor-hora">—</div></article>
+        <article class="tarjeta"><div class="label">Monto aprobado</div><div class="valor" id="colaborador-monto">—</div></article>
+      </div>
+      <div class="tendencia" id="colaborador-tendencia"></div>
+      <div class="tabla-wrap tabla-compacta">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Horario</th>
+              <th>Horas</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Monto</th>
+            </tr>
+          </thead>
+          <tbody id="colaborador-registros"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancelar" type="button" id="colaborador-exportar">Exportar mes</button>
+        <button class="btn-guardar" type="button" data-close-modal>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/horas-extra-comun.js"></script>
+  <script>
+    (() => {
+      const HE = window.HorasExtra;
+      const { crear, formato } = HE;
+      const $ = id => document.getElementById(id);
+      const POR_PAGINA = 10;
+
+      const estado = {
+        sesion: null,
+        registros: [],
+        pestana: 'PENDIENTE',
+        pagina: 1,
+        editando: null,
+        resolviendo: null,
+        colaborador: null,
+        veMontos: false
+      };
+
+      const mostrarAviso = (mensaje, tipo) => HE.aviso($('aviso-horas'), mensaje, tipo);
+
+      // ------------------------------------------------------------ filtros
+
+      function rangoSeleccionado() {
+        const hoy = HE.hoy();
+        const opcion = $('fecha').value;
+        if (opcion === '7' || opcion === '30') return { desde: HE.sumarDias(hoy, -(Number(opcion) - 1)), hasta: hoy };
+        if (opcion === 'anterior') return HE.rangoDeMes(HE.mesAnterior(hoy.slice(0, 7)));
+        if (opcion === 'personalizado') return { desde: $('desde').value, hasta: $('hasta').value };
+        return HE.rangoDeMes(hoy.slice(0, 7));
       }
-    };
 
-    const actualizarEstado = (row, estado) => {
-      const badgeCell = row.querySelector('td:nth-child(6)');
-      if (badgeCell) {
-        badgeCell.innerHTML = `<span class="badge ${estado === 'Aprobada' ? 'aprobada' : estado === 'Rechazada' ? 'rechazada' : 'pendiente'}">${estado}</span>`;
-      }
-      renderActions(row, estado);
-    };
-
-    tableBody.addEventListener('click', (event) => {
-      const button = event.target.closest('button');
-      if (!button || !tableBody.contains(button)) return;
-      const row = button.closest('tr');
-      if (!row) return;
-
-      if (button.classList.contains('aprobar')) {
-        if (!window.confirm('¿Aprobar esta solicitud?')) return;
-        actualizarEstado(row, 'Aprobada');
+      async function cargarRegistros() {
+        const { desde, hasta } = rangoSeleccionado();
+        if (!desde || !hasta) return;
+        const parametros = new URLSearchParams({
+          desde,
+          hasta,
+          q: $('buscador').value.trim(),
+          puesto: $('puesto').value,
+          tipo: $('tipo').value
+        });
+        const datos = await HE.api(`/registros?${parametros}`);
+        estado.registros = datos.items;
+        estado.veMontos = datos.ve_montos;
+        estado.pagina = 1;
+        pintarResumen(datos.totales);
+        pintarTabla();
       }
 
-      if (button.classList.contains('rechazar')) {
-        if (!window.confirm('¿Rechazar esta solicitud?')) return;
-        actualizarEstado(row, 'Rechazada');
+      function pintarResumen({ pendiente, aprobado }) {
+        $('resumen-pendientes').textContent = formato.horas(pendiente.horas);
+        $('resumen-pendientes-detalle').textContent = `${pendiente.cantidad} solicitud(es) esperando revisión.`;
+        $('resumen-aprobadas').textContent = formato.horas(aprobado.horas);
+        $('resumen-aprobadas-detalle').textContent = `${aprobado.cantidad} solicitud(es) aprobadas.`;
+        $('resumen-acumuladas').textContent = formato.horas(aprobado.horas + pendiente.horas);
+        $('resumen-acumuladas-detalle').textContent = 'Aprobadas y pendientes del período.';
+        if (estado.veMontos) {
+          $('resumen-monto').textContent = formato.dinero(aprobado.monto);
+          $('resumen-monto-detalle').textContent = `Pendiente estimado: ${formato.dinero(pendiente.monto)}.`;
+        } else {
+          $('resumen-monto').textContent = '—';
+          $('resumen-monto-detalle').textContent = 'Su rol no tiene acceso a montos.';
+        }
       }
 
-      if (button.classList.contains('borrar')) {
-        if (!window.confirm('¿Seguro que querés eliminar esta solicitud?')) return;
-        row.remove();
+      const visibles = () => estado.registros.filter(item => !estado.pestana || item.estado === estado.pestana);
+
+      // -------------------------------------------------------------- tabla
+
+      function esPropio(item) {
+        return estado.sesion.colaborador?.id === item.id_colaborador;
       }
 
-      if (button.classList.contains('detalle')) {
-        const colaborador = row.querySelector('.nombre-colab')?.textContent || 'Solicitud';
-        const fecha = row.children[1]?.textContent.trim() || '';
-        const horario = row.children[2]?.textContent.trim() || '';
-        const motivo = row.children[4]?.textContent.trim() || '';
-        window.alert(`Solicitud de ${colaborador}\nFecha: ${fecha}\nHorario: ${horario}\nMotivo: ${motivo}`);
+      function puede(item, propio, equipo) {
+        return (esPropio(item) && estado.sesion.puede(propio)) || estado.sesion.puede(equipo);
       }
-    });
 
-    document.getElementById('form-horas-modal').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const data = new FormData(form);
-      const values = Object.fromEntries(data.entries());
-      const horario = `${values.horarioInicio} - ${values.horarioFin}`;
-      const fila = `
-        <td>
-          <div class="colaborador">
-            <div class="avatar-mini" aria-hidden="true">
-              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="32" cy="22" r="10"></circle>
-                <path d="M16 50c2.4-9 9.2-14 16-14s13.6 5 16 14"></path>
-              </svg>
-            </div>
-            <div>
-              <div class="nombre-colab">${values.colaborador}</div>
-              <div class="puesto-colab"></div>
-            </div>
-          </div>
-        </td>
-        <td>${values.fecha}</td>
-        <td>${horario}</td>
-        <td class="horas">${calcularHoras(values.horarioInicio, values.horarioFin)}</td>
-        <td>${values.motivo}</td>
-        <td><span class="badge pendiente">Pendiente</span></td>
-        <td>
-          <div class="acciones">
-            <button class="icon-btn aprobar" type="button" aria-label="Aprobar">✓</button>
-            <button class="icon-btn rechazar" type="button" aria-label="Rechazar">✕</button>
-            <button class="icon-btn borrar" type="button" aria-label="Eliminar">🗑</button>
-          </div>
-        </td>`;
-      const row = document.createElement('tr');
-      row.innerHTML = fila;
-      tableBody.appendChild(row);
-      form.reset();
-      modal.classList.remove('show');
-    });
+      function botonIcono(texto, etiqueta, clase, accion, item) {
+        const boton = crear('button', { type: 'button', clase: `icon-btn ${clase}`, 'aria-label': etiqueta, title: etiqueta, texto });
+        boton.addEventListener('click', () => Promise.resolve(accion(item)).catch(error => mostrarAviso(error.message)));
+        return boton;
+      }
+
+      function accionesDe(item) {
+        const acciones = crear('div', { clase: 'acciones' });
+        if (item.estado === 'PENDIENTE') {
+          if (estado.sesion.puede('horas.aprobar') && !esPropio(item)) {
+            acciones.append(
+              botonIcono('✓', 'Aprobar', 'aprobar', registro => abrirResolucion(registro, 'APROBADO'), item),
+              botonIcono('✕', 'Rechazar', 'rechazar', registro => abrirResolucion(registro, 'RECHAZADO'), item)
+            );
+          }
+          if (puede(item, 'horas.propias.modificar', 'horas.modificar')) {
+            acciones.append(botonIcono('✎', 'Editar', 'detalle', abrirEdicion, item));
+          }
+          if (puede(item, 'horas.propias.eliminar', 'horas.desactivar')) {
+            acciones.append(botonIcono('🗑', 'Eliminar', 'borrar', eliminar, item));
+          }
+        }
+        acciones.append(botonIcono('ⓘ', 'Ver detalle', 'detalle', verDetalle, item));
+        if (item.estado === 'APROBADO' && puede(item, 'horas.propias.exportar', 'horas.reportar')) {
+          acciones.append(botonIcono('🧾', 'Comprobante', 'detalle', abrirComprobante, item));
+        }
+        return acciones;
+      }
+
+      function celdaColaborador(item) {
+        const boton = crear('button', { type: 'button', clase: 'colaborador-boton', title: 'Ver detalle por colaborador' },
+          crear('div', { clase: 'nombre-colab', texto: item.colaborador }),
+          crear('div', { clase: 'puesto-colab', texto: item.puesto || 'Sin puesto' }));
+        boton.addEventListener('click', () => abrirColaborador(item.id_colaborador).catch(error => mostrarAviso(error.message)));
+        return crear('div', { clase: 'colaborador' }, boton);
+      }
+
+      function celdaMonto(item) {
+        if (item.estado === 'RECHAZADO' || item.monto === null) return crear('td', { clase: 'monto', texto: '—' });
+        return crear('td', { clase: 'monto' }, formato.dinero(item.monto), item.monto_estimado ? crear('small', { texto: 'estimado' }) : null);
+      }
+
+      function pintarTabla() {
+        const filas = visibles();
+        const tbody = $('tabla-horas');
+        const inicio = (estado.pagina - 1) * POR_PAGINA;
+        const pagina = filas.slice(inicio, inicio + POR_PAGINA);
+        if (!pagina.length) {
+          HE.filaVacia(tbody, 9, 'No hay solicitudes con los filtros seleccionados.');
+        } else {
+          tbody.replaceChildren(...pagina.map(item => crear('tr', {},
+            crear('td', {}, celdaColaborador(item)),
+            crear('td', { texto: formato.fecha(item.fecha) }),
+            crear('td', { texto: `${item.hora_inicio} – ${item.hora_fin}` }),
+            crear('td', { clase: 'horas', texto: formato.horas(item.horas) }),
+            crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
+            crear('td', { clase: 'motivo-celda' }, item.categoria || '—', crear('small', { texto: item.motivo || '' })),
+            crear('td', {}, HE.insignia(item.estado)),
+            celdaMonto(item),
+            crear('td', {}, accionesDe(item))
+          )));
+        }
+        HE.paginar($('paginacion'), filas.length, POR_PAGINA, estado.pagina, numero => {
+          estado.pagina = numero;
+          pintarTabla();
+        });
+      }
+
+      // ---------------------------------------------- registro y edición
+
+      function calcularHoras() {
+        const intervalo = HE.analizarIntervalo($('modal-inicio').value, $('modal-fin').value);
+        $('modal-horas-totales').value = intervalo ? formato.horas(intervalo.horas) : '';
+        $('modal-tipo').value = intervalo ? HE.TIPOS[intervalo.tipo] : '';
+        const caja = $('modal-vista-previa');
+        if (!intervalo) {
+          caja.textContent = 'Complete el horario para ver la duración y el tipo.';
+          return;
+        }
+        const { reglas } = estado.sesion;
+        const feriado = $('modal-feriado').checked;
+        caja.replaceChildren(
+          crear('strong', { texto: `${formato.horas(intervalo.horas)} · ${HE.TIPOS[intervalo.tipo].toLowerCase()}` }),
+          `. Se pagan a ${feriado ? 'triple por ser feriado' : 'tiempo y medio'}. `,
+          `La jornada ordinaria más las horas extra no puede superar ${reglas.maximo_diario} horas por día.`
+        );
+      }
+
+      function abrirRegistro() {
+        estado.editando = null;
+        HE.aviso($('aviso-modal-horas'), '');
+        $('form-horas-modal').reset();
+        $('modal-colaborador').disabled = false;
+        $('modal-horas-titulo').textContent = 'Registrar horas extra';
+        $('modal-fecha').max = HE.hoy();
+        calcularHoras();
+        HE.abrirModal($('modal-horas'));
+      }
+
+      function abrirEdicion(item) {
+        estado.editando = item;
+        HE.aviso($('aviso-modal-horas'), '');
+        const form = $('form-horas-modal');
+        form.reset();
+        $('modal-colaborador').value = String(item.id_colaborador);
+        $('modal-colaborador').disabled = true;
+        $('modal-fecha').value = item.fecha;
+        $('modal-fecha').max = HE.hoy();
+        $('modal-inicio').value = item.hora_inicio;
+        $('modal-fin').value = item.hora_fin;
+        $('modal-categoria').value = item.categoria || '';
+        $('modal-motivo').value = item.motivo || '';
+        $('modal-observaciones').value = item.observaciones || '';
+        $('modal-feriado').checked = item.es_feriado;
+        $('modal-horas-titulo').textContent = `Editar solicitud de ${item.colaborador}`;
+        calcularHoras();
+        HE.abrirModal($('modal-horas'));
+      }
+
+      async function guardarRegistro(event) {
+        event.preventDefault();
+        const boton = $('modal-guardar');
+        boton.disabled = true;
+        try {
+          const datos = {
+            fecha: $('modal-fecha').value,
+            hora_inicio: $('modal-inicio').value,
+            hora_fin: $('modal-fin').value,
+            categoria: $('modal-categoria').value,
+            motivo: $('modal-motivo').value.trim(),
+            observaciones: $('modal-observaciones').value.trim(),
+            es_feriado: $('modal-feriado').checked
+          };
+          if (!estado.editando) {
+            if (!$('modal-colaborador').value) throw new Error('Seleccione el colaborador.');
+            datos.id_colaborador = Number($('modal-colaborador').value);
+          }
+          if (!datos.fecha || !datos.hora_inicio || !datos.hora_fin) throw new Error('Indique la fecha y el horario.');
+          if (!datos.categoria) throw new Error('Seleccione el motivo de las horas extra.');
+          if (datos.motivo.length < 10) throw new Error('Describa el motivo con al menos 10 caracteres.');
+          const respuesta = estado.editando
+            ? await HE.api(`/registros/${estado.editando.id}`, 'PUT', datos)
+            : await HE.api('/registros', 'POST', datos);
+          HE.cerrarModal($('modal-horas'));
+          mostrarAviso(`Registro guardado: ${formato.horas(respuesta.horas)} (${HE.TIPOS[respuesta.tipo].toLowerCase()}), pendiente de aprobación.`, 'exito');
+          await cargarRegistros();
+        } catch (error) {
+          HE.aviso($('aviso-modal-horas'), error.message);
+        } finally {
+          boton.disabled = false;
+        }
+      }
+
+      async function eliminar(item) {
+        if (!window.confirm(`¿Eliminar la solicitud de ${item.colaborador} del ${formato.fecha(item.fecha)}?`)) return;
+        await HE.api(`/registros/${item.id}`, 'DELETE');
+        mostrarAviso('La solicitud pendiente fue eliminada.', 'exito');
+        await cargarRegistros();
+      }
+
+      // ----------------------------------------------------- aprobación
+
+      function filasResumen(item) {
+        return [
+          ['Colaborador', item.colaborador],
+          ['Fecha', formato.fecha(item.fecha)],
+          ['Horario', `${item.hora_inicio} – ${item.hora_fin}`],
+          ['Horas', formato.horas(item.horas)],
+          ['Tipo', formato.tipo(item.tipo, item.es_feriado)],
+          ['Motivo', [item.categoria, item.motivo].filter(Boolean).join(': ')],
+          ['Observaciones', item.observaciones || '—']
+        ];
+      }
+
+      function pintarLista(contenedor, filas) {
+        contenedor.replaceChildren(...filas.flatMap(([titulo, valor]) => [crear('dt', { texto: titulo }), crear('dd', { texto: valor })]));
+      }
+
+      function pintarCalculo(contenedor, detalle) {
+        const c = detalle.calculo;
+        const aprobado = detalle.estado === 'APROBADO';
+        if (detalle.estado === 'RECHAZADO') {
+          contenedor.replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud fue rechazada y no genera pago.');
+          return;
+        }
+        const partes = [
+          crear('h4', { texto: aprobado ? 'Pago aprobado' : 'Cálculo salarial' }),
+          `Jornada ordinaria ${HE.TIPOS[c.jornada_ordinaria].toLowerCase()} de ${c.horas_jornada} h. `,
+          `Recargo: ${c.es_feriado ? 'hora extra en feriado, se paga triple' : 'tiempo y medio'} (× ${aprobado ? detalle.factor : c.factor}).`,
+          crear('br')
+        ];
+        if (!estado.veMontos) {
+          partes.push('Su rol no tiene acceso a montos.');
+        } else if (c.valor_hora === null && !aprobado) {
+          partes.push('Registre el salario mensual del colaborador para calcular el monto.');
+        } else {
+          const valor = aprobado ? detalle.valor_hora : c.valor_hora;
+          const monto = aprobado ? detalle.monto : c.monto;
+          partes.push(`Salario diario ${formato.dinero(c.salario_diario)} ÷ ${c.horas_jornada} h = ${formato.dinero(valor)} por hora. `,
+            `${formato.dinero(valor)} × ${aprobado ? detalle.factor : c.factor} × ${formato.horas(detalle.horas)} = `,
+            crear('strong', { texto: formato.dinero(monto) }));
+        }
+        contenedor.replaceChildren(...partes);
+      }
+
+      async function abrirResolucion(item, decision) {
+        const detalle = await HE.api(`/registros/${item.id}`);
+        estado.resolviendo = detalle;
+        $('form-resolver').reset();
+        HE.aviso($('aviso-modal-resolver'), '');
+        $('titulo-resolver').textContent = decision === 'APROBADO' ? 'Aprobar horas extra' : 'Rechazar horas extra';
+        pintarLista($('resolver-resumen'), filasResumen(detalle));
+        pintarCalculo($('resolver-calculo'), detalle);
+        $('form-resolver').querySelector(`input[value="${decision}"]`).checked = true;
+        HE.abrirModal($('modal-resolver'));
+      }
+
+      async function actualizarEstado(id, nuevoEstado, observacion) {
+        const respuesta = await HE.api(`/registros/${id}/resolver`, 'PUT', { estado: nuevoEstado, observacion });
+        const texto = nuevoEstado === 'APROBADO'
+          ? `Solicitud aprobada${respuesta.monto !== null && estado.veMontos ? ` por ${formato.dinero(respuesta.monto)}` : ''}. El colaborador fue notificado.`
+          : 'Solicitud rechazada. El colaborador fue notificado.';
+        mostrarAviso(texto, 'exito');
+        await cargarRegistros();
+      }
+
+      // ----------------------------------------------------------- detalle
+
+      async function verDetalle(item) {
+        const detalle = await HE.api(`/registros/${item.id}`);
+        const filas = filasResumen(detalle);
+        filas.push(['Estado', formato.estado(detalle.estado)], ['Registrado', formato.fechaHora(detalle.fecha_registro)]);
+        if (detalle.estado !== 'PENDIENTE') {
+          filas.push(['Revisado por', detalle.resuelto_por || '—'],
+            ['Fecha de revisión', formato.fechaHora(detalle.fecha_resolucion)],
+            ['Observación', detalle.observacion_resolucion || '—']);
+        }
+        pintarLista($('contenido-detalle'), filas);
+        pintarCalculo($('calculo-detalle'), detalle);
+        const enlace = $('enlace-comprobante');
+        enlace.hidden = !(detalle.estado === 'APROBADO' && puede(detalle, 'horas.propias.exportar', 'horas.reportar'));
+        enlace.href = `horas-extra-comprobante.html?id=${detalle.id}`;
+        HE.abrirModal($('modal-detalle'));
+      }
+
+      function abrirComprobante(item) {
+        window.open(`horas-extra-comprobante.html?id=${item.id}`, '_blank', 'noopener');
+      }
+
+      // ------------------------------------------------ por colaborador
+
+      async function abrirColaborador(id) {
+        estado.colaborador = id;
+        if (!$('colaborador-mes').value) $('colaborador-mes').value = HE.hoy().slice(0, 7);
+        await cargarColaborador();
+        HE.abrirModal($('modal-por-colaborador'));
+      }
+
+      async function cargarColaborador() {
+        const datos = await HE.api(`/colaboradores/${estado.colaborador}/resumen?mes=${$('colaborador-mes').value}`);
+        estado.datosColaborador = datos;
+        const c = datos.colaborador;
+        $('colaborador-nombre').textContent = c.nombre;
+        $('colaborador-datos').textContent = [
+          c.puesto || 'Sin puesto',
+          `jornada ${HE.TIPOS[c.jornada].toLowerCase()} (${c.horas_jornada} h)`,
+          c.horario ? `horario ${c.horario}` : 'sin horario asignado'
+        ].join(' · ');
+        $('form-salario').hidden = !datos.puede_editar_salario;
+        $('salario-mensual').value = c.salario_mensual ?? '';
+        const { aprobado, pendiente } = datos.totales;
+        $('colaborador-aprobadas').textContent = formato.horas(aprobado.horas);
+        $('colaborador-pendientes').textContent = formato.horas(pendiente.horas);
+        $('colaborador-valor-hora').textContent = datos.ve_montos ? formato.dinero(c.valor_hora) : '—';
+        $('colaborador-monto').textContent = datos.ve_montos ? formato.dinero(aprobado.monto) : '—';
+
+        const maximo = Math.max(...datos.meses.map(m => m.horas), 0);
+        $('colaborador-tendencia').replaceChildren(...datos.meses.map(m => {
+          const barra = crear('div', { clase: 'tendencia-barra', title: `${formato.mes(m.mes)}: ${formato.horas(m.horas)}` });
+          barra.style.height = `${maximo ? Math.max(3, (m.horas / maximo) * 100) : 3}%`;
+          return crear('div', { clase: 'tendencia-col' },
+            crear('span', { clase: 'tendencia-valor', texto: formato.horas(m.horas) }),
+            barra,
+            crear('span', { clase: 'tendencia-mes', texto: formato.mesCorto(m.mes) }));
+        }));
+
+        const tbody = $('colaborador-registros');
+        if (!datos.items.length) {
+          HE.filaVacia(tbody, 6, `Sin registros en ${formato.mes(datos.mes)}.`);
+        } else {
+          tbody.replaceChildren(...datos.items.map(item => crear('tr', {},
+            crear('td', { texto: formato.fecha(item.fecha) }),
+            crear('td', { texto: `${item.hora_inicio} – ${item.hora_fin}` }),
+            crear('td', { texto: formato.horas(item.horas) }),
+            crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
+            crear('td', {}, HE.insignia(item.estado)),
+            celdaMonto(item))));
+        }
+      }
+
+      /** Acepta 480000, 480 000, 480.000 o 480.000,50 y devuelve el número. */
+      function leerMonto(texto) {
+        const limpio = texto.replace(/[\s₡]/g, '').replace(/[.,](?=\d{3}(?:[.,]|$))/g, '').replace(',', '.');
+        return /^\d+(\.\d{1,2})?$/.test(limpio) ? Number(limpio) : NaN;
+      }
+
+      function filaCsv(item, montos) {
+        const fila = [item.colaborador, item.puesto || '', item.fecha, item.hora_inicio, item.hora_fin,
+          String(item.horas).replace('.', ','), formato.tipo(item.tipo, item.es_feriado), item.categoria || '',
+          item.motivo || '', formato.estado(item.estado)];
+        if (montos) fila.push(item.monto === null || item.estado === 'RECHAZADO' ? '' : String(item.monto).replace('.', ','));
+        return fila;
+      }
+
+      function encabezadosCsv(montos) {
+        const encabezados = ['Colaborador', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Horas', 'Tipo', 'Motivo', 'Detalle', 'Estado'];
+        if (montos) encabezados.push('Monto (CRC)');
+        return encabezados;
+      }
+
+      // ------------------------------------------------------------ inicio
+
+      async function cargarColaboradores() {
+        const { items } = await HE.api('/colaboradores');
+        $('modal-colaborador').append(...items.map(c => crear('option', { value: c.id, texto: c.puesto ? `${c.nombre} · ${c.puesto}` : c.nombre })));
+        const puestos = [...new Set(items.map(c => c.puesto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        $('puesto').append(...puestos.map(p => crear('option', { value: p, texto: p })));
+      }
+
+      function enlazarEventos() {
+        document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(otra => otra.classList.toggle('activo', otra === tab));
+          estado.pestana = tab.dataset.estado;
+          estado.pagina = 1;
+          pintarTabla();
+        }));
+
+        let espera;
+        const recargar = () => cargarRegistros().catch(error => mostrarAviso(error.message));
+        $('buscador').addEventListener('input', () => {
+          clearTimeout(espera);
+          espera = setTimeout(recargar, 300);
+        });
+        ['puesto', 'tipo', 'desde', 'hasta'].forEach(id => $(id).addEventListener('change', recargar));
+        $('fecha').addEventListener('change', () => {
+          const personalizado = $('fecha').value === 'personalizado';
+          $('rango-personalizado').hidden = !personalizado;
+          if (personalizado && !$('desde').value) {
+            const { desde, hasta } = HE.rangoDeMes(HE.hoy().slice(0, 7));
+            $('desde').value = desde;
+            $('hasta').value = hasta;
+          }
+          recargar();
+        });
+
+        $('abrir-registro').addEventListener('click', abrirRegistro);
+        ['modal-inicio', 'modal-fin', 'modal-feriado'].forEach(id => $(id).addEventListener('change', calcularHoras));
+        $('form-horas-modal').addEventListener('submit', guardarRegistro);
+
+        $('form-resolver').addEventListener('submit', async event => {
+          event.preventDefault();
+          const decision = $('form-resolver').querySelector('input[name="estado"]:checked')?.value;
+          const observacion = $('resolver-observacion').value.trim();
+          const boton = $('resolver-confirmar');
+          try {
+            if (!decision) throw new Error('Seleccione aprobar o rechazar.');
+            if (decision === 'RECHAZADO' && observacion.length < 5) throw new Error('Indique el motivo del rechazo (mínimo 5 caracteres).');
+            boton.disabled = true;
+            await actualizarEstado(estado.resolviendo.id, decision, observacion || null);
+            HE.cerrarModal($('modal-resolver'));
+          } catch (error) {
+            HE.aviso($('aviso-modal-resolver'), error.message);
+          } finally {
+            boton.disabled = false;
+          }
+        });
+
+        $('colaborador-mes').addEventListener('change', () => cargarColaborador().catch(error => mostrarAviso(error.message)));
+        $('form-salario').addEventListener('submit', async event => {
+          event.preventDefault();
+          const valor = leerMonto($('salario-mensual').value);
+          try {
+            if (!(valor > 0)) throw new Error('Ingrese un salario mensual válido.');
+            await HE.api(`/colaboradores/${estado.colaborador}/salario`, 'PUT', { salario_mensual: valor });
+            await Promise.all([cargarColaborador(), cargarRegistros()]);
+            mostrarAviso('Salario actualizado. Los montos pendientes se recalcularon.', 'exito');
+          } catch (error) {
+            mostrarAviso(error.message);
+          }
+        });
+        $('colaborador-exportar').addEventListener('click', () => {
+          const datos = estado.datosColaborador;
+          if (!datos) return;
+          HE.descargarCsv(`horas-extra-${datos.colaborador.nombre.replace(/\s+/g, '-').toLowerCase()}-${datos.mes}.csv`,
+            encabezadosCsv(datos.ve_montos), datos.items.map(item => filaCsv(item, datos.ve_montos)));
+        });
+
+        $('exportar-reporte').addEventListener('click', () => {
+          const filas = visibles();
+          if (!filas.length) {
+            mostrarAviso('No hay registros para exportar con los filtros actuales.', 'info');
+            return;
+          }
+          const { desde, hasta } = rangoSeleccionado();
+          HE.descargarCsv(`horas-extra-${desde}-a-${hasta}.csv`, encabezadosCsv(estado.veMontos),
+            filas.map(item => filaCsv(item, estado.veMontos)));
+        });
+      }
+
+      async function iniciar() {
+        enlazarEventos();
+        try {
+          estado.sesion = await HE.iniciarSesion();
+          const { sesion } = estado;
+          $('modal-categoria').append(...sesion.reglas.categorias.map(nombre => crear('option', { value: nombre, texto: nombre })));
+          $('abrir-registro').hidden = !sesion.puede('horas.modificar');
+          $('exportar-reporte').hidden = !sesion.puede('horas.reportar');
+          await Promise.all([cargarColaboradores(), cargarRegistros()]);
+        } catch (error) {
+          mostrarAviso(error.message);
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', iniciar);
+    })();
   </script>
+  <script defer src="../assets/js/app.js"></script>
 </body>
 </html>

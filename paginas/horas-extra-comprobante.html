@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comprobante de horas extra - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF;
+      --fondo-general: #F4F8FA;
+      --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo-general);
+      color: var(--azul-oscuro);
+      font-family: 'Work Sans', sans-serif;
+      padding: 28px 16px;
+    }
+    .barra-acciones {
+      max-width: 820px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .boton {
+      display: inline-flex;
+      align-items: center;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(86, 124, 141, 0.3);
+      background: var(--blanco);
+      color: var(--azul-oscuro);
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .boton.principal { background: var(--azul-oscuro); color: var(--blanco); border-color: transparent; }
+    .comprobante {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--blanco);
+      border: 1px solid rgba(86, 124, 141, 0.18);
+      border-radius: 20px;
+      box-shadow: var(--sombra-suave);
+      padding: 34px 38px;
+    }
+    .cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid var(--azul-oscuro);
+    }
+    .marca { display: flex; align-items: center; gap: 12px; }
+    .marca-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--durazno-claro), #f7dcc0);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .marca strong { display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+    .marca span { color: var(--texto-secundario); font-size: 0.85rem; }
+    .identificador { text-align: right; font-size: 0.85rem; color: var(--texto-secundario); line-height: 1.5; }
+    .identificador strong { display: block; font-size: 1.1rem; color: var(--azul-oscuro); }
+    h1 { font-size: 1.4rem; margin: 22px 0 18px; }
+    h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--texto-secundario);
+      margin: 22px 0 10px;
+    }
+    .datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 0; }
+    .datos div { display: flex; flex-direction: column; gap: 2px; }
+    .datos dt { font-size: 0.78rem; font-weight: 700; color: var(--texto-secundario); }
+    .datos dd { margin: 0; font-size: 0.95rem; }
+    .datos .completo { grid-column: 1 / -1; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    td { padding: 10px 0; border-bottom: 1px solid rgba(86, 124, 141, 0.16); }
+    td:last-child { text-align: right; font-weight: 600; }
+    tr.total td { border-bottom: none; font-size: 1.1rem; font-weight: 700; padding-top: 14px; }
+    .nota { margin-top: 14px; font-size: 0.78rem; color: var(--texto-secundario); line-height: 1.5; }
+    .firmas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 54px; }
+    .firma { border-top: 1px solid var(--azul-oscuro); padding-top: 8px; text-align: center; font-size: 0.85rem; }
+    .firma span { display: block; color: var(--texto-secundario); font-size: 0.78rem; }
+    .estado-carga {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--durazno-claro);
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .comprobante { padding: 22px; }
+      .datos, .firmas { grid-template-columns: 1fr; }
+      .cabecera { flex-direction: column; }
+      .identificador { text-align: left; }
+    }
+    @media print {
+      body { background: var(--blanco); padding: 0; }
+      .barra-acciones { display: none; }
+      .comprobante { border: none; box-shadow: none; border-radius: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="barra-acciones" aria-label="Acciones del comprobante">
+    <a class="boton" href="horas-extra-registro.html" id="volver">← Volver a horas extra</a>
+    <button class="boton principal" type="button" id="imprimir" disabled>Imprimir o guardar PDF</button>
+  </nav>
+
+  <p class="estado-carga" id="estado-carga">Cargando comprobante…</p>
+
+  <article class="comprobante" id="comprobante" hidden>
+    <header class="cabecera">
+      <div class="marca">
+        <div class="marca-logo">FM</div>
+        <div>
+          <strong>Fundación María</strong>
+          <span>Hogar de adultos mayores · Santo Domingo de Heredia</span>
+        </div>
+      </div>
+      <div class="identificador">
+        Comprobante
+        <strong id="numero"></strong>
+        Emitido: <span id="emitido"></span>
+      </div>
+    </header>
+
+    <h1>Comprobante de pago de horas extra</h1>
+
+    <h2>Colaborador</h2>
+    <dl class="datos">
+      <div><dt>Nombre</dt><dd id="colaborador"></dd></div>
+      <div><dt>Identificación</dt><dd id="identificacion"></dd></div>
+      <div><dt>Puesto</dt><dd id="puesto"></dd></div>
+      <div><dt>Jornada ordinaria</dt><dd id="jornada"></dd></div>
+    </dl>
+
+    <h2>Detalle de las horas</h2>
+    <dl class="datos">
+      <div><dt>Fecha</dt><dd id="fecha"></dd></div>
+      <div><dt>Horario</dt><dd id="horario"></dd></div>
+      <div><dt>Tipo</dt><dd id="tipo"></dd></div>
+      <div><dt>Cantidad</dt><dd id="horas"></dd></div>
+      <div class="completo"><dt>Motivo</dt><dd id="motivo"></dd></div>
+    </dl>
+
+    <h2>Cálculo</h2>
+    <table>
+      <tbody>
+        <tr><td>Valor de la hora ordinaria</td><td id="valor-hora"></td></tr>
+        <tr><td id="etiqueta-factor"></td><td id="factor"></td></tr>
+        <tr><td>Horas aprobadas</td><td id="horas-calculo"></td></tr>
+        <tr class="total"><td>Total a pagar</td><td id="monto"></td></tr>
+      </tbody>
+    </table>
+    <p class="nota">
+      Cálculo según el Código de Trabajo de Costa Rica: la hora extra se paga con un 50 % adicional
+      sobre la hora ordinaria y, si se labora en día feriado, se paga triple. El valor de la hora
+      ordinaria corresponde al salario diario dividido entre las horas de la jornada ordinaria.
+    </p>
+
+    <h2>Aprobación</h2>
+    <dl class="datos">
+      <div><dt>Aprobado por</dt><dd id="aprobado-por"></dd></div>
+      <div><dt>Fecha de aprobación</dt><dd id="fecha-aprobacion"></dd></div>
+      <div class="completo"><dt>Observación</dt><dd id="observacion"></dd></div>
+    </dl>
+
+    <section class="firmas" aria-label="Firmas">
+      <div class="firma">Firma del colaborador<span id="firma-colaborador"></span></div>
+      <div class="firma">Firma de Administración<span id="firma-aprobador"></span></div>
+    </section>
+  </article>
+
+  <script src="../assets/js/horas-extra-comun.js"></script>
+  <script>
+    (() => {
+      const HE = window.HorasExtra;
+      const { formato } = HE;
+      const $ = id => document.getElementById(id);
+
+      function escribir(valores) {
+        Object.entries(valores).forEach(([id, valor]) => {
+          $(id).textContent = valor === null || valor === undefined || valor === '' ? '—' : valor;
+        });
+      }
+
+      async function cargar() {
+        const id = Number(new URLSearchParams(window.location.search).get('id'));
+        if (!Number.isInteger(id) || id < 1) throw new Error('El comprobante solicitado no es válido.');
+        await HE.iniciarSesion();
+        const datos = await HE.api(`/registros/${id}/comprobante`);
+        const feriado = datos.es_feriado;
+        escribir({
+          numero: datos.numero,
+          emitido: formato.fechaHora(datos.emitido),
+          colaborador: datos.colaborador,
+          identificacion: datos.identificacion,
+          puesto: datos.puesto,
+          jornada: `${HE.TIPOS[datos.jornada_ordinaria]} (${datos.horas_jornada} h diarias)`,
+          fecha: formato.fecha(datos.fecha),
+          horario: `${datos.hora_inicio} – ${datos.hora_fin}`,
+          tipo: formato.tipo(datos.tipo, feriado),
+          horas: formato.horas(datos.horas),
+          motivo: [datos.categoria, datos.motivo].filter(Boolean).join(': '),
+          'valor-hora': formato.dinero(datos.valor_hora),
+          'etiqueta-factor': feriado ? 'Recargo por hora extra en feriado' : 'Recargo por hora extra (tiempo y medio)',
+          factor: `× ${datos.factor}`,
+          'horas-calculo': formato.horas(datos.horas),
+          monto: formato.dinero(datos.monto),
+          'aprobado-por': datos.resuelto_por,
+          'fecha-aprobacion': formato.fechaHora(datos.fecha_resolucion),
+          observacion: datos.observacion_resolucion,
+          'firma-colaborador': datos.colaborador,
+          'firma-aprobador': datos.resuelto_por
+        });
+        document.title = `${datos.numero} · Comprobante de horas extra`;
+        $('estado-carga').hidden = true;
+        $('comprobante').hidden = false;
+        $('imprimir').disabled = false;
+      }
+
+      const origen = document.referrer ? new URL(document.referrer) : null;
+      if (origen && origen.origin === window.location.origin && origen.pathname.includes('/paginas/horas-extra')) {
+        $('volver').href = origen.pathname;
+      }
+      $('imprimir').addEventListener('click', () => window.print());
+      cargar().catch(error => {
+        $('estado-carga').textContent = error.message;
+      });
+    })();
+  </script>
+</body>
+</html>

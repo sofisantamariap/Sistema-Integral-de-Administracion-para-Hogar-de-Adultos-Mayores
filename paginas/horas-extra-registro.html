@@ -97,7 +97,58 @@
     .badge.pendiente { background:#fff7df; color:#9b6d00; border:1px solid #f8d47c; }
     .badge.aprobada { background:#e9f8ef; color:#2a7b52; border:1px solid #8dd3a8; }
     .badge.rechazada { background:#fff1f1; color:#a53b3b; border:1px solid #f0afaf; }
-    @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .layout-form { grid-template-columns:1fr; } }
+    .contenido { min-width:0; grid-template-columns:minmax(0,1fr); }
+    .layout-form { grid-template-columns:minmax(0,1fr); }
+    .form-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .form-grid .full { grid-column:1 / -1; }
+    .campo select { width:100%; border:1px solid rgba(86,124,141,0.28); border-radius:12px; padding:11px 12px; font:inherit; color:var(--texto-principal); background:#fbfdff; }
+    .campo input[readonly] { background:#f1f6f9; font-weight:700; }
+    .campo .ayuda { color:var(--texto-secundario); font-size:0.76rem; }
+    .campo-check { display:flex; align-items:center; gap:10px; font-size:0.88rem; color:var(--texto-principal); font-weight:600; }
+    .campo-check input { width:18px; height:18px; accent-color:var(--azul-oscuro); }
+    .vista-previa { margin-top:16px; padding:14px 16px; border-radius:14px; background:#f6fafc; border:1px dashed rgba(86,124,141,0.35); color:var(--texto-secundario); font-size:0.86rem; line-height:1.5; }
+    .vista-previa strong { color:var(--azul-oscuro); }
+    .acciones-form { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+    .btn-secundario { display:inline-flex; align-items:center; justify-content:center; padding:12px 18px; border-radius:14px; background:transparent; color:var(--azul-oscuro); font-weight:700; border:1px solid rgba(86,124,141,0.3); cursor:pointer; }
+    .btn-primary:disabled { opacity:0.6; cursor:wait; }
+    .card-encabezado { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+    .card-encabezado h2 { margin:0; }
+    .filtros-historial { display:flex; gap:10px; flex-wrap:wrap; }
+    .filtros-historial .campo { min-width:150px; }
+    .chip-colaborador { padding:10px 14px; border-radius:14px; background:var(--blanco); border:1px solid rgba(86,124,141,0.18); box-shadow:var(--sombra-suave); font-size:0.84rem; color:var(--texto-secundario); line-height:1.45; }
+    .chip-colaborador strong { color:var(--azul-oscuro); display:block; }
+    .aviso { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:13px 16px; margin-bottom:18px; border-radius:14px; font-size:0.9rem; font-weight:600; }
+    .aviso-error { background:#fff1f1; color:#a53b3b; border:1px solid #f0afaf; }
+    .aviso-exito { background:#e9f8ef; color:#2a7b52; border:1px solid #8dd3a8; }
+    .aviso-info { background:var(--durazno-claro); color:var(--azul-oscuro); border:1px solid #f3cf9f; }
+    .aviso-cerrar { border:none; background:transparent; color:inherit; font-size:1.2rem; line-height:1; cursor:pointer; }
+    .notificaciones { margin-bottom:20px; }
+    .notificaciones ul { list-style:none; margin:0 0 14px; padding:0; display:grid; gap:10px; }
+    .notificaciones li { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:14px; background:#f8fbfd; border:1px solid rgba(86,124,141,0.14); font-size:0.88rem; line-height:1.45; }
+    .notificaciones li small { display:block; color:var(--texto-secundario); }
+    .acciones { display:flex; gap:6px; flex-wrap:wrap; }
+    .btn-mini { border:1px solid rgba(86,124,141,0.26); background:#f7fbfd; color:var(--azul-oscuro); border-radius:10px; padding:6px 10px; font:inherit; font-size:0.78rem; font-weight:700; cursor:pointer; }
+    .btn-mini.peligro { color:var(--rojo); border-color:rgba(211,90,90,0.34); background:#fff7f7; }
+    .btn-mini:hover { background:var(--azul-claro); }
+    .btn-mini.peligro:hover { background:#ffe9e9; }
+    .celda-vacia { color:var(--texto-secundario); text-align:center; padding:22px 14px; }
+    .paginacion { display:flex; justify-content:center; gap:8px; padding-top:14px; }
+    .page { width:34px; height:34px; border-radius:10px; border:1px solid rgba(86,124,141,0.22); background:var(--blanco); color:var(--azul-oscuro); font:inherit; font-weight:700; cursor:pointer; }
+    .page.active { background:var(--azul-oscuro); color:var(--blanco); border-color:transparent; }
+    .tendencia { display:flex; align-items:flex-end; gap:14px; height:170px; padding-top:8px; }
+    .tendencia-col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; height:100%; }
+    .tendencia-barra { width:100%; max-width:46px; min-height:4px; border-radius:10px 10px 4px 4px; background:linear-gradient(180deg, #8fb1c4 0%, #2F4156 100%); }
+    .tendencia-valor { font-size:0.75rem; font-weight:700; color:var(--azul-oscuro); }
+    .tendencia-mes { font-size:0.75rem; font-weight:700; color:var(--texto-secundario); text-transform:capitalize; }
+    .seccion-tendencia { margin-top:20px; }
+    .detalle-lista { display:grid; grid-template-columns:150px 1fr; gap:8px 14px; margin:0; font-size:0.9rem; }
+    .detalle-lista dt { color:var(--texto-secundario); font-weight:700; }
+    .detalle-lista dd { margin:0; color:var(--azul-oscuro); }
+    .detalle-calculo { margin-top:16px; padding:14px 16px; border-radius:14px; background:#f6fafc; border:1px solid rgba(86,124,141,0.16); font-size:0.88rem; line-height:1.55; }
+    .detalle-calculo h4 { margin:0 0 6px; color:var(--azul-oscuro); }
+    @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .layout-form { grid-template-columns:minmax(0,1fr); } }
+    @media (max-width:980px) { .form-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+    @media (max-width:600px) { .form-grid { grid-template-columns:1fr; } .migas { flex-wrap:wrap; font-size:0.8rem; } .chip-rol { display:none; } .detalle-lista { grid-template-columns:1fr; } .panel-principal { padding:18px; } }
   </style>
 </head>
 <body>
@@ -115,7 +166,6 @@
           </button>
           <div class="subitems">
             <a class="item-menu" href="dashboard.html">Dashboard</a>
-            <a class="item-menu" href="/login">Login</a>
             <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
             <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
             <a class="item-menu" href="horas-extra.html">Horas extra · aprobación</a>
@@ -130,8 +180,8 @@
       <div class="seccion-usuario">
         <div class="avatar-usuario"></div>
         <div class="datos-usuario">
-          <div class="nombre">Sesión actual</div>
-          <div class="rol">Sesión actual</div>
+          <div class="nombre"></div>
+          <div class="rol"></div>
           <a href="/logout" class="cerrar-sesion">Cerrar sesión</a>
         </div>
       </div>
@@ -140,7 +190,7 @@
       <header class="topbar">
         <div class="migas"><span>Inicio</span><span>/</span><span>Colaboradores</span><span>/</span><span class="actual">Registro de horas extra</span></div>
         <div class="topbar-acciones">
-          <div class="chip-rol">Sesión actual</div>
+          <div class="chip-rol"></div>
           <button class="boton-notificaciones" type="button" aria-label="Notificaciones"></button>
         </div>
       </header>
@@ -150,60 +200,110 @@
             <h1>Registro de horas extra</h1>
             <p>Reportá tu jornada adicional y revisá el histórico de aprobaciones.</p>
           </div>
+          <div class="chip-colaborador" id="info-colaborador" hidden></div>
+        </section>
+
+        <div id="aviso-horas" role="status" aria-live="polite" hidden></div>
+
+        <section class="card notificaciones" id="notificaciones-horas" hidden>
+          <div class="card-encabezado">
+            <h2>Solicitudes resueltas</h2>
+            <button class="btn-secundario" type="button" id="marcar-leidas">Marcar como leídas</button>
+          </div>
+          <ul id="lista-notificaciones"></ul>
         </section>
 
         <section class="resumen-grid">
           <article class="tarjeta">
-            <div class="label">Horas acumuladas este mes</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="label">Horas aprobadas en el mes</div>
+            <div class="valor" id="total-mes">—</div>
+            <div class="subvalor" id="total-mes-detalle">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
             <div class="label">Pendientes de aprobación</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="valor" id="total-pendiente">—</div>
+            <div class="subvalor" id="total-pendiente-detalle">Sin datos consultados.</div>
           </article>
           <article class="tarjeta">
-            <div class="label">Monto estimado</div>
-            <div class="valor">—</div>
-            <div class="subvalor">Sin datos consultados.</div>
+            <div class="label">Monto del mes</div>
+            <div class="valor" id="monto-mes">—</div>
+            <div class="subvalor" id="monto-mes-detalle">Sin datos consultados.</div>
           </article>
         </section>
 
         <section class="layout-form">
-          <div class="card">
-            <h2>Registrar solicitud</h2>
-            <form id="form-horas" onsubmit="return false;">
+          <div class="card" id="tarjeta-formulario">
+            <h2 id="titulo-formulario">Registrar solicitud</h2>
+            <form id="form-horas" novalidate>
               <div class="form-grid">
                 <div class="campo">
                   <label for="fecha">Fecha</label>
-                  <input id="fecha" type="date" />
+                  <input id="fecha" name="fecha" type="date" required />
                 </div>
                 <div class="campo">
                   <label for="horaInicio">Hora de inicio</label>
-                  <input id="horaInicio" type="time" />
+                  <input id="horaInicio" name="hora_inicio" type="time" required />
                 </div>
                 <div class="campo">
-                  <label for="horaFin">Hora de fin</label>
-                  <input id="horaFin" type="time" />
+                  <label for="horaFin">Hora de finalización</label>
+                  <input id="horaFin" name="hora_fin" type="time" required />
+                  <span class="ayuda">Si termina después de medianoche, se cuenta en el día siguiente.</span>
                 </div>
                 <div class="campo">
                   <label for="horasTotales">Horas totales</label>
-                  <input id="horasTotales" type="text" readonly />
+                  <input id="horasTotales" type="text" readonly tabindex="-1" />
+                </div>
+                <div class="campo">
+                  <label for="tipoHora">Tipo de hora extra</label>
+                  <input id="tipoHora" type="text" readonly tabindex="-1" />
+                  <span class="ayuda">Se asigna según el horario: diurna, mixta o nocturna.</span>
+                </div>
+                <div class="campo">
+                  <label for="categoria">Motivo</label>
+                  <select id="categoria" name="categoria" required>
+                    <option value="">Seleccione</option>
+                  </select>
+                </div>
+                <label class="campo-check full" for="esFeriado">
+                  <input id="esFeriado" name="es_feriado" type="checkbox" />
+                  Las horas se laboraron en un día feriado
+                </label>
+                <div class="campo full">
+                  <label for="motivo">Detalle del motivo</label>
+                  <textarea id="motivo" name="motivo" maxlength="500" required placeholder="Describa la necesidad de la jornada extra"></textarea>
                 </div>
                 <div class="campo full">
-                  <label for="motivo">Motivo</label>
-                  <textarea id="motivo" placeholder="Detalle la necesidad de la jornada extra"></textarea>
+                  <label for="observaciones">Observaciones <span class="ayuda">(opcional)</span></label>
+                  <textarea id="observaciones" name="observaciones" maxlength="500" placeholder="Información adicional para quien revisa la solicitud"></textarea>
                 </div>
               </div>
-              <div style="margin-top:18px;">
-                <button class="btn-primary" type="button">Guardar solicitud</button>
+              <div class="vista-previa" id="vista-previa">Complete la fecha y el horario para ver el cálculo.</div>
+              <div class="acciones-form">
+                <button class="btn-primary" type="submit" id="guardar-solicitud">Guardar solicitud</button>
+                <button class="btn-secundario" type="button" id="cancelar-edicion" hidden>Cancelar edición</button>
               </div>
             </form>
           </div>
 
           <div class="card">
-            <h2>Historial</h2>
+            <div class="card-encabezado">
+              <h2>Historial</h2>
+              <div class="filtros-historial">
+                <div class="campo">
+                  <label for="filtro-mes">Mes</label>
+                  <input id="filtro-mes" type="month" />
+                </div>
+                <div class="campo">
+                  <label for="filtro-estado">Estado</label>
+                  <select id="filtro-estado">
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="APROBADO">Aprobadas</option>
+                    <option value="RECHAZADO">Rechazadas</option>
+                  </select>
+                </div>
+              </div>
+            </div>
             <div class="tabla-wrap">
               <table>
                 <thead>
@@ -211,40 +311,360 @@
                     <th>Fecha</th>
                     <th>Horario</th>
                     <th>Horas</th>
+                    <th>Tipo</th>
                     <th>Estado</th>
+                    <th>Monto</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
-                <tbody><tr><td colspan="4">No hay registros cargados desde la base de datos.</td></tr></tbody>
+                <tbody id="tabla-historial"><tr><td colspan="7" class="celda-vacia">No hay registros cargados desde la base de datos.</td></tr></tbody>
               </table>
             </div>
+            <div class="paginacion" id="paginacion-historial" hidden></div>
+          </div>
+        </section>
+
+        <section class="card seccion-tendencia">
+          <h2>Total de horas aprobadas por mes</h2>
+          <div class="tendencia" id="tendencia-meses">
+            <p class="celda-vacia">Sin datos consultados.</p>
           </div>
         </section>
       </main>
     </div>
   </div>
 
+  <div class="modal-overlay" id="modal-detalle" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="titulo-detalle">Detalle de la solicitud</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <dl class="detalle-lista" id="contenido-detalle"></dl>
+      <div class="detalle-calculo" id="calculo-detalle"></div>
+      <div class="modal-actions">
+        <a class="btn-guardar" id="enlace-comprobante" href="#" target="_blank" rel="noopener" hidden>Ver comprobante</a>
+        <button class="btn-cancelar" type="button" data-close-modal>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/js/horas-extra-comun.js"></script>
   <script>
+    (() => {
+      const HE = window.HorasExtra;
+      const { crear, formato } = HE;
+      const $ = id => document.getElementById(id);
+      const POR_PAGINA = 8;
 
+      const estado = { sesion: null, registros: [], pagina: 1, editando: null };
 
-    const horaInicio = document.getElementById('horaInicio');
-    const horaFin = document.getElementById('horaFin');
-    const horasTotales = document.getElementById('horasTotales');
+      const form = $('form-horas');
+      const horaInicio = $('horaInicio');
+      const horaFin = $('horaFin');
+      const horasTotales = $('horasTotales');
+      const avisoHoras = $('aviso-horas');
 
-    function calcularHoras() {
-      const ini = horaInicio.value;
-      const fin = horaFin.value;
-      if (!ini || !fin) return;
-      const [h1, m1] = ini.split(':').map(Number);
-      const [h2, m2] = fin.split(':').map(Number);
-      const inicioMin = h1 * 60 + m1;
-      const finMin = h2 * 60 + m2;
-      const duration = Math.max(0, finMin - inicioMin);
-      const horas = duration / 60;
-      horasTotales.value = `${horas.toFixed(1)} h`;
-    }
-    horaInicio.addEventListener('change', calcularHoras);
-    horaFin.addEventListener('change', calcularHoras);
-    calcularHoras();
+      const mostrarAviso = (mensaje, tipo) => HE.aviso(avisoHoras, mensaje, tipo);
+
+      function calcularHoras() {
+        const intervalo = HE.analizarIntervalo(horaInicio.value, horaFin.value);
+        horasTotales.value = intervalo ? formato.horas(intervalo.horas) : '';
+        $('tipoHora').value = intervalo ? HE.TIPOS[intervalo.tipo] : '';
+        actualizarVistaPrevia(intervalo);
+      }
+
+      function actualizarVistaPrevia(intervalo) {
+        const caja = $('vista-previa');
+        const reglas = estado.sesion?.reglas;
+        if (!intervalo || !reglas) {
+          caja.textContent = 'Complete la fecha y el horario para ver el cálculo.';
+          return;
+        }
+        const feriado = $('esFeriado').checked;
+        const factor = feriado ? reglas.factor_feriado : reglas.factor_extra;
+        const valorHora = estado.sesion.colaborador?.valor_hora;
+        const partes = [
+          crear('strong', { texto: `${formato.horas(intervalo.horas)} ${HE.TIPOS[intervalo.tipo].toLowerCase()}s` }),
+          ` · pago a ${factor === 3 ? 'triple (feriado)' : 'tiempo y medio'}.`
+        ];
+        if (valorHora) {
+          partes.push(' Estimado: ', crear('strong', { texto: formato.dinero(intervalo.horas * valorHora * factor) }),
+            ` (${formato.dinero(valorHora)} por hora ordinaria × ${factor}).`);
+        } else {
+          partes.push(' El monto se calcula cuando Administración registre su salario.');
+        }
+        if (intervalo.minutos < reglas.minimo_minutos) {
+          partes.push(crear('br'), `El registro mínimo es de ${reglas.minimo_minutos} minutos.`);
+        }
+        caja.replaceChildren(...partes);
+      }
+
+      function datosFormulario() {
+        return {
+          fecha: $('fecha').value,
+          hora_inicio: horaInicio.value,
+          hora_fin: horaFin.value,
+          categoria: $('categoria').value,
+          motivo: $('motivo').value.trim(),
+          observaciones: $('observaciones').value.trim(),
+          es_feriado: $('esFeriado').checked
+        };
+      }
+
+      function limpiarFormulario() {
+        form.reset();
+        estado.editando = null;
+        $('titulo-formulario').textContent = 'Registrar solicitud';
+        $('guardar-solicitud').textContent = 'Guardar solicitud';
+        $('cancelar-edicion').hidden = true;
+        calcularHoras();
+      }
+
+      function editar(item) {
+        estado.editando = item.id;
+        $('fecha').value = item.fecha;
+        horaInicio.value = item.hora_inicio;
+        horaFin.value = item.hora_fin;
+        $('categoria').value = item.categoria || '';
+        $('motivo').value = item.motivo || '';
+        $('observaciones').value = item.observaciones || '';
+        $('esFeriado').checked = item.es_feriado;
+        $('titulo-formulario').textContent = `Editar solicitud del ${formato.fecha(item.fecha)}`;
+        $('guardar-solicitud').textContent = 'Guardar cambios';
+        $('cancelar-edicion').hidden = false;
+        calcularHoras();
+        $('tarjeta-formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      async function eliminar(item) {
+        if (!window.confirm(`¿Eliminar la solicitud del ${formato.fecha(item.fecha)} (${formato.horas(item.horas)})?`)) return;
+        await HE.api(`/registros/${item.id}`, 'DELETE');
+        if (estado.editando === item.id) limpiarFormulario();
+        mostrarAviso('La solicitud pendiente fue eliminada.', 'exito');
+        await recargar();
+      }
+
+      async function verDetalle(item) {
+        const detalle = await HE.api(`/registros/${item.id}`);
+        const filas = [
+          ['Fecha', formato.fecha(detalle.fecha)],
+          ['Horario', `${detalle.hora_inicio} – ${detalle.hora_fin}`],
+          ['Horas', formato.horas(detalle.horas)],
+          ['Tipo', formato.tipo(detalle.tipo, detalle.es_feriado)],
+          ['Motivo', [detalle.categoria, detalle.motivo].filter(Boolean).join(': ')],
+          ['Observaciones', detalle.observaciones || '—'],
+          ['Estado', formato.estado(detalle.estado)],
+          ['Registrado', formato.fechaHora(detalle.fecha_registro)]
+        ];
+        if (detalle.estado !== 'PENDIENTE') {
+          filas.push(['Revisado por', detalle.resuelto_por || '—'],
+            ['Fecha de revisión', formato.fechaHora(detalle.fecha_resolucion)],
+            ['Observación', detalle.observacion_resolucion || '—']);
+        }
+        $('contenido-detalle').replaceChildren(...filas.flatMap(([t, v]) => [crear('dt', { texto: t }), crear('dd', { texto: v })]));
+        const c = detalle.calculo;
+        const aprobado = detalle.estado === 'APROBADO';
+        $('calculo-detalle').hidden = false;
+        if (detalle.estado === 'RECHAZADO') {
+          $('calculo-detalle').replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud fue rechazada y no genera pago.');
+        } else $('calculo-detalle').replaceChildren(
+          crear('h4', { texto: aprobado ? 'Pago aprobado' : 'Cálculo estimado' }),
+          `Jornada ordinaria ${HE.TIPOS[c.jornada_ordinaria].toLowerCase()} de ${c.horas_jornada} h. `,
+          c.valor_hora === null
+            ? 'El salario aún no está registrado, por lo que no hay monto.'
+            : `Valor de la hora: ${formato.dinero(aprobado ? detalle.valor_hora : c.valor_hora)} × ${aprobado ? detalle.factor : c.factor} × ${formato.horas(detalle.horas)} = `,
+          c.valor_hora === null ? '' : crear('strong', { texto: formato.dinero(aprobado ? detalle.monto : c.monto) })
+        );
+        const enlace = $('enlace-comprobante');
+        enlace.hidden = !(aprobado && estado.sesion.puede('horas.propias.exportar'));
+        enlace.href = `horas-extra-comprobante.html?id=${detalle.id}`;
+        HE.abrirModal($('modal-detalle'));
+      }
+
+      function botonesDe(item) {
+        const contenedor = crear('div', { clase: 'acciones' });
+        const agregar = (texto, accion, clase = '') => {
+          const boton = crear('button', { type: 'button', clase: `btn-mini ${clase}`.trim(), texto });
+          boton.addEventListener('click', () => accion(item).catch(error => mostrarAviso(error.message)));
+          contenedor.append(boton);
+        };
+        agregar('Ver', verDetalle);
+        if (item.estado === 'PENDIENTE') {
+          if (estado.sesion.puede('horas.propias.modificar')) agregar('Editar', async registro => editar(registro));
+          if (estado.sesion.puede('horas.propias.eliminar')) agregar('Eliminar', eliminar, 'peligro');
+        }
+        if (item.estado === 'APROBADO' && estado.sesion.puede('horas.propias.exportar')) {
+          agregar('Comprobante', async registro => window.open(`horas-extra-comprobante.html?id=${registro.id}`, '_blank', 'noopener'));
+        }
+        return contenedor;
+      }
+
+      function pintarHistorial() {
+        const tbody = $('tabla-historial');
+        const inicio = (estado.pagina - 1) * POR_PAGINA;
+        const visibles = estado.registros.slice(inicio, inicio + POR_PAGINA);
+        if (!visibles.length) {
+          HE.filaVacia(tbody, 7, 'No hay solicitudes para el mes y estado seleccionados.');
+        } else {
+          tbody.replaceChildren(...visibles.map(item => crear('tr', {},
+            crear('td', { texto: formato.fecha(item.fecha) }),
+            crear('td', { texto: `${item.hora_inicio} – ${item.hora_fin}` }),
+            crear('td', { texto: formato.horas(item.horas) }),
+            crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
+            crear('td', {}, HE.insignia(item.estado)),
+            crear('td', { texto: item.estado === 'RECHAZADO' ? '—' : formato.dinero(item.monto) }),
+            crear('td', {}, botonesDe(item))
+          )));
+        }
+        HE.paginar($('paginacion-historial'), estado.registros.length, POR_PAGINA, estado.pagina, numero => {
+          estado.pagina = numero;
+          pintarHistorial();
+        });
+      }
+
+      function pintarTendencia(meses) {
+        const contenedor = $('tendencia-meses');
+        const maximo = Math.max(...meses.map(m => m.horas), 0);
+        if (!maximo) {
+          contenedor.replaceChildren(crear('p', { clase: 'celda-vacia', texto: 'Aún no tiene horas extra aprobadas en los últimos seis meses.' }));
+          return;
+        }
+        contenedor.replaceChildren(...meses.map(m => {
+          const barra = crear('div', { clase: 'tendencia-barra', title: `${formato.mes(m.mes)}: ${formato.horas(m.horas)}` });
+          barra.style.height = `${Math.max(3, (m.horas / maximo) * 100)}%`;
+          return crear('div', { clase: 'tendencia-col' },
+            crear('span', { clase: 'tendencia-valor', texto: formato.horas(m.horas) }),
+            barra,
+            crear('span', { clase: 'tendencia-mes', texto: formato.mesCorto(m.mes) }));
+        }));
+      }
+
+      async function cargarResumen() {
+        const mes = $('filtro-mes').value;
+        const resumen = await HE.api(`/colaboradores/${estado.sesion.colaborador.id}/resumen?mes=${mes}`);
+        const { aprobado, pendiente } = resumen.totales;
+        $('total-mes').textContent = formato.horas(aprobado.horas);
+        $('total-mes-detalle').textContent = `${aprobado.cantidad} solicitud(es) aprobadas en ${formato.mes(resumen.mes)}.`;
+        $('total-pendiente').textContent = formato.horas(pendiente.horas);
+        $('total-pendiente-detalle').textContent = `${pendiente.cantidad} solicitud(es) en revisión.`;
+        if (resumen.colaborador.valor_hora === null) {
+          $('monto-mes').textContent = '—';
+          $('monto-mes-detalle').textContent = 'Salario pendiente de registrar por Administración.';
+        } else {
+          $('monto-mes').textContent = formato.dinero(aprobado.monto);
+          $('monto-mes-detalle').textContent = `Aprobado. Pendiente estimado: ${formato.dinero(pendiente.monto)}.`;
+        }
+        pintarTendencia(resumen.meses);
+      }
+
+      async function cargarHistorial() {
+        const { desde, hasta } = HE.rangoDeMes($('filtro-mes').value);
+        const filtro = $('filtro-estado').value;
+        const datos = await HE.api(`/registros?propios=1&desde=${desde}&hasta=${hasta}&estado=${filtro}`);
+        estado.registros = datos.items;
+        estado.pagina = 1;
+        pintarHistorial();
+      }
+
+      async function cargarNotificaciones() {
+        const { items } = await HE.api('/notificaciones');
+        HE.llenarCampana(items);
+        const seccion = $('notificaciones-horas');
+        seccion.hidden = !items.length;
+        seccion.dataset.ids = items.map(item => item.id).join(',');
+        $('lista-notificaciones').replaceChildren(...items.map(item => crear('li', {},
+          HE.insignia(item.estado),
+          crear('div', {},
+            `Solicitud del ${formato.fecha(item.fecha)} por ${formato.horas(item.horas)}.`,
+            crear('small', { texto: `Revisada el ${formato.fechaHora(item.fecha_resolucion)}${item.observacion ? ' · ' + item.observacion : ''}` }))
+        )));
+      }
+
+      async function recargar() {
+        await Promise.all([cargarResumen(), cargarHistorial(), cargarNotificaciones()]);
+      }
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const boton = $('guardar-solicitud');
+        boton.disabled = true;
+        try {
+          const datos = datosFormulario();
+          if (!datos.fecha || !datos.hora_inicio || !datos.hora_fin) throw new Error('Indique la fecha y el horario.');
+          if (!datos.categoria) throw new Error('Seleccione el motivo de las horas extra.');
+          if (datos.motivo.length < 10) throw new Error('Describa el motivo con al menos 10 caracteres.');
+          const editando = estado.editando;
+          const respuesta = editando
+            ? await HE.api(`/registros/${editando}`, 'PUT', datos)
+            : await HE.api('/registros', 'POST', datos);
+          limpiarFormulario();
+          mostrarAviso(`${editando ? 'Solicitud actualizada' : 'Solicitud registrada'}: ${formato.horas(respuesta.horas)} (${HE.TIPOS[respuesta.tipo].toLowerCase()}). Queda pendiente de aprobación.`, 'exito');
+          $('filtro-mes').value = datos.fecha.slice(0, 7);
+          await recargar();
+        } catch (error) {
+          mostrarAviso(error.message);
+        } finally {
+          boton.disabled = false;
+        }
+      });
+
+      $('cancelar-edicion').addEventListener('click', limpiarFormulario);
+      horaInicio.addEventListener('change', calcularHoras);
+      horaFin.addEventListener('change', calcularHoras);
+      $('esFeriado').addEventListener('change', calcularHoras);
+      ['filtro-mes', 'filtro-estado'].forEach(id => $(id).addEventListener('change', () => {
+        const tareas = id === 'filtro-mes' ? [cargarHistorial(), cargarResumen()] : [cargarHistorial()];
+        Promise.all(tareas).catch(error => mostrarAviso(error.message));
+      }));
+      $('marcar-leidas').addEventListener('click', async () => {
+        const ids = ($('notificaciones-horas').dataset.ids || '').split(',').filter(Boolean).map(Number);
+        if (!ids.length) return;
+        try {
+          await HE.api('/notificaciones/leidas', 'POST', { ids });
+          await cargarNotificaciones();
+        } catch (error) {
+          mostrarAviso(error.message);
+        }
+      });
+
+      async function iniciar() {
+        try {
+          estado.sesion = await HE.iniciarSesion();
+        } catch (error) {
+          mostrarAviso(error.message);
+          return;
+        }
+        const { sesion } = estado;
+        $('categoria').append(...sesion.reglas.categorias.map(nombre => crear('option', { value: nombre, texto: nombre })));
+        $('fecha').max = HE.hoy();
+        $('filtro-mes').value = HE.hoy().slice(0, 7);
+        $('filtro-mes').max = HE.hoy().slice(0, 7);
+
+        if (!sesion.colaborador) {
+          form.querySelectorAll('input, select, textarea, button').forEach(control => { control.disabled = true; });
+          mostrarAviso('Su cuenta no está vinculada a un colaborador. Solicite la vinculación en Gestión del personal para registrar horas extra.', 'info');
+          return;
+        }
+        const { colaborador } = sesion;
+        $('info-colaborador').hidden = false;
+        $('info-colaborador').replaceChildren(
+          crear('strong', { texto: colaborador.nombre }),
+          `${colaborador.puesto || 'Sin puesto'} · jornada ${HE.TIPOS[colaborador.jornada].toLowerCase()}`,
+          crear('br'),
+          colaborador.horario ? `Horario ordinario: ${colaborador.horario}` : 'Sin horario ordinario asignado'
+        );
+        $('tarjeta-formulario').hidden = !sesion.puede('horas.propias.solicitar');
+        calcularHoras();
+        try {
+          await recargar();
+        } catch (error) {
+          mostrarAviso(error.message);
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', iniciar);
+    })();
   </script>
   <script defer src="/assets/js/app.js"></script>
 </body>

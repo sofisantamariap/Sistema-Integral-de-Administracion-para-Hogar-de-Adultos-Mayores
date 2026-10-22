@@ -106,7 +106,7 @@ def bootstrap_admin(connection_factory):
 def main():
     print('Fundación María — preparación y ejecución local de roles')
     print('Las credenciales se solicitan ocultas y permanecen solo en memoria.')
-    os.environ.update(DB_USER='FUNDACION_MARIA', DB_HOST='localhost', DB_PORT='1521', DB_SERVICE='xepdb1')
+    os.environ.update(DB_USER='FUNDACION_MARIA', DB_HOST='127.0.0.1', DB_PORT='1521', DB_SERVICE='xepdb1')
     os.environ['DB_PASSWORD'] = getpass.getpass('Contraseña de Oracle FUNDACION_MARIA: ')
     # Usa los datos ingresados antes de cargar la conexión.
     from conexion import obtener_conexion
@@ -123,6 +123,8 @@ def main():
     bootstrap_admin(obtener_conexion)
     from preparar_personal import preparar_personal
     preparar_personal(obtener_conexion)
+    from preparar_horas_extra import preparar_horas_extra
+    preparar_horas_extra(obtener_conexion)
     from app import app
     from Personal.cierre import iniciar_cierre
     iniciar_cierre(app)

@@ -18,6 +18,7 @@ PAGES = {
     'adultos-mayores/index.html': frozenset({'residentes.crear'}),
     'horas-extra.html': frozenset({'horas.consultar', 'horas.modificar', 'horas.aprobar', 'horas.reportar'}),
     'horas-extra-registro.html': frozenset({'horas.propias.consultar', 'horas.propias.solicitar'}),
+    'horas-extra-comprobante.html': frozenset({'horas.propias.exportar', 'horas.reportar'}),
     'control-donaciones.html': frozenset({'donaciones.consultar', 'donantes.gestionar'}),
     'reportes-estadisticas.html': frozenset({'reportes.generales', 'reportes.residentes', 'reportes.asistencia', 'reportes.donaciones'}),
     'contenido-institucional.html': frozenset({

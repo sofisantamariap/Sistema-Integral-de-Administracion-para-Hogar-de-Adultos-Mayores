@@ -15,7 +15,7 @@ def obtener_conexion():
 
     usuario = dato('DB_USER').strip()
     contrasena = dato('DB_PASSWORD')
-    host = dato('DB_HOST', 'localhost').strip()
+    host = dato('DB_HOST', '127.0.0.1').strip()
     servicio = dato('DB_SERVICE', 'xepdb1').strip()
     try:
         puerto = int(dato('DB_PORT', '1521'))
