@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel principal - Fundación María</title>
+
+  <link rel="stylesheet" href="/assets/css/menu-unificado.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Work Sans', Arial, sans-serif;
+      background: #f3f7fa;
+      color: #263a58;
+    }
+
+    .vista-dashboard {
+      display: grid;
+      grid-template-columns: 252px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: #263a58;
+      min-height: 100vh;
+    }
+
+    .contenido {
+      min-width: 0;
+    }
+
+    .topbar {
+      min-height: 78px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 20px 28px;
+      background: #f7fafc;
+      border-bottom: 1px solid #e0e8ef;
+    }
+
+    .migas {
+      color: #63849b;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chip-rol {
+      padding: 9px 15px;
+      border-radius: 25px;
+      background: #dceaf3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .panel-principal {
+      padding: 32px 28px;
+      max-width: 1450px;
+      margin: 0 auto;
+    }
+
+    .saludo h1 {
+      font-size: 29px;
+      margin: 0 0 9px;
+      color: #263a58;
+    }
+
+    .saludo p {
+      margin: 0;
+      color: #63849b;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 27px;
+    }
+
+    .tarjeta {
+      background: #ffffff;
+      border: 1px solid #e1eaf0;
+      border-radius: 17px;
+      padding: 22px;
+      box-shadow: 0 8px 20px rgba(24,49,75,.05);
+    }
+
+    .tarjeta-icono {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      background: #e6f0f6;
+      border-radius: 11px;
+      font-size: 21px;
+      margin-bottom: 16px;
+    }
+
+    .tarjeta h3 {
+      font-size: 14px;
+      margin: 0 0 14px;
+      color: #537f98;
+    }
+
+    .tarjeta .numero {
+      font-size: 27px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #263a58;
+    }
+
+    .tarjeta p {
+      margin: 0;
+      font-size: 12px;
+      color: #7893a6;
+      line-height: 1.5;
+    }
+
+    .seccion {
+      margin-top: 32px;
+    }
+
+    .seccion h2 {
+      font-size: 20px;
+      margin-bottom: 17px;
+    }
+
+    .accesos {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .acceso {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 23px;
+      background: white;
+      border: 1px solid #e1eaf0;
+      border-radius: 16px;
+      text-decoration: none;
+      color: #263a58;
+      box-shadow: 0 8px 20px rgba(24,49,75,.04);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .acceso:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 25px rgba(24,49,75,.12);
+    }
+
+    .acceso .icono {
+      font-size: 27px;
+    }
+
+    .acceso strong {
+      font-size: 16px;
+    }
+
+    .acceso span.descripcion {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #7893a6;
+    }
+
+    .nota {
+      margin-top: 24px;
+      padding: 17px 20px;
+      border-radius: 12px;
+      background: #e8f1f7;
+      color: #54768d;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 1100px) {
+      .resumen-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .accesos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 920px) {
+      .vista-dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .panel-principal {
+        padding: 22px 15px;
+      }
+
+      .resumen-grid,
+      .accesos {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="vista-dashboard">
+
+    <!-- El JavaScript reemplaza este menú -->
+    <aside class="sidebar"></aside>
+
+    <div class="contenido">
+
+      <header class="topbar">
+        <div class="migas">
+          Inicio / <strong>Panel principal</strong>
+        </div>
+        <div class="chip-rol" id="rol-actual">
+          Usuario
+        </div>
+      </header>
+
+      <main class="panel-principal">
+
+        <section class="saludo">
+          <h1>Panel principal</h1>
+          <p id="bienvenida">
+            Bienvenido al Sistema Integral de Administración
+            de Fundación María.
+          </p>
+        </section>
+
+        <!-- Tarjetas de resumen -->
+        <section class="resumen-grid">
+
+          <div class="tarjeta">
+            <div class="tarjeta-icono">♟</div>
+            <h3>Residentes</h3>
+            <div class="numero">—</div>
+            <p>Consultar registros de adultos mayores.</p>
+          </div>
+
+          <div class="tarjeta">
+            <div class="tarjeta-icono">✓</div>
+            <h3>Gestión del personal</h3>
+            <div class="numero">—</div>
+            <p>Asistencia, permisos y vacaciones.</p>
+          </div>
+
+          <div class="tarjeta">
+            <div class="tarjeta-icono">◷</div>
+            <h3>Horas extra</h3>
+            <div class="numero">—</div>
+            <p>Registro, aprobación y seguimiento.</p>
+          </div>
+
+          <div class="tarjeta">
+            <div class="tarjeta-icono">▥</div>
+            <h3>Reportes</h3>
+            <div class="numero">—</div>
+            <p>Acceso a reportes y estadísticas.</p>
+          </div>
+
+        </section>
+
+        <!-- Accesos rápidos -->
+        <section class="seccion">
+          <h2>Accesos rápidos</h2>
+
+          <div class="accesos">
+
+            <a class="acceso" href="/paginas/adultos-mayores/listado.html">
+              <span class="icono">♟</span>
+              <strong>Adultos mayores</strong>
+              <span class="descripcion">
+                Consultar y administrar los residentes registrados.
+              </span>
+            </a>
+
+            <a class="acceso" href="/paginas/adultos-mayores/index.html">
+              <span class="icono">＋</span>
+              <strong>Registrar residente</strong>
+              <span class="descripcion">
+                Registrar un nuevo adulto mayor en el sistema.
+              </span>
+            </a>
+
+            <a class="acceso" href="/paginas/gestion-personal.html">
+              <span class="icono">♧</span>
+              <strong>Gestión del personal</strong>
+              <span class="descripcion">
+                Consultar asistencia, vacaciones y permisos laborales.
+              </span>
+            </a>
+
+            <a class="acceso" href="/paginas/horas-extra-registro.html">
+              <span class="icono">◷</span>
+              <strong>Horas extra</strong>
+              <span class="descripcion">
+                Registrar y consultar las horas extra.
+              </span>
+            </a>
+
+            <a class="acceso" href="/paginas/reportes-estadisticas.html">
+              <span class="icono">▥</span>
+              <strong>Reportes y estadísticas</strong>
+              <span class="descripcion">
+                Acceder a la información y reportes del sistema.
+              </span>
+            </a>
+
+            <a class="acceso" href="/paginas/control-donaciones.html">
+              <span class="icono">♡</span>
+              <strong>Donaciones</strong>
+              <span class="descripcion">
+                Consultar el módulo de control de donaciones.
+              </span>
+            </a>
+
+          </div>
+        </section>
+
+        <div class="nota">
+          Los indicadores numéricos se muestran pendientes de conexión
+          con sus consultas correspondientes. Los accesos rápidos
+          llevan a los módulos existentes del sistema.
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script defer src="/assets/js/menu-unificado.js"></script>
+
+  <script>
+    fetch('/api/sesion', {
+      headers: { Accept: 'application/json' }
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !data.ok) return;
+
+        const nombre =
+          data.nombre_completo ||
+          data.nombre_usuario ||
+          'Usuario';
+
+        document.getElementById('rol-actual').textContent =
+          data.rol || 'Usuario';
+
+        document.getElementById('bienvenida').textContent =
+          'Bienvenido, ' + nombre +
+          '. Accede a los módulos disponibles para tu rol.';
+
+        if (Array.isArray(data.paginas)) {
+          const allowed = new Set(data.paginas);
+
+          document.querySelectorAll('.acceso').forEach(a => {
+            const url = new URL(a.href);
+            a.hidden = !allowed.has(url.pathname);
+          });
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

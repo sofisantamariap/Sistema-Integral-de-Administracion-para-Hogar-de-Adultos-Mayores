@@ -8,6 +8,7 @@ import auth
 import usuarios_api
 from Personal import api as personal_api
 from HorasExtra import api as horas_extra_api
+from Donaciones import api as donaciones_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 from roles.navigation import allowed_pages
@@ -34,6 +35,7 @@ usuarios_api.init_app(app)
 integrate_roles(app)
 personal_api.init_app(app)
 horas_extra_api.init_app(app)
+donaciones_api.init_app(app)
 
 
 @app.route("/")

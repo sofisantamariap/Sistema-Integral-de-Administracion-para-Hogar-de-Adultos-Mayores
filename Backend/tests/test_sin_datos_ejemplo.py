@@ -25,7 +25,7 @@ def test_no_hay_almacenamiento_de_ejemplos_en_app():
 
 
 @pytest.mark.parametrize('name,features', [
-    ('dashboard.html', ['resumen-grid', 'barra-filtros', 'tabla-wrap', 'Registrar residente']),
+    ('dashboard.html', ['accesosRapidos', 'estadoSistema', 'Registrar residente', '/paginas/gestion-personal.html']),
     ('dashboard/index.html', ['modal-residente', 'form-modal-residente', 'attachEditHandler']),
     ('horas-extra.html', ['form-horas-modal', 'calcularHoras', 'actualizarEstado']),
     ('horas-extra-registro.html', ['form-horas', 'horaInicio', 'horaFin', 'horasTotales']),
