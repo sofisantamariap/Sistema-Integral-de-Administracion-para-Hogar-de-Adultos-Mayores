@@ -14,6 +14,10 @@
 
   const msg = texto => {
     const box = $('mensaje-personal');
+    if (!box) {
+      if (texto) console.warn('[Gestión del personal]', texto);
+      return;
+    }
     box.replaceChildren();
     if (!texto) return;
     const close = element('button', 'Cerrar aviso');
@@ -61,7 +65,14 @@
   }
 
   function bind(id, event, action) {
-    $(id).addEventListener(event, async e => {
+    const control = $(id);
+    // El menú unificado puede reemplazar controles del menú antiguo.
+    // Su ausencia no debe impedir que se inicialicen los formularios.
+    if (!control) {
+      console.warn('[Gestión del personal] Control no presente:', id);
+      return;
+    }
+    control.addEventListener(event, async e => {
       e.preventDefault();
 
       const button = e.submitter || (
@@ -611,11 +622,19 @@
         link.classList.toggle('hidden', !pages.has(path));
       }
     });
-    bind('abrir-menu', 'click', () => {
-      const open = document.querySelector('.sidebar').classList.toggle('menu-visible');
-      $('abrir-menu').setAttribute('aria-expanded', String(open));
-      $('abrir-menu').textContent = open ? 'Ocultar menú principal' : 'Mostrar menú principal';
-    });
+    // Compatible con el menú original y con el menú unificado.
+    if ($('abrir-menu') && document.querySelector('.sidebar')) {
+      bind('abrir-menu', 'click', () => {
+        const sidebar = document.querySelector('.sidebar');
+        if (!sidebar) return;
+        const open = sidebar.classList.toggle('menu-visible');
+        const control = $('abrir-menu');
+        if (control) {
+          control.setAttribute('aria-expanded', String(open));
+          control.textContent = open ? 'Ocultar menú principal' : 'Mostrar menú principal';
+        }
+      });
+    }
 
     document.querySelectorAll('.datos-usuario .nombre').forEach(node => {
       node.textContent = session.nombre;
@@ -670,14 +689,14 @@
       });
     });
 
-    $('nuevo-personal').classList.toggle(
-      'hidden',
-      !(
-        has('personal.crear') &&
-        has('personal.sensible') &&
-        has('usuarios.roles')
-      )
-    );
+    // Mantener visible el botón original; el backend sigue validando permisos.
+    // Si faltan permisos, informar cuáles sin intentar guardar datos.
+    const registrar = $('nuevo-personal');
+    if (registrar) {
+      registrar.classList.remove('hidden');
+      registrar.hidden = false;
+      registrar.removeAttribute('aria-hidden');
+    }
 
     $('asistencia-manual').classList.toggle(
       'hidden',
@@ -763,7 +782,18 @@
 
     bind('buscar-btn', 'click', loadPeople);
 
-    bind('nuevo-personal', 'click', () => editor());
+    bind('nuevo-personal', 'click', async () => {
+      const necesarios = ['personal.crear', 'personal.sensible', 'usuarios.roles'];
+      const faltantes = necesarios.filter(permiso => !has(permiso));
+      if (faltantes.length) {
+        msg('No se puede registrar un colaborador porque a esta sesión le faltan los permisos: ' +
+            faltantes.join(', ') + '. Revise los permisos del rol Administrador en Roles y permisos.');
+        return;
+      }
+      // El registro original requiere listas de cuentas y roles.
+      await catalog();
+      editor();
+    });
 
     bind('cancelar-editor', 'click', () => {
       $('editor-personal').classList.add('hidden');

@@ -267,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const seccionUsuario = document.querySelector('.seccion-usuario');
   const menuPrincipal = document.querySelector('.menu-navegacion, aside nav');
+  const menuUnificado = !!document.querySelector('.fm-nav');
   if (seccionUsuario || menuPrincipal) {
     const calcularIniciales = (nombre) => {
       const partes = (nombre || '').trim().split(' ').filter(Boolean);
@@ -289,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (el.classList.contains('chip-rol')) el.textContent = datos.rol || 'Usuario';
           else el.textContent = datos.rol || 'Usuario';
         });
-        if ((datos.permisos || []).includes('roles.consultar')) {
+        if (!menuUnificado && (datos.permisos || []).includes('roles.consultar')) {
           const menu = menuPrincipal;
           if (menu && !menu.querySelector('a[href="/roles/"]')) {
             const enlace = document.createElement('a');
@@ -301,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         const permissions = datos.permisos || [];
-        if (menuPrincipal && permissions.includes('usuarios.consultar') && !menuPrincipal.querySelector('a[href="/paginas/gestion-usuarios.html"]')) {
+        if (!menuUnificado && menuPrincipal && permissions.includes('usuarios.consultar') && !menuPrincipal.querySelector('a[href="/paginas/gestion-usuarios.html"]')) {
           const link = document.createElement('a');
           link.className = menuPrincipal.querySelector('.item-nav') ? 'item-nav' : 'item-menu';
           link.href = '/paginas/gestion-usuarios.html';
@@ -309,7 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
           menuPrincipal.prepend(link);
         }
         const personalAccess = permissions.some(code => code.startsWith('personal.') || code.startsWith('asistencia.') || code.startsWith('permisos.') || code.startsWith('ausencias.') || code.startsWith('vacaciones.') || code === 'reportes.asistencia');
-        if (menuPrincipal && personalAccess) {
+        if (!menuUnificado && menuPrincipal && personalAccess) {
           let link = menuPrincipal.querySelector('a[href="/paginas/gestion-personal.html"]');
           if (!link) link = document.createElement('a');
           link.className = menuPrincipal.querySelector('.item-nav') ? 'item-nav' : 'item-menu';
