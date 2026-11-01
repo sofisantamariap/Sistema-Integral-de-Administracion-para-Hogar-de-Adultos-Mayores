@@ -1045,7 +1045,7 @@
       function accionesDe(item) {
         const acciones = crear('div', { clase: 'acciones' });
         if (item.estado === 'PENDIENTE') {
-          if (estado.sesion.puede('horas.aprobar') && !esPropio(item)) {
+          if (estado.sesion.puede('horas.aprobar'))  {
             acciones.append(
               botonIcono('✓', 'Aprobar', 'aprobar', registro => abrirResolucion(registro, 'APROBADO'), item),
               botonIcono('✕', 'Rechazar', 'rechazar', registro => abrirResolucion(registro, 'RECHAZADO'), item)

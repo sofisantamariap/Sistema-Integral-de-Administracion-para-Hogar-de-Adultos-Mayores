@@ -72,6 +72,16 @@
     input, select, textarea { width:100%; border:1px solid rgba(86,124,141,0.28); border-radius:12px; padding:11px 12px; font:inherit; background:#fbfdff; color:var(--texto-principal); }
     textarea { min-height:100px; resize:vertical; }
     @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .grid-2 { grid-template-columns:1fr; } }
+  
+    .contenido {min-width:0} .grid-2 {grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+    .filtros-don {display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+    .filtros-don label {flex:1;min-width:130px} button {font:inherit;cursor:pointer}
+    #aviso {padding:14px;background:#ffedd6;border-radius:12px;margin-bottom:16px}
+    #donaciones button {padding:6px 9px;border:1px solid #c8d9e6;border-radius:7px;background:#f4f8fa;margin:3px}
+    dialog {border:1px solid #c8d9e6;border-radius:16px;padding:24px;color:#2f4156;max-width:min(720px,95vw)}
+    dialog::backdrop {background:rgba(28,46,73,.45)} pre {white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
+    [hidden] {display:none!important} :focus-visible {outline:2px solid #567c8d;outline-offset:2px}
+    @media(max-width:1100px){.grid-2 {grid-template-columns:minmax(0,1fr)}}
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -110,46 +120,50 @@
             <h1>Control de donaciones</h1>
             <p>Seguimiento del ingreso, tipo de aporte y método de pago de cada donación.</p>
           </div>
-          <button class="btn-primary" type="button">Registrar donación</button>
+          <button class="btn-primary" type="button" id="nuevo-d">Registrar donación</button>
         </section>
 
+        <div id="aviso" role="status" hidden></div>
         <section class="resumen-grid">
-          <article class="tarjeta"><div class="label">Total recaudado este mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Número de donaciones</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Donación promedio</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+          <article class="tarjeta"><div class="label">Total monetario del mes</div><div class="valor" id="total">—</div><div class="subvalor">Aportes activos en colones.</div></article>
+          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor" id="cantidad">—</div><div class="subvalor">Monetarias y materiales activas.</div></article>
+          <article class="tarjeta"><div class="label">Promedio monetario del mes</div><div class="valor" id="promedio">—</div><div class="subvalor">Solo donaciones monetarias activas.</div></article>
         </section>
-
+        <section class="card" style="margin-bottom:18px">
+          <h2>Buscar donaciones</h2>
+          <form id="filtros" class="filtros-don">
+            <label>Donante<input name="q" placeholder="Nombre o entidad"></label>
+            <label>Tipo<select name="tipo"><option value="">Todos</option><option value="MONETARIA">Monetaria</option><option value="MATERIAL">Material</option></select></label>
+            <label>Estado<select name="estado"><option value="">Todos</option><option value="ACTIVA">Activa</option><option value="ANULADA">Anulada</option></select></label>
+            <label>Desde<input name="desde" type="date"></label><label>Hasta<input name="hasta" type="date"></label>
+            <button class="btn-primary">Buscar</button>
+          </form>
+        </section>
         <section class="grid-2">
-          <div class="card">
-            <h2>Listado de donaciones</h2>
-            <div class="tabla-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Donante</th><th>Tipo</th><th>Monto / descripción</th><th>Fecha</th><th>Método</th><th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody><tr><td colspan="6">No hay registros cargados desde la base de datos.</td></tr></tbody>
-              </table>
-            </div>
+          <div class="card"><h2>Listado de donaciones</h2><div class="tabla-wrap"><table>
+            <thead><tr><th>Donante</th><th>Tipo</th><th>Monto / descripción</th><th>Fecha</th><th>Método</th><th>Estado / acciones</th></tr></thead>
+            <tbody id="donaciones"></tbody></table></div><p id="conteo"></p>
+            <button type="button" id="anterior">Anterior</button> <button type="button" id="siguiente">Siguiente</button>
           </div>
-          <div class="card">
-            <h2>Registrar donación</h2>
-            <div class="campo"><label>Tipo de donación</label><select><option>Monetaria</option><option>Material</option></select></div>
-            <div class="campo"><label>Donante</label><input type="text" placeholder="Nombre o entidad" /></div>
-            <div class="campo"><label>Monto o descripción</label><textarea placeholder="Detalle la contribución"></textarea></div>
-            <div class="campo"><label>Fecha</label><input type="date" /></div>
-            <div class="campo"><label>Método</label><select><option>Transferencia</option><option>MercadoPago</option><option>Entrega física</option></select></div>
-            <button class="btn-primary" type="button">Guardar donación</button>
+          <div class="card" id="tarjeta-registro"><h2 id="titulo-registro">Registrar donación</h2>
+            <form id="form-donacion">
+              <div class="campo"><label for="tipo-d">Tipo de donación</label><select id="tipo-d" name="tipo"><option value="MONETARIA">Monetaria</option><option value="MATERIAL">Material</option></select></div>
+              <div class="campo"><label for="donante-d">Donante</label><input id="donante-d" name="donante" maxlength="150" required></div>
+              <div class="campo" id="campo-monto"><label for="monto-d">Monto en colones</label><input id="monto-d" name="monto" type="number" min="0.01" max="999999999999.99" step="0.01" required></div>
+              <div class="campo"><label for="descripcion-d">Descripción del aporte</label><textarea id="descripcion-d" name="descripcion" maxlength="1000"></textarea></div>
+              <div class="campo"><label for="fecha-d">Fecha</label><input id="fecha-d" name="fecha" type="date" required></div>
+              <div class="campo"><label for="metodo-d">Método de recepción</label><select id="metodo-d" name="metodo" required></select></div>
+              <button class="btn-primary" id="guardar-d">Guardar donación</button>
+              <button type="button" id="cancelar-d">Cancelar edición</button>
+            </form>
           </div>
         </section>
+        <dialog id="detalle-d"><h2>Detalle e historial</h2><pre id="texto-detalle"></pre><button type="button" id="cerrar-detalle">Cerrar</button></dialog>
       </main>
     </div>
   </div>
 
-  <script>
-
-  </script>
+  <script defer src="/assets/js/donaciones.js"></script>
   <script defer src="/assets/js/app.js"></script>
 <script src="../assets/js/menu-unificado.js"></script>
 </body>
