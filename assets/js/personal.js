@@ -9,6 +9,9 @@
   let selected = null;
   let unread = [];
   let requests = [];
+  let ownRequests = [];
+  let policyVersion;
+  const leaveLabels = { PERMISO: 'Permiso', VACACIONES: 'Vacaciones', MEDICO: 'Médico', PERSONAL: 'Personal', OTRO: 'Otro', PENDIENTE: 'Pendiente', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado' };
 
   const has = permiso => session.permisos.includes(permiso);
 
@@ -413,14 +416,32 @@
   }
 
   async function loadRequests() {
+    if (!has('permisos.gestionar') && !has('vacaciones.gestionar')) {
+      requests = [];
+      renderRequests();
+      return;
+    }
     const data = await api('/solicitudes');
     requests = data.items;
     renderRequests();
   }
 
+  async function loadPolicy() {
+    if (!session.es_administrador) return;
+    const data = await api('/vacaciones/politica');
+    policyVersion = data.politica.id_politica;
+    $('politica-dias').value = data.politica.dias_por_periodo;
+    $('politica-actual').textContent = `Política vigente: ${data.politica.dias_por_periodo} días por cada ${data.semanas_periodo} semanas completas. El sistema mantiene el mínimo de dos semanas según la jornada.`;
+    table('politica-historial', data.historial, [
+      item => item.creado_por === null ? 'Configuración inicial' : dateLabel(item.vigente_desde),
+      'dias_por_periodo', item => item.creado_por === null ? 'Inicial' : `Usuario ${item.creado_por}`, 'motivo'
+    ]);
+  }
+
   function renderRequests() {
     const state = $('solicitudes-estado').value;
-    const items = requests.filter(item => !state || item.estado_aprobacion === state);
+    const kind = $('solicitudes-clase').value;
+    const items = requests.filter(item => (!state || item.estado_aprobacion === state) && (!kind || item.clase_solicitud === kind));
     const list = $('solicitudes-lista');
     list.replaceChildren();
     $('solicitudes-total').textContent = items.length
@@ -432,7 +453,7 @@
         card.append(element('h3', solicitud.nombre_completo));
         card.append(element('p', `${solicitud.clase_solicitud === 'PERMISO' ? 'Permiso' : 'Vacaciones'} del ${dateLabel(solicitud.fecha_inicio)} al ${dateLabel(solicitud.fecha_fin)} (${solicitud.dias_solicitados} ${solicitud.dias_solicitados === 1 ? 'día' : 'días'}).`));
         card.append(element('p', `Estado: ${solicitud.estado_aprobacion.toLowerCase()}.`));
-        if (solicitud.tipo_permiso) card.append(element('p', `Tipo: ${solicitud.tipo_permiso.toLowerCase()}.`));
+        if (solicitud.tipo_permiso) card.append(element('p', `Tipo: ${leaveLabels[solicitud.tipo_permiso] || solicitud.tipo_permiso}.`));
         if (solicitud.motivo) card.append(element('p', `Motivo: ${solicitud.motivo}`));
         list.append(card);
         if (solicitud.estado_aprobacion !== 'PENDIENTE') {
@@ -498,6 +519,18 @@
     });
   }
 
+  function renderOwnRequests() {
+    const kind = $('historial-clase').value;
+    const state = $('historial-estado').value;
+    table('mi-solicitudes', ownRequests.filter(item =>
+      (!kind || item.clase_solicitud === kind) && (!state || item.estado_aprobacion === state)), [
+      item => leaveLabels[item.clase_solicitud] || item.clase_solicitud,
+      item => leaveLabels[item.tipo_permiso] || item.tipo_permiso,
+      item => dateLabel(item.fecha_inicio), item => dateLabel(item.fecha_fin),
+      'dias_solicitados', item => leaveLabels[item.estado_aprobacion] || item.estado_aprobacion
+    ]);
+  }
+
   async function loadMine() {
     if (!session.id_colaborador) {
       $('cuenta-aviso').textContent =
@@ -522,18 +555,8 @@
       $('notificaciones-personal').classList.toggle('hidden', !notices.items.length);
       const data = await api('/solicitudes?propias=1');
 
-      table(
-        'mi-solicitudes',
-        data.items,
-        [
-          'clase_solicitud',
-          'tipo_permiso',
-          item => day(item.fecha_inicio),
-          item => day(item.fecha_fin),
-          'dias_solicitados',
-          'estado_aprobacion'
-        ]
-      );
+      ownRequests = data.items;
+      renderOwnRequests();
 
       if (has('vacaciones.propias.solicitar')) try {
         const saldo = await api('/vacaciones/saldo');
@@ -543,7 +566,7 @@
           `${saldo.utilizados} utilizados, ` +
           `${saldo.reservados} reservados.`;
       } catch (error) {
-        $('mi-saldo').textContent = 'El saldo de vacaciones no está disponible. Consulte al administrador.';
+        $('mi-saldo').textContent = `No se pudo consultar el saldo de vacaciones: ${error.message}`;
       }
     }
 
@@ -592,6 +615,7 @@
 
     if (id === 'solicitudes') {
       await loadRequests();
+      await loadPolicy();
     }
     if (id === 'asistencia') {
       await loadAttendance();
@@ -645,7 +669,7 @@
 
       solicitudes:
         has('permisos.gestionar') ||
-        has('vacaciones.gestionar'),
+        has('vacaciones.gestionar') || session.es_administrador,
 
       'mi-personal': [
         'asistencia.propia.marcar',
@@ -683,6 +707,7 @@
       'hidden',
       !has('asistencia.gestionar')
     );
+    $('politica-vacaciones').classList.toggle('hidden', !session.es_administrador);
     $('cerrar-asistencia').classList.toggle('hidden', !has('asistencia.gestionar'));
 
     $('mi-acciones').classList.toggle(
@@ -841,6 +866,31 @@
       await loadMine();
     });
     bind('solicitudes-estado', 'change', renderRequests);
+    bind('politica-form', 'submit', async () => {
+      if (!confirm('¿Guardar esta política para los próximos períodos?')) return;
+      await api('/vacaciones/politica', 'PUT', {
+        dias_por_periodo: Number($('politica-dias').value),
+        motivo: $('politica-motivo').value,
+        version: policyVersion
+      });
+      $('politica-motivo').value = '';
+      await loadPolicy();
+      msg('Política guardada. Se conservan los días ya acumulados.');
+    });
+    bind('solicitudes-clase', 'change', renderRequests);
+    bind('historial-clase', 'change', renderOwnRequests);
+    bind('historial-estado', 'change', renderOwnRequests);
+    ['s-clase', 's-inicio', 's-fin'].forEach(id => bind(id, 'change', () => {
+      $('solicitud-resumen').textContent = '';
+    }));
+    bind('calcular-solicitud', 'click', async () => {
+      $('solicitud-resumen').textContent = '';
+      const result = await api('/solicitudes/previsualizar', 'POST', formData('solicitud-form'));
+      const days = `${result.dias_solicitados} ${result.dias_solicitados === 1 ? 'día' : 'días'}`;
+      $('solicitud-resumen').textContent = result.clase_solicitud === 'VACACIONES'
+        ? `${days} de vacaciones según su horario laboral. Saldo disponible: ${result.disponibles}; quedarían ${result.disponibles_despues} días. El saldo se reserva al enviar.`
+        : `${days} de permiso. La solicitud se enviará pendiente de aprobación.`;
+    });
 
     bind('asistencia-manual', 'submit', async () => {
       const data = formData('asistencia-manual');
@@ -899,6 +949,7 @@
         `Solicitud enviada: ${data.dias_solicitados} días.`
       );
       $('s-motivo').value = '';
+      $('solicitud-resumen').textContent = '';
       await loadMine();
     });
 

@@ -9,11 +9,13 @@ import pytest
 from flask import send_from_directory, session
 from werkzeug.serving import make_server
 from test_personal_asistencia import personal
+from test_personal_vacaciones import vacaciones
 from roles.navigation import allowed_pages
 
 
 @pytest.mark.skipif(not os.getenv('PERSONAL_BROWSER_TESTS'), reason='Navegador opcional')
-def test_personal_browser(personal, tmp_path):
+def test_personal_browser(vacaciones, tmp_path):
+    personal = vacaciones
     client, _, _ = personal
     app = client.application
     root = Path(__file__).resolve().parents[2]

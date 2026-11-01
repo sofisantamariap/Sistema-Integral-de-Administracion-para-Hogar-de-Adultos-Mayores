@@ -31,7 +31,7 @@ class Cursor:
     def fetchall(self):
         names = [column[0].lower() for column in self.description]
         dates = {'fecha', 'hora_entrada', 'hora_salida', 'horario_desde',
-                 'fecha_ingreso', 'fecha_inicio', 'fecha_fin', 'fecha_resolucion'}
+                 'fecha_ingreso', 'fecha_inicio', 'fecha_fin', 'fecha_resolucion', 'vigente_desde'}
         return [tuple(datetime.fromisoformat(value) if value and name in dates else value
                       for name, value in zip(names, row)) for row in self.raw.fetchall()]
 
@@ -42,6 +42,13 @@ def personal(tmp_path, monkeypatch):
     con = sqlite3.connect(path)
     con.executescript('''
         CREATE TABLE usuarios (id_usuario INTEGER PRIMARY KEY, id_colaborador INTEGER);
+        CREATE TABLE roles (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT, estado TEXT);
+        CREATE TABLE usuarios_roles (id_usuario INTEGER, id_rol INTEGER);
+        CREATE TABLE vacaciones_politicas (id_politica INTEGER PRIMARY KEY, dias_por_periodo INTEGER,
+            vigente_desde TEXT UNIQUE, creado_por INTEGER, motivo TEXT);
+        INSERT INTO vacaciones_politicas VALUES (1, 12, '0001-01-01T00:00:00', NULL, 'Política de prueba');
+        INSERT INTO roles VALUES (1, 'Administrador', 'ACTIVO'), (2, 'Funcionario', 'ACTIVO');
+        INSERT INTO usuarios_roles VALUES (1, 1), (2, 2);
         CREATE TABLE colaboradores (id_colaborador INTEGER PRIMARY KEY, nombre_completo TEXT,
             estado TEXT, fecha_ingreso TEXT, horario TEXT, dias_laborales TEXT, horario_desde TEXT);
         CREATE TABLE asistencia (id_asistencia INTEGER PRIMARY KEY, id_colaborador INTEGER,

@@ -1,7 +1,6 @@
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import wraps
-import os
 import re
 import secrets
 from zoneinfo import ZoneInfo
@@ -12,6 +11,7 @@ from conexion import obtener_conexion
 from roles.api import actor_id, service, body
 from roles.service import DomainError, rows, one
 from roles.navigation import allowed_pages
+from . import vacaciones
 
 bp = Blueprint('personal', __name__, url_prefix='/api/personal')
 TZ = ZoneInfo('America/Costa_Rica')
@@ -245,7 +245,7 @@ def identity():
     with db() as (cur, actor):
         u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
         session.setdefault('roles_csrf', secrets.token_urlsafe(32))
-        return jsonify(nombre=actor['nombre_completo'], permisos=sorted(actor['permisos']), paginas=allowed_pages(actor['permisos']), id_colaborador=u['id_colaborador'], csrf=session['roles_csrf'])
+        return jsonify(nombre=actor['nombre_completo'], permisos=sorted(actor['permisos']), paginas=allowed_pages(actor['permisos']), id_colaborador=u['id_colaborador'], csrf=session['roles_csrf'], es_administrador=vacaciones.es_administrador(cur, actor['id_usuario']))
 
 
 @bp.get('/catalogo')
@@ -497,25 +497,80 @@ def report_attendance():
         return jsonify(items=[clean(c) for c in result], resumen=summary)
 
 
-def months_since(joined, today):
-    return max(0, (today.year-joined.year)*12+today.month-joined.month-int(today.day<joined.day))
-
-
 def balance(cur, c, exclude=None):
-    raw = os.getenv('VACACIONES_DIAS_POR_MES', '')
-    try:
-        rate = float(raw)
-        if not 0 < rate <= 31:
-            raise ValueError()
-    except ValueError:
-        raise DomainError('Configure VACACIONES_DIAS_POR_MES con la política confirmada de la institución.', 409)
+    return vacaciones.saldo(cur, c, now().date(), exclude)
+
+
+@bp.get('/vacaciones/politica')
+@protected
+def get_vacation_policy():
+    with db() as (cur, actor):
+        vacaciones.exigir_administrador(cur, actor['id_usuario'])
+        historial = vacaciones.politicas(cur)
+        return jsonify(politica=clean(historial[-1]), historial=[clean(item) for item in historial[-50:][::-1]],
+                       semanas_periodo=vacaciones.SEMANAS_PERIODO, minimo_dias=vacaciones.MINIMO_DIAS)
+
+
+@bp.put('/vacaciones/politica')
+@protected
+def save_vacation_policy():
+    data = body()
+    with db(True) as (cur, actor):
+        vacaciones.exigir_administrador(cur, actor['id_usuario'])
+        days = data.get('dias_por_periodo')
+        if type(days) is not int or not vacaciones.MINIMO_DIAS <= days <= vacaciones.MAXIMO_DIAS:
+            raise DomainError('Ingrese entre 12 y 365 días enteros por período de 50 semanas.')
+        reason = text(data, 'motivo', 500)
+        version = positive(data.get('version'), 'Versión de la política')
+        anterior = vacaciones.politicas(cur)[-1]
+        if version != int(anterior['id_politica']):
+            raise DomainError('Otro administrador cambió la política. Actualice antes de guardar.', 409)
+        if days == int(anterior['dias_por_periodo']):
+            return jsonify(ok=True, sin_cambios=True)
+        cur.execute('''INSERT INTO vacaciones_politicas
+            (dias_por_periodo, vigente_desde, creado_por, motivo)
+            VALUES (:dias, :fecha, :usuario, :motivo)''',
+            dias=days, fecha=now(), usuario=actor['id_usuario'], motivo=reason)
+        return jsonify(ok=True)
+
+
+def request_details(cur, actor, data, lock=False):
+    kind = data.get('clase_solicitud')
+    if kind not in ('PERMISO', 'VACACIONES'):
+        raise DomainError('Seleccione permiso o vacaciones.')
+    permit(actor, 'vacaciones.propias.solicitar' if kind == 'VACACIONES' else 'permisos.propios.solicitar')
+    start = parse_date(data.get('fecha_inicio'), 'Desde')
+    end = parse_date(data.get('fecha_fin'), 'Hasta')
+    if end < start:
+        raise DomainError('La fecha final no puede ser anterior a la inicial.')
+    cid = own_id(cur, actor)
+    c = colleague(cur, cid, active=True, lock=lock)
     if not c['fecha_ingreso']:
         raise DomainError('Falta la fecha de ingreso del colaborador.', 409)
-    accrued = int(months_since(c['fecha_ingreso'].date(), now().date()) * rate)
-    items = rows(cur, "SELECT id_permiso,dias_solicitados,estado_aprobacion FROM permisos_vacaciones WHERE id_colaborador=:cid AND clase_solicitud='VACACIONES' AND estado_aprobacion IN ('PENDIENTE','APROBADO')", cid=c['id_colaborador'])
-    used = sum(int(x['dias_solicitados'] or 0) for x in items if x['estado_aprobacion']=='APROBADO')
-    reserved = sum(int(x['dias_solicitados'] or 0) for x in items if x['estado_aprobacion']=='PENDIENTE' and x['id_permiso']!=exclude)
-    return dict(acumulados=accrued, utilizados=used, reservados=reserved, disponibles=max(0, accrued-used-reserved))
+    if start < c['fecha_ingreso'].date():
+        raise DomainError('La solicitud no puede comenzar antes del ingreso.')
+    overlap = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion IN ('PENDIENTE','APROBADO') AND fecha_inicio<=:fin AND fecha_fin>=:inicio", cid=cid, inicio=start, fin=end)
+    if overlap:
+        raise DomainError('Existe otra solicitud pendiente o aprobada que coincide con esas fechas.', 409)
+    days = (end - start).days + 1
+    available = None
+    if kind == 'VACACIONES':
+        weekdays = vacaciones.dias_laborales(c)
+        weeks, remainder = divmod(days, 7)
+        days = weeks * len(weekdays) + sum((start.weekday() + offset) % 7 in weekdays for offset in range(remainder))
+        available = balance(cur, c)['disponibles']
+        if days < 1 or days > available:
+            raise DomainError(f'Días solicitados: {days}. Disponibles: {available}.')
+    return cid, kind, start, end, days, available
+
+
+@bp.post('/solicitudes/previsualizar')
+@protected
+def preview_request():
+    with db() as (cur, actor):
+        _, kind, _, _, days, available = request_details(cur, actor, body())
+        return jsonify(clase_solicitud=kind, dias_solicitados=days, disponibles=available,
+                       disponibles_despues=available - days if available is not None else None)
 
 
 @bp.get('/vacaciones/saldo')
@@ -538,36 +593,9 @@ def get_balance():
 @protected
 def request_leave():
     data = body()
-    kind = data.get('clase_solicitud')
-    if kind not in ('PERMISO', 'VACACIONES'):
-        raise DomainError('Seleccione permiso o vacaciones.')
-    start = parse_date(data.get('fecha_inicio'), 'Desde')
-    end = parse_date(data.get('fecha_fin'), 'Hasta')
-    if end < start:
-        raise DomainError('La fecha final no puede ser anterior a la inicial.')
     motive = text(data, 'motivo', 500)
     with db(True) as (cur, actor):
-        permit(actor, 'vacaciones.propias.solicitar' if kind=='VACACIONES' else 'permisos.propios.solicitar')
-        cid = own_id(cur, actor)
-        c = colleague(cur, cid, active=True, lock=True)
-        if not c['fecha_ingreso']:
-            raise DomainError('Falta la fecha de ingreso del colaborador.', 409)
-        if start < c['fecha_ingreso'].date():
-            raise DomainError('La solicitud no puede comenzar antes del ingreso.')
-        overlap = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion IN ('PENDIENTE','APROBADO') AND fecha_inicio<=:fin AND fecha_fin>=:inicio", cid=cid, inicio=start, fin=end)
-        if overlap:
-            raise DomainError('Existe otra solicitud pendiente o aprobada que coincide con esas fechas.', 409)
-        # Días laborales del horario. No se inventa una jornada de lunes a viernes.
-        if kind=='VACACIONES':
-            if not c.get('dias_laborales'):
-                raise DomainError('Solicite primero la asignación de su horario laboral.', 409)
-            weekdays = set(map(int, c['dias_laborales'].split(',')))
-            days = sum((start+timedelta(days=i)).weekday() in weekdays for i in range((end-start).days+1))
-            available = balance(cur, c)['disponibles']
-            if days < 1 or days > available:
-                raise DomainError(f'Días solicitados: {days}. Disponibles: {available}.')
-        else:
-            days = (end-start).days+1
+        cid, kind, start, end, days, _ = request_details(cur, actor, data, lock=True)
         cur.execute('''INSERT INTO permisos_vacaciones (id_colaborador,clase_solicitud,tipo_permiso,fecha_inicio,fecha_fin,motivo,estado_aprobacion,dias_solicitados)
             VALUES (:cid,:clase,:tipo,:inicio,:fin,:motivo,'PENDIENTE',:dias)''', cid=cid, clase=kind, tipo='VACACIONES' if kind=='VACACIONES' else None, inicio=start, fin=end, motivo=motive, dias=days)
         return jsonify(ok=True, dias_solicitados=days), 201
