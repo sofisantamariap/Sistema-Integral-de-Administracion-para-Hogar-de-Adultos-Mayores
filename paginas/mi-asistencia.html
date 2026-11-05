@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi asistencia - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF;
+      --fondo-general: #F4F8FA;
+      --texto-principal: #2F4156;
+      --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08);
+      --verde: #2f9e72;
+      --verde-claro: #e9f8ef;
+      --amarillo: #d79a1e;
+      --amarillo-claro: #fff7df;
+      --rojo: #d35a5a;
+      --rojo-claro: #fff1f1;
+      --gris: #9aa7b4;
+      --gris-claro: #eef3f7;
+      --sidebar-width: 280px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: 'Work Sans', sans-serif; background: var(--fondo-general); color: var(--texto-principal); }
+    a { text-decoration: none; color: inherit; }
+    .vista-dashboard { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar-width) 1fr; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, #243447 0%, #2F4156 54%, #314964 100%); }
+    .contenido { display: grid; grid-template-rows: 76px 1fr; min-height: 100vh; min-width: 0; }
+    .topbar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 28px; background: rgba(244, 248, 250, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(86, 124, 141, 0.15); }
+    .migas { display: flex; align-items: center; gap: 8px; color: var(--texto-secundario); font-size: 0.88rem; font-weight: 600; }
+    .migas .actual { color: var(--azul-oscuro); }
+    .chip-rol { padding: 8px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul-oscuro); font-size: 0.78rem; font-weight: 700; }
+    .panel-principal { padding: 28px; max-width: 1180px; width: 100%; }
+    .encabezado { margin-bottom: 20px; }
+    .encabezado h1 { margin: 0 0 6px; font-size: clamp(1.85rem, 2vw, 2.25rem); }
+    .encabezado p { margin: 0; color: var(--texto-secundario); font-size: 0.95rem; }
+
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab { padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(86, 124, 141, 0.25); background: var(--blanco); color: var(--texto-secundario); font: inherit; font-weight: 700; cursor: pointer; }
+    .tab.activo { background: var(--durazno-claro); color: var(--azul-oscuro); border-color: transparent; }
+
+    .tarjeta { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: 22px; box-shadow: var(--sombra-suave); padding: 24px; margin-bottom: 20px; }
+    .tarjeta h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .tarjeta .sub { margin: 0 0 18px; color: var(--texto-secundario); font-size: 0.88rem; }
+
+    /* Marcación */
+    .marcar { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 32px; }
+    .fecha-hoy { color: var(--texto-secundario); font-weight: 600; margin-bottom: 4px; }
+    .reloj { font-size: clamp(3rem, 6vw, 4.6rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--azul-oscuro); font-variant-numeric: tabular-nums; }
+    .horario-hoy { margin-top: 14px; font-size: 1rem; }
+    .horario-hoy strong { color: var(--azul-oscuro); }
+    .detalle-hoy { margin-top: 8px; color: var(--texto-secundario); font-size: 0.92rem; min-height: 1.3em; }
+    .boton-marcar { min-width: 260px; padding: 26px 30px; border-radius: 20px; border: none; font: inherit; font-size: 1.25rem; font-weight: 700; color: var(--blanco); cursor: pointer; box-shadow: 0 14px 30px rgba(47, 65, 86, 0.18); transition: transform .12s ease, box-shadow .12s ease; }
+    .boton-marcar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 18px 36px rgba(47, 65, 86, 0.22); }
+    .boton-marcar small { display: block; font-size: 0.82rem; font-weight: 500; opacity: .9; margin-top: 4px; }
+    .boton-marcar.entrada { background: linear-gradient(145deg, #34a97b, #237a57); }
+    .boton-marcar.salida { background: linear-gradient(145deg, #3d5673, #2F4156); }
+    .boton-marcar.listo { background: var(--verde-claro); color: #2a7b52; box-shadow: none; cursor: default; border: 1px solid #8dd3a8; }
+    .boton-marcar.bloqueado { background: var(--gris-claro); color: var(--texto-secundario); box-shadow: none; cursor: default; }
+    .boton-marcar:disabled.entrada, .boton-marcar:disabled.salida { opacity: .65; cursor: wait; }
+
+    /* Contadores */
+    .contadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .contador { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--fondo-general); }
+    .contador .punto { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .contador .num { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+    .contador .txt { font-size: 0.82rem; color: var(--texto-secundario); font-weight: 600; margin-top: 3px; }
+
+    .c-PUNTUAL { background: var(--verde); }
+    .c-TARDANZA { background: var(--amarillo); }
+    .c-AUSENCIA { background: var(--rojo); }
+    .c-JUSTIFICADA { background: var(--gris); }
+    .c-SIN_MARCAR { background: #c4ced8; }
+
+    /* Calendario */
+    .cal-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .cal-nav { display: flex; align-items: center; gap: 8px; }
+    .cal-nav button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(86, 124, 141, 0.25); background: var(--blanco); font: inherit; font-weight: 700; color: var(--azul-oscuro); cursor: pointer; }
+    .cal-nav button:disabled { opacity: .35; cursor: default; }
+    .cal-mes { font-weight: 700; min-width: 160px; text-align: center; }
+    #tab-equipo > .contadores .contador { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); box-shadow: var(--sombra-suave); }
+    .e-POR_LLEGAR { background: #eef5fb; color: var(--azul-acero); }
+    .calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    .cal-dia-semana { text-align: center; font-size: 0.76rem; font-weight: 700; color: var(--texto-secundario); padding-bottom: 4px; }
+    .cal-celda { min-height: 74px; border-radius: 14px; background: var(--fondo-general); padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; border: 2px solid transparent; }
+    .cal-celda.vacia { background: transparent; }
+    .cal-celda.hoy { border-color: var(--azul-acero); }
+    .cal-celda .n { font-size: 0.85rem; font-weight: 700; color: var(--texto-secundario); }
+    .cal-celda .estado { font-size: 0.72rem; font-weight: 700; padding: 3px 6px; border-radius: 8px; align-self: flex-start; }
+    .cal-celda .horas { font-size: 0.7rem; color: var(--texto-secundario); }
+    .e-PUNTUAL { background: var(--verde-claro); color: #2a7b52; }
+    .e-TARDANZA { background: var(--amarillo-claro); color: #9b6d00; }
+    .e-AUSENCIA { background: var(--rojo-claro); color: #a53b3b; }
+    .e-JUSTIFICADA { background: var(--gris-claro); color: #5d6b78; }
+    .e-FERIADO { background: #eef5fb; color: var(--azul-oscuro); }
+    .e-SIN_MARCAR { background: #f3f6f9; color: var(--texto-secundario); }
+    .e-LIBRE { background: transparent; color: var(--gris); }
+    .leyenda { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; font-size: 0.82rem; color: var(--texto-secundario); font-weight: 600; }
+    .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+    .leyenda i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Equipo hoy */
+    .lista-equipo { display: grid; gap: 10px; }
+    .persona { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--fondo-general); }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(145deg, #dceaf4, #eff6f9); display: grid; place-items: center; font-weight: 700; color: var(--azul-oscuro); }
+    .persona .nombre { font-weight: 700; }
+    .persona .puesto { font-size: 0.8rem; color: var(--texto-secundario); }
+    .persona .hora { font-size: 0.85rem; color: var(--texto-secundario); text-align: right; white-space: nowrap; }
+    .badge { display: inline-flex; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+    .enlace { display: inline-flex; margin-top: 16px; font-weight: 700; color: var(--azul-acero); }
+    .enlace:hover { text-decoration: underline; }
+    .vacio { text-align: center; padding: 26px; color: var(--texto-secundario); }
+
+    .aviso { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 16px; margin-bottom: 18px; border-radius: 14px; font-size: 0.92rem; font-weight: 600; }
+    .aviso-error { background: var(--rojo-claro); color: #a53b3b; border: 1px solid #f0afaf; }
+    .aviso-exito { background: var(--verde-claro); color: #2a7b52; border: 1px solid #8dd3a8; }
+    .aviso-info { background: var(--durazno-claro); color: var(--azul-oscuro); border: 1px solid #f3cf9f; }
+    .aviso-cerrar { border: none; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+    @media (max-width: 980px) {
+      .vista-dashboard { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .marcar { grid-template-columns: 1fr; }
+      .boton-marcar { width: 100%; }
+      .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .panel-principal { padding: 18px; }
+      .chip-rol { display: none; }
+      .cal-celda { min-height: 54px; padding: 6px; }
+      .cal-celda .horas { display: none; }
+      .persona { grid-template-columns: 44px 1fr; }
+      .persona .hora { text-align: left; grid-column: 2; }
+    }
+  </style>
+  <link rel="stylesheet" href="../assets/css/menu-unificado.css">
+</head>
+<body>
+  <div class="vista-dashboard">
+    <aside class="sidebar">
+      <nav class="menu-navegacion" aria-label="Menú principal"></nav>
+    </aside>
+
+    <div class="contenido">
+      <header class="topbar">
+        <div class="migas"><span>Inicio</span><span> / </span><span class="actual">Mi asistencia</span></div>
+        <div class="chip-rol"></div>
+      </header>
+
+      <main class="panel-principal">
+        <section class="encabezado">
+          <h1>Mi asistencia</h1>
+          <p>Marque su entrada al llegar y su salida al terminar. Así de simple.</p>
+        </section>
+
+        <div id="aviso" role="status" aria-live="polite" hidden></div>
+
+        <nav class="tabs" id="pestanas" aria-label="Secciones" hidden>
+          <button class="tab activo" type="button" data-tab="mi-dia">Mi día</button>
+          <button class="tab" type="button" data-tab="equipo">Equipo hoy</button>
+        </nav>
+
+        <!-- MI DÍA -->
+        <section id="tab-mi-dia" class="seccion" hidden>
+          <article class="tarjeta marcar">
+            <div>
+              <div class="fecha-hoy" id="fecha-hoy"></div>
+              <div class="reloj" id="reloj" aria-live="off">--:--</div>
+              <div class="horario-hoy" id="horario-hoy"></div>
+              <div class="detalle-hoy" id="detalle-hoy"></div>
+            </div>
+            <button class="boton-marcar bloqueado" id="boton-marcar" type="button" disabled>Cargando…</button>
+          </article>
+
+          <article class="tarjeta">
+            <div class="cal-cabecera">
+              <div>
+                <h2>Mi mes</h2>
+                <p class="sub" style="margin:0">Así va su asistencia día por día.</p>
+              </div>
+              <div class="cal-nav">
+                <button type="button" id="mes-anterior" aria-label="Mes anterior">‹</button>
+                <div class="cal-mes" id="cal-mes"></div>
+                <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+              </div>
+            </div>
+            <div class="contadores">
+              <div class="contador"><span class="punto c-PUNTUAL"></span><div><div class="num" id="n-PUNTUAL">0</div><div class="txt">A tiempo</div></div></div>
+              <div class="contador"><span class="punto c-TARDANZA"></span><div><div class="num" id="n-TARDANZA">0</div><div class="txt">Tardanzas</div></div></div>
+              <div class="contador"><span class="punto c-AUSENCIA"></span><div><div class="num" id="n-AUSENCIA">0</div><div class="txt">Ausencias</div></div></div>
+              <div class="contador"><span class="punto c-JUSTIFICADA"></span><div><div class="num" id="n-JUSTIFICADA">0</div><div class="txt">Con permiso</div></div></div>
+            </div>
+            <div class="calendario" id="calendario"></div>
+            <div class="leyenda">
+              <span><i class="c-PUNTUAL"></i>A tiempo</span>
+              <span><i class="c-TARDANZA"></i>Tardanza</span>
+              <span><i class="c-AUSENCIA"></i>Ausencia</span>
+              <span><i class="c-JUSTIFICADA"></i>Con permiso o vacaciones</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- EQUIPO HOY -->
+        <section id="tab-equipo" class="seccion" hidden>
+          <div class="contadores">
+            <div class="contador"><span class="punto c-PUNTUAL"></span><div><div class="num" id="e-PUNTUAL">0</div><div class="txt">Llegaron a tiempo</div></div></div>
+            <div class="contador"><span class="punto c-TARDANZA"></span><div><div class="num" id="e-TARDANZA">0</div><div class="txt">Llegaron tarde</div></div></div>
+            <div class="contador"><span class="punto c-SIN_MARCAR"></span><div><div class="num" id="e-SIN_MARCAR">0</div><div class="txt">No han marcado</div></div></div>
+            <div class="contador"><span class="punto c-JUSTIFICADA"></span><div><div class="num" id="e-JUSTIFICADA">0</div><div class="txt">Con permiso</div></div></div>
+          </div>
+          <article class="tarjeta">
+            <h2>Equipo hoy</h2>
+            <p class="sub" id="equipo-fecha">Se actualiza solo cada minuto.</p>
+            <div class="lista-equipo" id="lista-equipo"></div>
+            <a class="enlace" href="gestion-personal.html?accion=asistencia#asistencia">Ver reporte completo y registrar asistencia manual →</a>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const estado = { sesion: null, csrf: '', desfase: 0, dia: null, mes: null, mesActual: null, equipoTimer: null };
+      const ESTADOS = {
+        PUNTUAL: 'A tiempo', TARDANZA: 'Tardanza', AUSENCIA: 'Ausencia', JUSTIFICADA: 'Con permiso',
+        FERIADO: 'Feriado', SIN_MARCAR: 'Sin marcar', POR_LLEGAR: 'Más tarde', LIBRE: 'Libre'
+      };
+      const fechaLarga = new Intl.DateTimeFormat('es-CR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      const mesLargo = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+      function crear(etiqueta, opciones = {}, ...hijos) {
+        const nodo = document.createElement(etiqueta);
+        for (const [k, v] of Object.entries(opciones)) {
+          if (v === undefined || v === null || v === false) continue;
+          if (k === 'clase') nodo.className = v;
+          else if (k === 'texto') nodo.textContent = v;
+          else nodo.setAttribute(k, v);
+        }
+        hijos.flat().forEach(h => h !== null && h !== undefined && nodo.append(h));
+        return nodo;
+      }
+
+      function aviso(mensaje, tipo = 'error') {
+        const caja = $('aviso');
+        caja.replaceChildren();
+        caja.hidden = !mensaje;
+        if (!mensaje) return;
+        caja.className = `aviso aviso-${tipo}`;
+        const cerrar = crear('button', { type: 'button', clase: 'aviso-cerrar', 'aria-label': 'Cerrar aviso', texto: '×' });
+        cerrar.addEventListener('click', () => aviso(''));
+        caja.append(crear('span', { texto: mensaje }), cerrar);
+      }
+
+      async function api(ruta, metodo = 'GET', datos) {
+        const r = await fetch('/api/personal' + ruta, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': estado.csrf },
+          body: datos === undefined ? undefined : JSON.stringify(datos)
+        });
+        if (!r.headers.get('content-type')?.includes('application/json')) throw new Error('Su sesión terminó. Inicie sesión nuevamente.');
+        const json = await r.json();
+        if (!r.ok) {
+          const error = new Error(json.error || 'No se pudo completar la operación.');
+          error.status = r.status;
+          throw error;
+        }
+        return json;
+      }
+
+      const hora = iso => (iso ? iso.slice(11, 16) : '');
+      const mayuscula = texto => texto.charAt(0).toUpperCase() + texto.slice(1);
+      const puede = codigo => estado.sesion.permisos.includes(codigo);
+
+      // Hora de Costa Rica tomada del servidor, para que el reloj no dependa de la computadora.
+      function ahora() { return new Date(Date.now() + estado.desfase); }
+      function tic() {
+        const d = ahora();
+        $('reloj').textContent = d.toISOString().slice(11, 19);
+        $('fecha-hoy').textContent = mayuscula(fechaLarga.format(d));
+      }
+
+      // ------------------------------------------------------------ mi día
+
+      async function cargarDia() {
+        const d = await api('/asistencia/mi-dia');
+        estado.dia = d;
+        estado.desfase = new Date(d.ahora + 'Z').getTime() - Date.now();
+        tic();
+        const boton = $('boton-marcar');
+        boton.disabled = false;
+        boton.className = 'boton-marcar';
+        let principal = '', ayuda = '', detalle = '';
+        $('horario-hoy').replaceChildren(d.horario
+          ? crear('span', {}, 'Su horario de hoy: ', crear('strong', { texto: d.horario }))
+          : crear('span', { texto: d.feriado ? `Hoy es feriado: ${d.feriado}.` : 'Hoy no tiene jornada asignada.' }));
+
+        if (d.entrada && d.salida) {
+          boton.classList.add('listo'); boton.disabled = true;
+          principal = '✓ Jornada completa'; ayuda = '¡Hasta mañana!';
+          detalle = `Entrada ${hora(d.entrada)} · Salida ${hora(d.salida)} · ${ESTADOS[d.estado] || ''}`;
+        } else if (d.entrada) {
+          boton.classList.add('salida'); boton.dataset.accion = 'salida';
+          principal = 'Marcar salida'; ayuda = 'Cuando termine su jornada';
+          detalle = `Entró a las ${hora(d.entrada)} · ${ESTADOS[d.estado] || ''}`;
+        } else if (d.labora_hoy && d.estado === 'SIN_MARCAR') {
+          boton.classList.add('entrada'); boton.dataset.accion = 'entrada';
+          principal = 'Marcar entrada'; ayuda = 'Al llegar a su trabajo';
+          detalle = 'Todavía no ha marcado hoy.';
+        } else {
+          boton.classList.add('bloqueado'); boton.disabled = true;
+          principal = d.estado === 'JUSTIFICADA' ? 'Día con permiso' : (d.feriado ? 'Feriado' : 'Sin jornada hoy');
+          ayuda = 'No necesita marcar';
+          detalle = d.estado === 'JUSTIFICADA' ? 'Tiene un permiso o vacaciones aprobados para hoy.' :
+            (!d.horario && !d.feriado ? 'Si cree que es un error, solicite a Administración que revise su horario.' : '');
+        }
+        boton.replaceChildren(principal, crear('small', { texto: ayuda }));
+        $('detalle-hoy').textContent = detalle;
+      }
+
+      async function marcar() {
+        const boton = $('boton-marcar');
+        const accion = boton.dataset.accion;
+        if (!accion) return;
+        boton.disabled = true;
+        try {
+          const r = await api('/asistencia/marcar', 'POST', { accion });
+          aviso(`${accion === 'entrada' ? 'Entrada' : 'Salida'} registrada a las ${hora(r.hora)}.`, 'exito');
+          await Promise.all([cargarDia(), cargarMes()]);
+        } catch (error) {
+          aviso(error.message);
+          boton.disabled = false;
+        }
+      }
+
+      // --------------------------------------------------------------- mes
+
+      function rangoMes(mes) {
+        const [a, m] = mes.split('-').map(Number);
+        const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+        return { desde: `${mes}-01`, hasta: `${mes}-${String(ultimo).padStart(2, '0')}`, ultimo, primero: new Date(Date.UTC(a, m - 1, 1)).getUTCDay() };
+      }
+      function moverMes(mes, delta) {
+        const [a, m] = mes.split('-').map(Number);
+        return new Date(Date.UTC(a, m - 1 + delta, 1)).toISOString().slice(0, 7);
+      }
+
+      async function cargarMes() {
+        const r = rangoMes(estado.mes);
+        $('cal-mes').textContent = mayuscula(mesLargo.format(new Date(r.desde + 'T00:00:00Z')));
+        $('mes-siguiente').disabled = estado.mes >= estado.mesActual;
+        const data = await api(`/asistencia?propia=1&desde=${r.desde}&hasta=${r.hasta}`);
+        const porDia = Object.fromEntries(data.items.map(i => [i.fecha.slice(0, 10), i]));
+        for (const k of ['PUNTUAL', 'TARDANZA', 'AUSENCIA', 'JUSTIFICADA']) $('n-' + k).textContent = String(data.resumen[k] || 0);
+
+        const cal = $('calendario');
+        cal.replaceChildren(...['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(t => crear('div', { clase: 'cal-dia-semana', texto: t })));
+        const vacias = (r.primero + 6) % 7; // la semana empieza en lunes
+        for (let i = 0; i < vacias; i += 1) cal.append(crear('div', { clase: 'cal-celda vacia' }));
+        const hoy = ahora().toISOString().slice(0, 10);
+        for (let dia = 1; dia <= r.ultimo; dia += 1) {
+          const fecha = `${estado.mes}-${String(dia).padStart(2, '0')}`;
+          const reg = porDia[fecha];
+          const celda = crear('div', { clase: `cal-celda${fecha === hoy ? ' hoy' : ''}` }, crear('span', { clase: 'n', texto: String(dia) }));
+          if (reg) {
+            const horas = [hora(reg.hora_entrada), hora(reg.hora_salida)].filter(Boolean).join(' – ');
+            celda.append(crear('span', { clase: `estado e-${reg.estado_asistencia}`, texto: ESTADOS[reg.estado_asistencia] }));
+            if (horas) celda.append(crear('span', { clase: 'horas', texto: horas }));
+            celda.setAttribute('title', `${ESTADOS[reg.estado_asistencia]}${horas ? ' · ' + horas : ''}`);
+          }
+          cal.append(celda);
+        }
+      }
+
+      // ------------------------------------------------------- equipo hoy
+
+      async function cargarEquipo() {
+        const data = await api('/asistencia/hoy');
+        for (const k of ['PUNTUAL', 'TARDANZA', 'SIN_MARCAR', 'JUSTIFICADA']) $('e-' + k).textContent = String(data.resumen[k] || 0);
+        $('equipo-fecha').textContent = `${mayuscula(fechaLarga.format(new Date(data.fecha + 'T00:00:00Z')))} · se actualiza solo cada minuto.`;
+        const orden = { SIN_MARCAR: 0, TARDANZA: 1, PUNTUAL: 2, POR_LLEGAR: 3, JUSTIFICADA: 4, AUSENCIA: 5, FERIADO: 6, LIBRE: 7 };
+        const items = data.items.filter(i => i.estado !== 'LIBRE').sort((a, b) => orden[a.estado] - orden[b.estado] || a.nombre.localeCompare(b.nombre));
+        const lista = $('lista-equipo');
+        if (!items.length) {
+          lista.replaceChildren(crear('div', { clase: 'vacio', texto: 'Nadie tiene jornada asignada para hoy.' }));
+          return;
+        }
+        lista.replaceChildren(...items.map(i => {
+          const iniciales = i.nombre.trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+          const horas = i.entrada ? `Entrada ${hora(i.entrada)}${i.salida ? ' · Salida ' + hora(i.salida) : ''}` : (i.horario ? `Horario ${i.horario}` : '');
+          return crear('div', { clase: 'persona' },
+            crear('div', { clase: 'avatar', texto: iniciales }),
+            crear('div', {}, crear('div', { clase: 'nombre', texto: i.nombre }), crear('div', { clase: 'puesto', texto: i.puesto || '' })),
+            crear('div', { clase: 'hora', texto: horas }),
+            crear('span', { clase: `badge e-${i.estado}`, texto: i.estado === 'FERIADO' ? 'Feriado' : ESTADOS[i.estado] }));
+        }));
+      }
+
+      // ----------------------------------------------------------- inicio
+
+      function mostrar(nombre) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activo', t.dataset.tab === nombre));
+        document.querySelectorAll('.seccion').forEach(s => { s.hidden = s.id !== 'tab-' + nombre; });
+        clearInterval(estado.equipoTimer);
+        if (nombre === 'equipo') {
+          cargarEquipo().catch(e => aviso(e.message));
+          estado.equipoTimer = setInterval(() => cargarEquipo().catch(() => {}), 60000);
+        }
+      }
+
+      async function iniciar() {
+        try {
+          estado.sesion = await api('/sesion');
+          estado.csrf = estado.sesion.csrf;
+        } catch (error) {
+          aviso(error.message);
+          return;
+        }
+        const propio = puede('asistencia.propia.marcar') && estado.sesion.id_colaborador;
+        const equipo = puede('reportes.asistencia') || puede('asistencia.gestionar');
+        document.querySelector('[data-tab="mi-dia"]').hidden = !propio;
+        document.querySelector('[data-tab="equipo"]').hidden = !equipo;
+        $('pestanas').hidden = !(propio && equipo);
+        document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => mostrar(t.dataset.tab)));
+
+        if (!propio) {
+          if (!equipo) {
+            aviso('Su cuenta no está vinculada a un colaborador. Solicite a Administración que la vincule en Gestión del personal para poder marcar.', 'info');
+            return;
+          }
+          mostrar('equipo');
+          return;
+        }
+        mostrar('mi-dia');
+        $('boton-marcar').addEventListener('click', marcar);
+        $('mes-anterior').addEventListener('click', () => { estado.mes = moverMes(estado.mes, -1); cargarMes().catch(e => aviso(e.message)); });
+        $('mes-siguiente').addEventListener('click', () => { estado.mes = moverMes(estado.mes, 1); cargarMes().catch(e => aviso(e.message)); });
+        try {
+          await cargarDia();
+          estado.mesActual = estado.dia.ahora.slice(0, 7);
+          estado.mes = estado.mesActual;
+          await cargarMes();
+        } catch (error) {
+          aviso(error.message);
+          $('boton-marcar').textContent = 'No disponible';
+        }
+        setInterval(tic, 1000);
+        // Al cambiar el día (o volver a la pestaña) se refresca el estado del botón.
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) cargarDia().catch(() => {}); });
+      }
+
+      iniciar();
+    })();
+  </script>
+  <script defer src="../assets/js/app.js"></script>
+  <script src="../assets/js/menu-unificado.js"></script>
+</body>
+</html>

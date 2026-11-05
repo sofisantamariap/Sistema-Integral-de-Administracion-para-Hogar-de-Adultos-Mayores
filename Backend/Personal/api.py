@@ -12,6 +12,7 @@ from roles.api import actor_id, service, body
 from roles.service import DomainError, rows, one
 from roles.navigation import allowed_pages
 from . import vacaciones
+from Planilla.feriados import feriados_entre
 
 bp = Blueprint('personal', __name__, url_prefix='/api/personal')
 TZ = ZoneInfo('America/Costa_Rica')
@@ -394,6 +395,85 @@ def mark():
         return jsonify(ok=True, hora=stamp.isoformat())
 
 
+def schedule_today(c, day):
+    """Horario del colaborador para una fecha: ('08:00', '16:00') o None si ese día no labora."""
+    if not c.get('horario') or not c.get('dias_laborales'):
+        return None
+    for key in ('fecha_ingreso', 'horario_desde'):
+        value = c.get(key)
+        if value and day < (value.date() if isinstance(value, datetime) else value):
+            return None
+    if day.weekday() not in [int(x) for x in c['dias_laborales'].split(',') if x != '']:
+        return None
+    start, end = c['horario'].split(' - ')
+    return start.strip(), end.strip()
+
+
+def day_summary(cur, c, day, record):
+    """Estado del día de un colaborador, en palabras simples para las pantallas."""
+    turno = schedule_today(c, day)
+    holiday = feriados_entre(cur, day, day, solo_obligatorios=True).get(day)
+    leave = rows(cur, """SELECT clase_solicitud FROM permisos_vacaciones WHERE id_colaborador=:cid
+        AND estado_aprobacion='APROBADO' AND fecha_inicio<=:dia AND fecha_fin>=:dia""", cid=c['id_colaborador'], dia=day)
+    if record:
+        state = record['estado_asistencia']
+    elif leave:
+        state = 'JUSTIFICADA'
+    elif holiday:
+        state = 'FERIADO'
+    elif not turno:
+        state = 'LIBRE'
+    else:
+        state = 'SIN_MARCAR'
+    return {
+        'id_colaborador': int(c['id_colaborador']),
+        'nombre': c['nombre_completo'],
+        'puesto': c.get('puesto'),
+        'horario': ' - '.join(turno) if turno else None,
+        'labora_hoy': bool(turno),
+        'feriado': holiday['descripcion'] if holiday else None,
+        'permiso': (leave[0]['clase_solicitud'] or 'PERMISO') if leave else None,
+        'estado': state,
+        'entrada': serialize(record.get('hora_entrada')) if record else None,
+        'salida': serialize(record.get('hora_salida')) if record else None,
+    }
+
+
+@bp.get('/asistencia/mi-dia')
+@protected
+def my_day():
+    with db() as (cur, actor):
+        permit(actor, 'asistencia.propia.marcar')
+        cid = own_id(cur, actor)
+        c = colleague(cur, cid)
+        stamp = now()
+        record = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha', cid=cid, fecha=stamp.date())
+        result = day_summary(cur, c, stamp.date(), record[0] if record else None)
+        result['ahora'] = stamp.isoformat(timespec='seconds')
+        return jsonify(result)
+
+
+@bp.get('/asistencia/hoy')
+@protected
+def team_today():
+    with db() as (cur, actor):
+        if not {'reportes.asistencia', 'asistencia.gestionar'} & actor['permisos']:
+            raise DomainError('No tiene permiso para consultar asistencias.', 403)
+        day = now().date()
+        people = rows(cur, "SELECT * FROM colaboradores WHERE estado='ACTIVO' ORDER BY nombre_completo")
+        records = {int(r['id_colaborador']): r for r in rows(cur,
+            'SELECT * FROM asistencia WHERE TRUNC(fecha)=:fecha', fecha=day)}
+        items = [day_summary(cur, c, day, records.get(int(c['id_colaborador']))) for c in people]
+        hour = now().strftime('%H:%M')
+        for item in items:
+            # Quien todavía no empieza su turno no cuenta como "sin marcar".
+            if item['estado'] == 'SIN_MARCAR' and item['horario'] and item['horario'][:5] > hour:
+                item['estado'] = 'POR_LLEGAR'
+        summary = {k: sum(1 for i in items if i['estado'] == k)
+                   for k in ('PUNTUAL', 'TARDANZA', 'SIN_MARCAR', 'POR_LLEGAR', 'AUSENCIA', 'JUSTIFICADA', 'FERIADO', 'LIBRE')}
+        return jsonify(fecha=day.isoformat(), items=items, resumen=summary)
+
+
 @bp.post('/asistencia')
 @protected
 def manual_attendance():
@@ -433,8 +513,10 @@ def close_days(cur, until, cid=None):
         if not c.get('dias_laborales'):
             continue
         days = set(map(int, c['dias_laborales'].split(',')))
+        # En un feriado de pago obligatorio nadie está obligado a trabajar: no es ausencia.
+        holidays = feriados_entre(cur, day, until, solo_obligatorios=True) if day <= until else {}
         while day <= until:
-            if day.weekday() in days:
+            if day.weekday() in days and day not in holidays:
                 leave = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion='APROBADO' AND fecha_inicio<=:dia AND fecha_fin>=:dia", cid=c['id_colaborador'], dia=day)
                 state = 'JUSTIFICADA' if leave else 'AUSENCIA'
                 cur.execute('''INSERT INTO asistencia (id_colaborador,fecha,estado_asistencia)

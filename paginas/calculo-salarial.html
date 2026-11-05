@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cálculo salarial - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF;
+      --fondo-general: #F4F8FA;
+      --texto-principal: #2F4156;
+      --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08);
+      --radio-card: 18px;
+      --verde: #2f9e72;
+      --rojo: #d35a5a;
+      --sidebar-width: 280px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: 'Work Sans', sans-serif; background: var(--fondo-general); color: var(--texto-principal); }
+    a { text-decoration: none; }
+    .vista-dashboard { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar-width) 1fr; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, #243447 0%, #2F4156 54%, #314964 100%); }
+    .contenido { display: grid; grid-template-rows: 76px 1fr; min-height: 100vh; min-width: 0; }
+
+    .topbar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 28px; background: rgba(244, 248, 250, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(86, 124, 141, 0.15); }
+    .migas { display: flex; align-items: center; gap: 8px; color: var(--texto-secundario); font-size: 0.88rem; font-weight: 600; }
+    .migas .actual { color: var(--azul-oscuro); }
+    .chip-rol { padding: 8px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul-oscuro); font-size: 0.78rem; font-weight: 700; }
+
+    .panel-principal { padding: 28px; }
+    .encabezado { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+    .encabezado h1 { margin: 0 0 6px; font-size: clamp(1.85rem, 2vw, 2.25rem); }
+    .encabezado p { margin: 0; color: var(--texto-secundario); font-size: 0.94rem; max-width: 720px; }
+    .encabezado-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 14px; border: none; background: var(--azul-oscuro); color: var(--blanco); font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--sombra-suave); }
+    .btn.secundario { background: var(--blanco); color: var(--azul-oscuro); border: 1px solid rgba(86, 124, 141, 0.3); }
+    .btn.pequeno { white-space: nowrap; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; box-shadow: none; }
+    .btn.peligro { background: #fff1f1; color: #a53b3b; border: 1px solid #f0afaf; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(86, 124, 141, 0.25); background: rgba(255, 255, 255, 0.9); color: var(--texto-secundario); font: inherit; font-weight: 700; cursor: pointer; }
+    .tab.activo { background: var(--durazno-claro); color: var(--azul-oscuro); border-color: transparent; }
+
+    .resumen-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .tarjeta { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: var(--radio-card); box-shadow: var(--sombra-suave); padding: 18px; }
+    .tarjeta .label { color: var(--texto-secundario); font-size: 0.83rem; font-weight: 700; margin-bottom: 10px; }
+    .tarjeta .valor { font-size: 1.45rem; font-weight: 700; color: var(--azul-oscuro); margin-bottom: 4px; }
+    .tarjeta .subvalor { color: var(--texto-secundario); font-size: 0.82rem; }
+
+    .campo { display: flex; flex-direction: column; gap: 7px; }
+    .campo label { font-size: 0.82rem; color: var(--texto-secundario); font-weight: 700; }
+    .campo input, .campo select, .campo textarea { width: 100%; border: 1px solid rgba(86, 124, 141, 0.28); border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--texto-principal); background: #fbfdff; }
+    .campo-check { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; }
+    .campo-check input { width: 18px; height: 18px; accent-color: var(--azul-oscuro); }
+
+    .tabla-card { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: 20px; overflow: hidden; box-shadow: var(--sombra-suave); margin-bottom: 22px; }
+    .tabla-card h2 { margin: 0; padding: 16px 18px 0; font-size: 1.05rem; }
+    .tabla-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; font-size: 0.8rem; font-weight: 700; color: var(--texto-secundario); padding: 14px 16px; background: #f8fbfd; border-bottom: 1px solid rgba(86, 124, 141, 0.16); }
+    tbody td { padding: 13px 16px; border-bottom: 1px solid rgba(86, 124, 141, 0.12); font-size: 0.9rem; vertical-align: middle; }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    .celda-vacia { color: var(--texto-secundario); text-align: center; padding: 26px 16px; }
+    .nombre-colab { font-weight: 700; color: var(--azul-oscuro); }
+    .puesto-colab { color: var(--texto-secundario); font-size: 0.78rem; }
+    .total { font-weight: 800; color: var(--azul-oscuro); }
+    .negativo { color: #a53b3b; }
+    .positivo { color: #2a7b52; }
+    .badge { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; border: 1px solid transparent; }
+    .badge.alerta { background: #fff7df; color: #9b6d00; border-color: #f8d47c; }
+    .badge.ok { background: #e9f8ef; color: #2a7b52; border-color: #8dd3a8; }
+    .badge.neutro { background: #eef5fb; color: var(--azul-oscuro); border-color: var(--azul-claro); }
+
+    .aviso { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 16px; margin-bottom: 18px; border-radius: 14px; font-size: 0.9rem; font-weight: 600; }
+    .aviso-error { background: #fff1f1; color: #a53b3b; border: 1px solid #f0afaf; }
+    .aviso-exito { background: #e9f8ef; color: #2a7b52; border: 1px solid #8dd3a8; }
+    .aviso-info { background: var(--durazno-claro); color: var(--azul-oscuro); border: 1px solid #f3cf9f; }
+    .aviso-cerrar { border: none; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+    .nota { padding: 14px 16px; border-radius: 14px; background: #f6fafc; border: 1px dashed rgba(86, 124, 141, 0.35); color: var(--texto-secundario); font-size: 0.86rem; line-height: 1.55; margin-bottom: 18px; }
+    .nota strong { color: var(--azul-oscuro); }
+
+    .desglose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px; }
+    .detalle-lista { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; margin: 0; font-size: 0.9rem; }
+    .detalle-lista dt { color: var(--texto-secundario); font-weight: 700; }
+    .detalle-lista dd { margin: 0; color: var(--azul-oscuro); }
+    .conceptos td small { display: block; color: var(--texto-secundario); font-size: 0.78rem; margin-top: 2px; }
+    .conceptos tr.fila-total td { font-weight: 800; font-size: 1rem; background: #f8fbfd; border-bottom: none; }
+    .advertencias { margin: 14px 0 0; padding-left: 18px; color: #9b6d00; font-size: 0.86rem; line-height: 1.6; }
+
+    .form-linea { display: grid; grid-template-columns: 180px 1fr auto auto; gap: 12px; align-items: end; padding: 16px 18px; border-top: 1px solid rgba(86, 124, 141, 0.12); }
+    .form-politica { display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; align-items: end; padding: 16px 18px; border-top: 1px solid rgba(86, 124, 141, 0.12); }
+    .barra-tabla { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 16px 18px; }
+    .barra-tabla p { margin: 4px 0 0; color: var(--texto-secundario); font-size: 0.86rem; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+    .resumen-grid.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tarjeta.destacada { background: var(--azul-oscuro); border-color: transparent; }
+    .tarjeta.destacada .label, .tarjeta.destacada .subvalor { color: rgba(255, 255, 255, 0.78); }
+    .tarjeta.destacada .valor { color: var(--blanco); }
+    .tabla-equipo table { min-width: 640px; }
+    details.nota summary { cursor: pointer; }
+    details.nota ul { margin: 10px 0 0; padding-left: 18px; }
+    details.nota p { margin: 10px 0 0; }
+    .modal-card.amplio { width: min(980px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+
+    @media (max-width: 980px) {
+      .vista-dashboard { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .desglose, .form-linea, .form-politica { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .resumen-grid { grid-template-columns: 1fr; }
+      .panel-principal { padding: 18px; }
+      .chip-rol { display: none; }
+      .topbar { padding: 14px 18px; }
+      .detalle-lista { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .fm-sidebar, .topbar, .tabs, .encabezado-acciones, .no-imprimir, .modal-close, .modal-actions { display: none !important; }
+      .vista-dashboard { display: block; }
+      body.imprimiendo-modal .contenido { display: none; }
+      .modal-overlay.show { position: static; background: none; padding: 0; display: block; }
+      .modal-card { box-shadow: none; max-height: none; width: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="../assets/css/menu-unificado.css">
+</head>
+<body>
+  <div class="vista-dashboard">
+    <aside class="sidebar">
+      <nav class="menu-navegacion" aria-label="Menú principal"></nav>
+    </aside>
+
+    <div class="contenido">
+      <header class="topbar">
+        <div class="migas">
+          <span>Inicio</span><span> / </span><span>Horas extra</span><span> / </span>
+          <span class="actual">Cálculo salarial</span>
+        </div>
+        <div class="chip-rol" id="chip-rol"></div>
+      </header>
+
+      <main class="panel-principal">
+        <section class="encabezado">
+          <div>
+            <h1>Cálculo salarial</h1>
+            <p>Cuánto le corresponde a cada colaborador en el mes, según su asistencia y sus horas extra.</p>
+          </div>
+          <div class="encabezado-acciones">
+            <div class="campo">
+              <label for="mes">Mes</label>
+              <input type="month" id="mes" />
+            </div>
+            <button class="btn secundario" type="button" id="exportar" hidden>Exportar a Excel (CSV)</button>
+          </div>
+        </section>
+
+        <div id="aviso" role="status" aria-live="polite" hidden></div>
+
+        <section class="tabs" id="pestanas" aria-label="Secciones del cálculo salarial" hidden>
+          <button class="tab" type="button" data-tab="equipo" hidden>Planilla del equipo</button>
+          <button class="tab" type="button" data-tab="propio" hidden>Mi pago</button>
+          <button class="tab" type="button" data-tab="configuracion" id="tab-boton-configuracion">Feriados</button>
+        </section>
+
+        <!-- PLANILLA DEL EQUIPO -->
+        <section id="tab-equipo" class="seccion" hidden>
+          <div class="resumen-grid tres">
+            <article class="tarjeta">
+              <div class="label">Colaboradores</div>
+              <div class="valor" id="r-colaboradores">—</div>
+              <div class="subvalor" id="r-sin-salario"></div>
+            </article>
+            <article class="tarjeta">
+              <div class="label">Pago por horas extra y feriados</div>
+              <div class="valor" id="r-adicionales">—</div>
+              <div class="subvalor" id="r-deduccion"></div>
+            </article>
+            <article class="tarjeta destacada">
+              <div class="label">Total a pagar del mes</div>
+              <div class="valor" id="r-total">—</div>
+              <div class="subvalor">Monto bruto, antes de cargas sociales</div>
+            </article>
+          </div>
+
+          <div class="tabla-card tabla-equipo">
+            <div class="tabla-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Colaborador</th>
+                    <th class="num">Ausencias</th>
+                    <th class="num">Horas extra</th>
+                    <th class="num">Total a pagar</th>
+                    <th><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody id="filas-equipo"></tbody>
+              </table>
+            </div>
+          </div>
+          <details class="nota">
+            <summary><strong>¿Cómo se calcula?</strong></summary>
+            <ul>
+              <li>Se parte del <strong>salario del mes</strong>. Un día de salario = salario mensual ÷ 30.</li>
+              <li>Cada <strong>ausencia sin permiso</strong> descuenta un día. Las ausencias con permiso o vacaciones no se descuentan.</li>
+              <li>Trabajar un <strong>feriado</strong> de pago obligatorio suma un día más (se paga doble).</li>
+              <li>Se suman las <strong>horas extra aprobadas</strong> y, si la Fundación lo definió, el recargo nocturno.</li>
+              <li>Es un monto <strong>bruto</strong>: no incluye cargas sociales ni impuesto sobre la renta.</li>
+            </ul>
+          </details>
+        </section>
+
+        <!-- MI CÁLCULO -->
+        <section id="tab-propio" class="seccion" hidden>
+          <div class="tabla-card">
+            <div class="barra-tabla">
+              <div>
+                <h2 style="padding:0">Mi pago del mes</h2>
+                <p id="propio-subtitulo"></p>
+              </div>
+              <button class="btn secundario pequeno no-imprimir" type="button" id="imprimir-propio">Imprimir</button>
+            </div>
+            <div id="propio-desglose" style="padding: 0 18px 18px"></div>
+          </div>
+        </section>
+
+        <!-- FERIADOS -->
+        <section id="tab-feriados" class="seccion" hidden>
+          <div class="tabla-card">
+            <div class="barra-tabla">
+              <div>
+                <h2 style="padding:0">Feriados</h2>
+                <p>En estos días nadie queda ausente y las horas extra se pagan triple.</p>
+              </div>
+              <div class="campo">
+                <label for="anio-feriados">Año</label>
+                <select id="anio-feriados"></select>
+              </div>
+            </div>
+            <div class="tabla-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Descripción</th>
+                    <th>Tipo</th>
+                    <th class="columna-gestion" hidden><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody id="filas-feriados"></tbody>
+              </table>
+            </div>
+            <form id="form-feriado" class="form-linea" novalidate hidden>
+              <div class="campo">
+                <label for="f-fecha">Fecha</label>
+                <input type="date" id="f-fecha" required />
+              </div>
+              <div class="campo">
+                <label for="f-descripcion">Descripción</label>
+                <input type="text" id="f-descripcion" maxlength="150" required placeholder="Nombre del feriado" />
+              </div>
+              <label class="campo-check" for="f-obligatorio">
+                <input type="checkbox" id="f-obligatorio" checked />
+                Pago obligatorio
+              </label>
+              <button class="btn" type="submit">Agregar feriado</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- RECARGO NOCTURNO -->
+        <section id="tab-politica" class="seccion" hidden>
+          <div class="tabla-card">
+            <div class="barra-tabla">
+              <div>
+                <h2 style="padding:0">Recargo nocturno</h2>
+                <p id="politica-actual"></p>
+              </div>
+            </div>
+            <details class="nota" style="margin: 0 18px 16px">
+              <summary><strong>¿Qué es esto?</strong></summary>
+              <p>Es un pago adicional opcional por trabajar en horario nocturno (19:00 a 5:00). La ley no lo exige, porque la
+              jornada nocturna ya es más corta (6 horas). Si la Fundación decide pagarlo, escriba el porcentaje aquí. Cada cambio
+              rige desde que se guarda y queda en el historial.</p>
+            </details>
+            <form id="form-politica" class="form-politica" novalidate>
+              <div class="campo">
+                <label for="p-recargo">Nuevo porcentaje (%)</label>
+                <input type="number" id="p-recargo" min="0" max="100" step="0.01" required />
+              </div>
+              <div class="campo">
+                <label for="p-motivo">Motivo del cambio</label>
+                <input type="text" id="p-motivo" minlength="10" maxlength="500" required placeholder="Ej.: acuerdo de la junta directiva" />
+              </div>
+              <button class="btn" type="submit">Guardar porcentaje</button>
+            </form>
+            <div class="tabla-wrap">
+              <table>
+                <thead>
+                  <tr><th>Vigente desde</th><th class="num">Recargo</th><th>Motivo</th></tr>
+                </thead>
+                <tbody id="filas-politica"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-detalle" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo">
+    <div class="modal-card amplio">
+      <div class="modal-head">
+        <h3 id="detalle-titulo">Detalle del cálculo</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <div id="detalle-desglose"></div>
+      <div class="modal-actions">
+        <button class="btn-cancelar" type="button" id="imprimir-detalle">Imprimir</button>
+        <button class="btn-guardar" type="button" data-close-modal>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/horas-extra-comun.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const HE = window.HorasExtra;
+      const { crear, formato } = HE;
+      const $ = id => document.getElementById(id);
+      const estado = { sesion: null, csrf: '', pestana: null, equipo: null };
+      const JORNADAS = { DIURNA: 'Diurna', MIXTA: 'Mixta', NOCTURNA: 'Nocturna' };
+      const mostrarAviso = (mensaje, tipo) => HE.aviso($('aviso'), mensaje, tipo);
+
+      async function api(ruta, metodo = 'GET', datos) {
+        const respuesta = await fetch('/api/calculo-salarial' + ruta, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': estado.csrf },
+          body: datos === undefined ? undefined : JSON.stringify(datos)
+        });
+        if (!respuesta.headers.get('content-type')?.includes('application/json')) {
+          throw new Error('Su sesión terminó. Inicie sesión nuevamente.');
+        }
+        const json = await respuesta.json();
+        if (!respuesta.ok) throw new Error(json.error || 'No se pudo completar la operación.');
+        return json;
+      }
+
+      const dinero = valor => formato.dinero(valor);
+      const porcentaje = valor => `${Number(valor).toLocaleString('es-CR', { maximumFractionDigits: 2 })} %`;
+      const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+      // -------------------------------------------------------- desglose
+
+      function filaConcepto(concepto, explicacion, monto, clase = '') {
+        return crear('tr', {},
+          crear('td', {}, concepto, explicacion ? crear('small', { texto: explicacion }) : null),
+          crear('td', { clase: `num ${clase}`, texto: monto === null ? '—' : dinero(monto) }));
+      }
+
+      function fechasCortas(lista) {
+        return lista.map(f => formato.fecha(f)).join(', ');
+      }
+
+      /** Dibuja el desglose de un colaborador; lo usan el detalle del equipo y "Mi cálculo". */
+      function renderDesglose(contenedor, d) {
+        const a = d.asistencia;
+        const m = d.montos;
+        const diario = d.salario_diario;
+        const datos = crear('dl', { clase: 'detalle-lista' },
+          crear('dt', { texto: 'Colaborador' }), crear('dd', { texto: d.colaborador.nombre }),
+          crear('dt', { texto: 'Mes' }), crear('dd', { texto: formato.mes(d.mes) }),
+          crear('dt', { texto: 'Horario' }), crear('dd', { texto: d.colaborador.horario || 'Sin horario asignado' }),
+          crear('dt', { texto: 'Salario mensual' }), crear('dd', { texto: dinero(d.salario_mensual) }),
+          crear('dt', { texto: 'Un día de salario' }), crear('dd', { texto: dinero(diario) }),
+          crear('dt', { texto: 'Asistencia' }),
+          crear('dd', { texto: `${plural(a.puntuales, 'día a tiempo', 'días a tiempo')}, ${plural(a.tardanzas, 'tardanza', 'tardanzas')}, ${plural(a.ausencias, 'ausencia', 'ausencias')}` +
+            (a.justificadas ? `, ${plural(a.justificadas, 'día con permiso', 'días con permiso')}` : '') }));
+
+        const cuerpo = crear('tbody');
+        cuerpo.append(filaConcepto('Salario del mes',
+          d.dias_pagados === 30 ? 'Mes completo' : `${plural(d.dias_pagados, 'día', 'días')} desde su ingreso`, m && m.salario_base));
+        const ajustes = [];
+        if (a.ausencias) ajustes.push(filaConcepto('Descuento por ausencias',
+          `${plural(a.ausencias, 'día sin permiso', 'días sin permiso')}: ${fechasCortas(a.fechas_ausencia)}`,
+          m && -m.deduccion_ausencias, 'negativo'));
+        if (d.feriados.laborados.length) ajustes.push(filaConcepto('Feriado trabajado',
+          `Se paga doble: ${fechasCortas(d.feriados.laborados)}`, m && m.recargo_feriado, 'positivo'));
+        if (d.horas_extra.registros) ajustes.push(filaConcepto('Horas extra',
+          `${formato.horas(d.horas_extra.horas)} aprobadas` + (d.horas_extra.horas_feriado ? ` (${formato.horas(d.horas_extra.horas_feriado)} en feriado, pago triple)` : ''),
+          m && m.pago_horas_extra, 'positivo'));
+        if (d.nocturno.porcentaje && d.nocturno.horas) ajustes.push(filaConcepto('Recargo nocturno',
+          `${formato.horas(d.nocturno.horas)} de noche × ${porcentaje(d.nocturno.porcentaje)}`, m && m.recargo_nocturno, 'positivo'));
+        if (!ajustes.length) ajustes.push(crear('tr', {}, crear('td', { colspan: 2, clase: 'puesto-colab', texto: 'Sin descuentos ni pagos adicionales este mes.' })));
+        cuerpo.append(...ajustes, crear('tr', { clase: 'fila-total' },
+          crear('td', { texto: 'Total a pagar' }),
+          crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' })));
+
+        const conceptos = crear('div', { clase: 'tabla-wrap' },
+          crear('table', { clase: 'conceptos' },
+            crear('thead', {}, crear('tr', {}, crear('th', { texto: 'Concepto' }), crear('th', { clase: 'num', texto: 'Monto' }))),
+            cuerpo));
+
+        const partes = [crear('div', { clase: 'desglose' }, datos, conceptos)];
+        if (d.feriados.del_mes.length) {
+          partes.push(crear('p', { clase: 'puesto-colab', texto: 'Feriados del mes: ' +
+            d.feriados.del_mes.map(f => `${formato.fecha(f.fecha)} (${f.descripcion}${f.pago_obligatorio ? '' : ', pago no obligatorio'})`).join('; ') }));
+        }
+        if (d.advertencias.length) {
+          partes.push(crear('ul', { clase: 'advertencias' }, d.advertencias.map(t => crear('li', { texto: t }))));
+        }
+        partes.push(crear('p', { clase: 'puesto-colab', texto: 'Monto bruto: no incluye cargas sociales ni impuesto sobre la renta. Las tardanzas solo se informan, no se rebajan.' }));
+        contenedor.replaceChildren(...partes);
+      }
+
+      // ------------------------------------------------------------ equipo
+
+      function adicionales(m) {
+        return m ? m.recargo_feriado + m.recargo_nocturno + m.pago_horas_extra : null;
+      }
+
+      async function cargarEquipo() {
+        const data = await api('/equipo?mes=' + $('mes').value);
+        estado.equipo = data;
+        const r = data.resumen;
+        $('r-colaboradores').textContent = String(r.colaboradores);
+        $('r-sin-salario').textContent = r.sin_salario ? `${plural(r.sin_salario, 'persona', 'personas')} sin salario registrado` : 'Todos tienen salario registrado';
+        $('r-adicionales').textContent = dinero(r.pago_horas_extra + r.recargo_feriado + r.recargo_nocturno);
+        $('r-deduccion').textContent = r.deduccion_ausencias ? `Descuentos por ausencias: ${dinero(r.deduccion_ausencias)}` : 'Sin descuentos por ausencias';
+        $('r-total').textContent = dinero(r.total_bruto);
+
+        const tbody = $('filas-equipo');
+        if (!data.items.length) {
+          HE.filaVacia(tbody, 5, 'No hay colaboradores activos para este mes.');
+          return;
+        }
+        tbody.replaceChildren(...data.items.map(d => {
+          const m = d.montos;
+          const boton = crear('button', { type: 'button', clase: 'btn secundario pequeno', texto: 'Ver detalle', 'aria-label': `Ver detalle de ${d.colaborador.nombre}` });
+          boton.addEventListener('click', () => abrirDetalle(d));
+          const nombre = crear('td', {},
+            crear('div', { clase: 'nombre-colab', texto: d.colaborador.nombre }),
+            crear('div', { clase: 'puesto-colab', texto: d.colaborador.puesto || '' }),
+            d.advertencias.some(t => t.includes('salario mensual')) ? crear('span', { clase: 'badge alerta', texto: 'Falta registrar salario' }) : null);
+          return crear('tr', {},
+            nombre,
+            crear('td', { clase: `num ${d.asistencia.ausencias ? 'negativo' : ''}`, texto: String(d.asistencia.ausencias) }),
+            crear('td', { clase: 'num', texto: formato.horas(d.horas_extra.horas) }),
+            crear('td', { clase: 'num total', texto: m ? dinero(m.total_bruto) : '—' }),
+            crear('td', {}, boton));
+        }));
+      }
+
+      function abrirDetalle(d) {
+        $('detalle-titulo').textContent = `Cálculo de ${d.colaborador.nombre}`;
+        renderDesglose($('detalle-desglose'), d);
+        HE.abrirModal($('modal-detalle'));
+      }
+
+      function exportar() {
+        const data = estado.equipo;
+        if (!data) return;
+        const encabezados = ['Colaborador', 'Puesto', 'Días pagados', 'Ausencias injustificadas', 'Tardanzas',
+          'Horas extra', 'Horas nocturnas', 'Salario mensual', 'Salario base', 'Deducción por ausencias',
+          'Recargo feriado', 'Recargo nocturno', 'Pago horas extra', 'Total bruto'];
+        const filas = data.items.map(d => {
+          const m = d.montos || {};
+          return [d.colaborador.nombre, d.colaborador.puesto || '', d.dias_pagados, d.asistencia.ausencias,
+            d.asistencia.tardanzas, d.horas_extra.horas, d.nocturno.horas, d.salario_mensual ?? '',
+            m.salario_base ?? '', m.deduccion_ausencias ?? '', m.recargo_feriado ?? '', m.recargo_nocturno ?? '',
+            m.pago_horas_extra ?? '', m.total_bruto ?? ''];
+        });
+        HE.descargarCsv(`calculo-salarial-${data.mes}.csv`, encabezados, filas);
+      }
+
+      // ------------------------------------------------------------ propio
+
+      async function cargarPropio() {
+        const d = await api('/propio?mes=' + $('mes').value);
+        $('propio-subtitulo').textContent = `${formato.mes(d.mes)} · total a pagar ${d.montos ? dinero(d.montos.total_bruto) : '(falta que Administración registre su salario)'}`;
+        renderDesglose($('propio-desglose'), d);
+      }
+
+      // ---------------------------------------------------------- feriados
+
+      async function cargarFeriados() {
+        const data = await api('/feriados?anio=' + $('anio-feriados').value);
+        const gestiona = data.puede_configurar;
+        document.querySelectorAll('.columna-gestion').forEach(n => { n.hidden = !gestiona; });
+        $('form-feriado').hidden = !gestiona;
+        const tbody = $('filas-feriados');
+        if (!data.items.length) {
+          HE.filaVacia(tbody, gestiona ? 4 : 3, gestiona
+            ? 'No hay feriados registrados para este año. Agréguelos con el formulario de abajo.'
+            : 'Administración todavía no ha registrado feriados para este año.');
+          return;
+        }
+        tbody.replaceChildren(...data.items.map(f => {
+          const celdas = [
+            crear('td', { texto: formato.fecha(f.fecha) }),
+            crear('td', { texto: f.descripcion }),
+            crear('td', {}, crear('span', { clase: `badge ${f.pago_obligatorio ? 'ok' : 'neutro'}`,
+              texto: f.pago_obligatorio ? 'Pago obligatorio' : 'Pago no obligatorio' }))
+          ];
+          if (gestiona) {
+            const boton = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Quitar', 'aria-label': `Quitar feriado ${f.descripcion}` });
+            boton.addEventListener('click', () => quitarFeriado(f, boton));
+            celdas.push(crear('td', {}, boton));
+          }
+          return crear('tr', {}, ...celdas);
+        }));
+      }
+
+      async function quitarFeriado(f, boton) {
+        boton.disabled = true;
+        try {
+          await api(`/feriados/${f.id}`, 'DELETE');
+          mostrarAviso(`Se quitó el feriado del ${formato.fecha(f.fecha)}. Puede volver a agregarlo cuando lo necesite.`, 'exito');
+          await recargarTodo();
+        } catch (error) {
+          mostrarAviso(error.message);
+          boton.disabled = false;
+        }
+      }
+
+      async function agregarFeriado(event) {
+        event.preventDefault();
+        const boton = event.submitter || $('form-feriado').querySelector('button');
+        const datos = {
+          fecha: $('f-fecha').value,
+          descripcion: $('f-descripcion').value.trim(),
+          pago_obligatorio: $('f-obligatorio').checked
+        };
+        if (!datos.fecha) return mostrarAviso('Seleccione la fecha del feriado.');
+        if (datos.descripcion.length < 3) return mostrarAviso('Escriba la descripción del feriado (mínimo 3 caracteres).');
+        boton.disabled = true;
+        try {
+          await api('/feriados', 'POST', datos);
+          $('form-feriado').reset();
+          $('f-obligatorio').checked = true;
+          if (datos.fecha.slice(0, 4) !== $('anio-feriados').value) {
+            asegurarAnio(datos.fecha.slice(0, 4));
+            $('anio-feriados').value = datos.fecha.slice(0, 4);
+          }
+          mostrarAviso(`Feriado del ${formato.fecha(datos.fecha)} registrado.`, 'exito');
+          await recargarTodo();
+        } catch (error) {
+          mostrarAviso(error.message);
+        } finally {
+          boton.disabled = false;
+        }
+      }
+
+      function asegurarAnio(anio) {
+        const select = $('anio-feriados');
+        if ([...select.options].some(o => o.value === anio)) return;
+        select.append(crear('option', { value: anio, texto: anio }));
+        [...select.options].sort((a, b) => a.value.localeCompare(b.value)).forEach(o => select.append(o));
+      }
+
+      // ---------------------------------------------------------- política
+
+      async function cargarPolitica() {
+        const data = await api('/politica');
+        const v = data.vigente;
+        $('politica-actual').textContent = `Porcentaje vigente: ${porcentaje(v.recargo_nocturno)}` +
+          (v.vigente_desde ? ` desde el ${formato.fechaHora(v.vigente_desde)}.` : ' (política inicial).');
+        const tbody = $('filas-politica');
+        tbody.replaceChildren(...data.historial.map(p => crear('tr', {},
+          crear('td', { texto: p.vigente_desde ? formato.fechaHora(p.vigente_desde) : 'Inicial' }),
+          crear('td', { clase: 'num', texto: porcentaje(p.recargo_nocturno) }),
+          crear('td', { texto: p.motivo }))));
+      }
+
+      async function guardarPolitica(event) {
+        event.preventDefault();
+        const boton = event.submitter || $('form-politica').querySelector('button');
+        const valor = $('p-recargo').value;
+        const motivo = $('p-motivo').value.trim();
+        if (valor === '' || Number(valor) < 0 || Number(valor) > 100) return mostrarAviso('Ingrese un porcentaje entre 0 y 100.');
+        if (motivo.length < 10) return mostrarAviso('Explique el motivo del cambio (mínimo 10 caracteres).');
+        boton.disabled = true;
+        try {
+          await api('/politica', 'POST', { recargo_nocturno: Number(valor), motivo });
+          $('form-politica').reset();
+          mostrarAviso('Porcentaje de recargo nocturno actualizado. Rige desde este momento.', 'exito');
+          await recargarTodo();
+        } catch (error) {
+          mostrarAviso(error.message);
+        } finally {
+          boton.disabled = false;
+        }
+      }
+
+      // ----------------------------------------------------------- pestañas
+
+      const cargadores = {
+        equipo: cargarEquipo,
+        propio: cargarPropio,
+        configuracion: () => (estado.sesion.gestiona ? Promise.all([cargarFeriados(), cargarPolitica()]) : cargarFeriados())
+      };
+      const SECCIONES = { equipo: ['tab-equipo'], propio: ['tab-propio'], configuracion: ['tab-feriados', 'tab-politica'] };
+
+      async function mostrarPestana(nombre) {
+        estado.pestana = nombre;
+        document.querySelectorAll('.tab').forEach(t => {
+          const activa = t.dataset.tab === nombre;
+          t.classList.toggle('activo', activa);
+          t.setAttribute('aria-selected', String(activa));
+        });
+        document.querySelectorAll('.seccion').forEach(s => {
+          s.hidden = !SECCIONES[nombre].includes(s.id) || (s.id === 'tab-politica' && !estado.sesion.gestiona);
+        });
+        $('exportar').hidden = nombre !== 'equipo';
+        $('mes').closest('.campo').hidden = !['equipo', 'propio'].includes(nombre);
+        try {
+          await cargadores[nombre]();
+        } catch (error) {
+          mostrarAviso(error.message);
+        }
+      }
+
+      async function recargarTodo() {
+        await cargadores[estado.pestana]();
+      }
+
+      function imprimir(enModal) {
+        document.body.classList.toggle('imprimiendo-modal', enModal);
+        window.print();
+        document.body.classList.remove('imprimiendo-modal');
+      }
+
+      async function iniciar() {
+        try {
+          estado.sesion = await api('/sesion');
+          estado.csrf = estado.sesion.csrf;
+        } catch (error) {
+          mostrarAviso(error.message);
+          return;
+        }
+        const s = estado.sesion;
+        $('chip-rol').textContent = s.gestiona ? 'Administración' : 'Mi información';
+        $('mes').max = s.mes_actual;
+        $('mes').value = s.mes_actual;
+        const anio = Number(s.mes_actual.slice(0, 4));
+        for (let a = anio - 2; a <= anio + 1; a += 1) asegurarAnio(String(a));
+        $('anio-feriados').value = String(anio);
+
+        document.querySelector('[data-tab="equipo"]').hidden = !s.gestiona;
+        $('tab-boton-configuracion').textContent = s.gestiona ? 'Configuración' : 'Feriados';
+        document.querySelector('[data-tab="propio"]').hidden = !s.propio;
+        $('pestanas').hidden = false;
+
+        if (!s.gestiona && !s.propio) {
+          mostrarAviso('Su cuenta no está vinculada a un colaborador, por lo que no tiene un cálculo propio. Puede consultar los feriados registrados.', 'info');
+        }
+        document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => mostrarPestana(t.dataset.tab)));
+        $('mes').addEventListener('change', () => {
+          if (!$('mes').value) $('mes').value = s.mes_actual;
+          if ($('mes').value > s.mes_actual) $('mes').value = s.mes_actual;
+          recargarTodo().catch(error => mostrarAviso(error.message));
+        });
+        $('anio-feriados').addEventListener('change', () => cargarFeriados().catch(error => mostrarAviso(error.message)));
+        $('exportar').addEventListener('click', exportar);
+        $('form-feriado').addEventListener('submit', agregarFeriado);
+        $('form-politica').addEventListener('submit', guardarPolitica);
+        $('imprimir-detalle').addEventListener('click', () => imprimir(true));
+        $('imprimir-propio').addEventListener('click', () => imprimir(false));
+        document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => HE.cerrarModal($('modal-detalle'))));
+        $('modal-detalle').addEventListener('click', e => { if (e.target === e.currentTarget) HE.cerrarModal(e.currentTarget); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') HE.cerrarModal($('modal-detalle')); });
+
+        const pedida = new URLSearchParams(location.search).get('seccion');
+        const disponibles = [...document.querySelectorAll('.tab')].filter(t => !t.hidden).map(t => t.dataset.tab);
+        mostrarPestana(disponibles.includes(pedida) ? pedida : disponibles[0]);
+      }
+
+      iniciar();
+    })();
+  </script>
+  <script defer src="../assets/js/app.js"></script>
+  <script src="../assets/js/menu-unificado.js"></script>
+</body>
+</html>

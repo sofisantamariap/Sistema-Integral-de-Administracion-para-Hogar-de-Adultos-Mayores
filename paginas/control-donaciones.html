@@ -42,7 +42,7 @@
     .topbar-acciones { display:flex; align-items:center; gap:12px; }
     .chip-rol { padding:8px 12px; border-radius:999px; background:var(--azul-claro); color:var(--azul-oscuro); font-size:0.78rem; font-weight:700; }
     .boton-notificaciones { position:relative; width:42px; height:42px; border-radius:50%; border:1px solid rgba(86,124,141,0.28); background:var(--blanco); cursor:pointer; box-shadow:var(--sombra-suave); }
-    .boton-notificaciones::before { content:'🔔'; font-size:1rem; }
+    .boton-notificaciones::before { content:''; display:block; width:18px; height:18px; margin:auto; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4156%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%209a6%206%200%201%201%2012%200c0%206%202.5%207.5%202.5%207.5h-17S6%2015%206%209%22/%3E%3Cpath%20d%3D%22M10%2020a2.2%202.2%200%200%200%204%200%22/%3E%3C/svg%3E") center/contain no-repeat; }
     .boton-notificaciones::after { content:''; position:absolute; top:7px; right:7px; width:10px; height:10px; border-radius:50%; background:#f56c5d; border:2px solid var(--blanco); }
     .panel-principal { padding:28px; }
     .encabezado { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:22px; }

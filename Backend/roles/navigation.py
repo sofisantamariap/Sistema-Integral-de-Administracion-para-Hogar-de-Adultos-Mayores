@@ -13,12 +13,15 @@ PAGES = {
     'index.html': frozenset(),
     'gestion-usuarios.html': frozenset({'usuarios.consultar'}),
     'gestion-personal.html': PERSONAL,
+    'mi-asistencia.html': frozenset({'asistencia.propia.marcar', 'reportes.asistencia', 'asistencia.gestionar'}),
     'dashboard/index.html': frozenset({'residentes.consultar'}),
     'adultos-mayores/listado.html': frozenset({'residentes.consultar'}),
     'adultos-mayores/index.html': frozenset({'residentes.crear'}),
     'horas-extra.html': frozenset({'horas.consultar', 'horas.modificar', 'horas.aprobar', 'horas.reportar'}),
     'horas-extra-registro.html': frozenset({'horas.propias.consultar', 'horas.propias.solicitar'}),
     'horas-extra-comprobante.html': frozenset({'horas.propias.exportar', 'horas.reportar'}),
+    # Todos ven su propio cálculo; el del equipo se valida en la API (horas.aprobar + personal.sensible).
+    'calculo-salarial.html': frozenset({'horas.propias.consultar', 'horas.aprobar', 'personal.sensible'}),
     'control-donaciones.html': frozenset({'donaciones.consultar', 'donantes.gestionar'}),
     'reportes-estadisticas.html': frozenset({'reportes.generales', 'reportes.residentes', 'reportes.asistencia', 'reportes.donaciones'}),
     'contenido-institucional.html': frozenset({

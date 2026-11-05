@@ -70,7 +70,7 @@
     .btn-registrar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 14px; background: var(--azul-oscuro); color: var(--blanco); font-weight: 700; box-shadow: var(--sombra-suave); }
     .resumen-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
     .tarjeta { background: var(--blanco); border: 1px solid rgba(86,124,141,0.16); border-radius: var(--radio-card); box-shadow: var(--sombra-suave); padding: 18px; }
-    .icono-tarjeta { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(145deg, #edf5f9, #dce8f0); display: grid; place-items: center; margin-bottom: 14px; }
+    .icono-tarjeta { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(145deg, #edf5f9, #dce8f0); display: grid; place-items: center; margin-bottom: 14px; color: var(--azul-oscuro, #2F4156); } .icono-tarjeta svg { width: 22px; height: 22px; }
     .tarjeta h3 { margin: 0 0 10px; font-size: 0.9rem; color: var(--texto-secundario); font-weight: 700; }
     .numero { margin: 0; font-size: 1.65rem; font-weight: 700; color: var(--azul-oscuro); }
     .subtexto { margin: 6px 0 0; color: var(--texto-secundario); font-size: 0.82rem; }
@@ -157,10 +157,10 @@
         </section>
 
         <section class="resumen-grid" aria-label="Tarjetas de resumen">
-          <article class="tarjeta"><div class="icono-tarjeta">👥</div><h3>Total registrados</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta">✅</div><h3>Activos</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta">⚠️</div><h3>En observación</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta">🛏️</div><h3>Habitaciones libres</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.4c2.4-.3 4.3 1.2 4.9 4"/></svg></div><h3>Total registrados</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/></svg></div><h3>Activos</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/></svg></div><h3>En observación</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-3"/><path d="M7 13v-2.5A1.5 1.5 0 0 1 8.5 9h3a1.5 1.5 0 0 1 1.5 1.5V13"/></svg></div><h3>Habitaciones libres</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
         </section>
 
         <section class="panel-filtros">

@@ -27,6 +27,7 @@ from conexion import obtener_conexion
 from roles.api import actor_id, body, service
 from roles.service import DomainError, one, rows
 from . import calculo
+from Planilla.feriados import es_feriado_obligatorio
 
 bp = Blueprint('horas_extra', __name__, url_prefix='/api/horas-extra')
 TZ = ZoneInfo('America/Costa_Rica')
@@ -262,9 +263,6 @@ def validar(cur, data, cid, excluir=None):
         raise DomainError('Seleccione el motivo de las horas extra.')
     motivo = texto(data, 'motivo', 'Detalle del motivo', 500, minimo=10)
     observaciones = texto(data, 'observaciones', 'Observaciones', 500, obligatorio=False)
-    feriado = data.get('es_feriado', False)
-    if not isinstance(feriado, bool):
-        raise DomainError('Indique si la fecha es feriado.')
 
     c = colaborador(cur, cid)
     if c['estado'] != 'ACTIVO':
@@ -299,6 +297,9 @@ def validar(cur, data, cid, excluir=None):
         raise DomainError(
             f'La jornada ordinaria más las horas extra no puede superar {calculo.MAXIMO_DIARIO} horas por día. '
             f'Disponible para esa fecha: {disponible:.2f} h.')
+
+    # El feriado lo define el catálogo que registra Administración, no el formulario.
+    feriado = es_feriado_obligatorio(cur, fecha)
 
     return {
         'fecha': fecha,
@@ -526,17 +527,20 @@ def resolver(rid):
         if reg['estado_permiso'] != 'PENDIENTE':
             raise DomainError('El registro ya fue resuelto.', 409)
         valor = factor = pago = None
+        feriado = bool(reg.get('es_feriado'))
         if estado == 'APROBADO':
+            # Se confirma contra el catálogo vigente por si el feriado se registró después de la solicitud.
+            feriado = es_feriado_obligatorio(cur, solo_fecha(reg['fecha']))
             detalle_pago = calculo.desglose(Decimal(str(reg['cantidad_horas'] or 0)), reg.get('salario_mensual'),
-                                            reg.get('horario'), bool(reg.get('es_feriado')))
+                                            reg.get('horario'), feriado)
             if detalle_pago['valor_hora'] is None:
                 raise DomainError('Registre el salario mensual del colaborador antes de aprobar.', 409)
             valor, factor, pago = detalle_pago['valor_hora'], detalle_pago['factor'], detalle_pago['monto']
         cur.execute('''UPDATE horas_extra SET estado_permiso=:estado, observacion_resolucion=:observacion,
                 valor_hora=:valor, factor_pago=:factor, pago_extra=:pago, fecha_resolucion=:fecha,
-                resuelto_por=:usuario, notificacion_leida=0
+                resuelto_por=:usuario, notificacion_leida=0, es_feriado=:feriado
             WHERE id_hora_extra=:id''', estado=estado, observacion=observacion, valor=valor, factor=factor,
-            pago=pago, fecha=now(), usuario=actor['id_usuario'], id=rid)
+            pago=pago, fecha=now(), usuario=actor['id_usuario'], feriado=int(feriado), id=rid)
         return jsonify(ok=True, estado=estado, monto=pago)
 
 

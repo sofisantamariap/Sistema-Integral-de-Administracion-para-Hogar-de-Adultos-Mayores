@@ -115,8 +115,29 @@
       height: 46px;
       border-radius: 12px;
       background: #e8f0f5;
-      font-size: 23px;
+      color: var(--azul, #2F4156);
       margin-bottom: 16px;
+    }
+
+    .icono svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    a.tarjeta {
+      color: inherit;
+      text-decoration: none;
+      transition: .2s;
+    }
+
+    a.tarjeta:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(47,65,86,.1);
     }
 
     .tarjeta h3 {
@@ -264,7 +285,7 @@
   <div class="contenido">
 
     <header class="topbar">
-      <strong>Dashboard / Panel principal</strong>
+      <strong>Inicio / Panel principal</strong>
       <span class="rol" id="rolUsuario">Cargando sesión...</span>
     </header>
 
@@ -279,45 +300,37 @@
         </p>
       </section>
 
-      <h2 class="titulo-seccion">Resumen general</h2>
+      <h2 class="titulo-seccion" id="tituloResumen" hidden>Resumen de hoy</h2>
 
-      <section class="tarjetas">
+      <section class="tarjetas" id="resumenHoy">
 
-        <article class="tarjeta">
-          <div class="icono">👥</div>
-          <h3>Residentes registrados</h3>
-          <p class="numero" id="totalResidentes">—</p>
-          <small id="estadoResidentes">
-            Pendiente de conexión con Oracle
-          </small>
-        </article>
+        <a class="tarjeta" id="tarjetaMiAsistencia" href="/paginas/mi-asistencia.html" hidden>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Mi asistencia de hoy</h3>
+          <p class="numero" id="valorMiAsistencia">—</p>
+          <small id="detalleMiAsistencia">Cargando…</small>
+        </a>
 
-        <article class="tarjeta">
-          <div class="icono">📅</div>
-          <h3>Asistencia del personal</h3>
-          <p class="numero" id="totalAsistencia">—</p>
-          <small>
-            Pendiente de conexión con Oracle
-          </small>
-        </article>
+        <a class="tarjeta" id="tarjetaEquipo" href="/paginas/mi-asistencia.html" hidden>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.3c2.6-.4 4.5 1.3 5 4.2"/></svg></div>
+          <h3>Personal presente hoy</h3>
+          <p class="numero" id="valorEquipo">—</p>
+          <small id="detalleEquipo">Cargando…</small>
+        </a>
 
-        <article class="tarjeta">
-          <div class="icono">⏰</div>
-          <h3>Horas extra pendientes</h3>
-          <p class="numero" id="totalHoras">—</p>
-          <small>
-            Pendiente de conexión con Oracle
-          </small>
-        </article>
+        <a class="tarjeta" id="tarjetaHoras" href="/paginas/horas-extra.html" hidden>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10"/><path d="M8 3c0 4 4 5 4 9s-4 5-4 9M16 3c0 4-4 5-4 9s4 5 4 9"/></svg></div>
+          <h3>Horas extra por aprobar</h3>
+          <p class="numero" id="valorHoras">—</p>
+          <small id="detalleHoras">Cargando…</small>
+        </a>
 
-        <article class="tarjeta">
-          <div class="icono">📋</div>
-          <h3>Permisos y vacaciones</h3>
-          <p class="numero" id="totalPermisos">—</p>
-          <small>
-            Pendiente de conexión con Oracle
-          </small>
-        </article>
+        <a class="tarjeta" id="tarjetaSolicitudes" href="/paginas/gestion-personal.html?accion=permisos#solicitudes" hidden>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9 15 2 2 4-4"/></svg></div>
+          <h3>Permisos y vacaciones por revisar</h3>
+          <p class="numero" id="valorSolicitudes">—</p>
+          <small id="detalleSolicitudes">Cargando…</small>
+        </a>
 
       </section>
 
@@ -326,8 +339,19 @@
       <section class="accesos" id="accesosRapidos">
 
         <a class="acceso"
+           href="/paginas/mi-asistencia.html">
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div>
+            <strong>Marcar asistencia</strong>
+            <span class="descripcion">
+              Registrar mi entrada y salida de hoy
+            </span>
+          </div>
+        </a>
+
+        <a class="acceso"
            href="/paginas/adultos-mayores/index.html">
-          <div class="icono">➕</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19.5c.7-3.4 3.2-5.3 6.5-5.3 1.4 0 2.6.3 3.6.9"/><path d="M18 14v6M15 17h6"/></svg></div>
           <div>
             <strong>Registrar residente</strong>
             <span class="descripcion">
@@ -338,7 +362,7 @@
 
         <a class="acceso"
            href="/paginas/dashboard/index.html">
-          <div class="icono">👥</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></div>
           <div>
             <strong>Listado de residentes</strong>
             <span class="descripcion">
@@ -349,7 +373,7 @@
 
         <a class="acceso"
            href="/paginas/gestion-personal.html">
-          <div class="icono">📅</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/></svg></div>
           <div>
             <strong>Gestión del personal</strong>
             <span class="descripcion">
@@ -360,18 +384,18 @@
 
         <a class="acceso"
            href="/paginas/horas-extra-registro.html">
-          <div class="icono">⏰</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10"/><path d="M8 3c0 4 4 5 4 9s-4 5-4 9M16 3c0 4-4 5-4 9s4 5 4 9"/></svg></div>
           <div>
-            <strong>Horas extra</strong>
+            <strong>Mis horas extra</strong>
             <span class="descripcion">
-              Registro y consulta de horas extra
+              Registrar y consultar mis horas extra
             </span>
           </div>
         </a>
 
         <a class="acceso"
            href="/paginas/reportes-estadisticas.html">
-          <div class="icono">📊</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="13" width="3" height="4" rx="1"/></svg></div>
           <div>
             <strong>Reportes y estadísticas</strong>
             <span class="descripcion">
@@ -382,7 +406,7 @@
 
         <a class="acceso"
            href="/paginas/gestion-usuarios.html">
-          <div class="icono">⚙️</div>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
           <div>
             <strong>Gestión de usuarios</strong>
             <span class="descripcion">
@@ -415,6 +439,70 @@
 <script defer src="/assets/js/menu-unificado.js"></script>
 
 <script>
+  // Resumen con datos reales; cada tarjeta aparece solo si el usuario tiene permiso.
+  async function leer(ruta) {
+    const r = await fetch(ruta, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const tipo = r.headers.get('content-type') || '';
+    const json = tipo.includes('application/json') ? await r.json() : {};
+    if (!r.ok) throw new Error(json.error || 'No disponible');
+    return json;
+  }
+
+  function tarjeta(id, valor, detalle) {
+    document.getElementById('valor' + id).textContent = valor;
+    document.getElementById('detalle' + id).textContent = detalle;
+  }
+
+  function mostrarTarjeta(id) {
+    document.getElementById('tarjeta' + id).hidden = false;
+    document.getElementById('tituloResumen').hidden = false;
+  }
+
+  async function cargarResumen(permisos) {
+    const tiene = (...codigos) => codigos.some(c => permisos.has(c));
+    const hora = iso => (iso ? iso.slice(11, 16) : '');
+    const tareas = [];
+
+    if (tiene('asistencia.propia.marcar')) {
+      tareas.push(leer('/api/personal/asistencia/mi-dia').then(d => {
+        mostrarTarjeta('MiAsistencia');
+        if (d.entrada && d.salida) tarjeta('MiAsistencia', 'Completa', `Entrada ${hora(d.entrada)} · Salida ${hora(d.salida)}`);
+        else if (d.entrada) tarjeta('MiAsistencia', hora(d.entrada), 'Entrada registrada. Falta marcar la salida.');
+        else if (d.labora_hoy && d.estado === 'SIN_MARCAR') tarjeta('MiAsistencia', 'Sin marcar', `Su horario de hoy: ${d.horario}`);
+        else tarjeta('MiAsistencia', 'Libre', d.feriado ? `Feriado: ${d.feriado}` : 'Hoy no tiene jornada asignada.');
+      }).catch(() => {}));
+    }
+
+    if (tiene('reportes.asistencia', 'asistencia.gestionar')) {
+      tareas.push(leer('/api/personal/asistencia/hoy').then(d => {
+        mostrarTarjeta('Equipo');
+        const r = d.resumen;
+        const presentes = r.PUNTUAL + r.TARDANZA;
+        const esperados = presentes + r.SIN_MARCAR + r.POR_LLEGAR + r.AUSENCIA;
+        tarjeta('Equipo', `${presentes} de ${esperados}`,
+          r.TARDANZA ? `${r.TARDANZA} llegaron tarde · ${r.SIN_MARCAR} sin marcar` : `${r.SIN_MARCAR} sin marcar todavía`);
+      }).catch(() => {}));
+    }
+
+    if (tiene('horas.consultar', 'horas.reportar')) {
+      tareas.push(leer('/api/horas-extra/resumen-mensual').then(d => {
+        mostrarTarjeta('Horas');
+        const n = d.pendientes.cantidad;
+        tarjeta('Horas', String(n), n ? `${d.pendientes.horas.toLocaleString('es-CR')} h esperando aprobación` : 'Todo está al día');
+      }).catch(() => {}));
+    }
+
+    if (tiene('permisos.gestionar', 'vacaciones.gestionar')) {
+      tareas.push(leer('/api/personal/solicitudes').then(d => {
+        mostrarTarjeta('Solicitudes');
+        const n = d.items.filter(i => i.estado_aprobacion === 'PENDIENTE').length;
+        tarjeta('Solicitudes', String(n), n ? 'Esperando su respuesta' : 'Todo está al día');
+      }).catch(() => {}));
+    }
+
+    await Promise.all(tareas);
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     const estado = document.getElementById('estadoSistema');
 
@@ -448,6 +536,8 @@
         datos.rol || 'Usuario';
 
       estado.textContent = 'Sesión activa';
+
+      cargarResumen(new Set(datos.permisos || [])).catch(error => console.error(error));
 
       // Respetar las páginas autorizadas por Flask.
       if (Array.isArray(datos.paginas)) {
