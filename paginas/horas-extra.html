@@ -990,7 +990,9 @@
         return HE.rangoDeMes(hoy.slice(0, 7));
       }
 
+      let ultimaConsulta = 0;
       async function cargarRegistros() {
+        const consulta = ++ultimaConsulta;
         const { desde, hasta } = rangoSeleccionado();
         if (!desde || !hasta) return;
         const parametros = new URLSearchParams({
@@ -1001,6 +1003,7 @@
           tipo: $('tipo').value
         });
         const datos = await HE.api(`/registros?${parametros}`);
+        if (consulta !== ultimaConsulta) return;
         estado.registros = datos.items;
         estado.veMontos = datos.ve_montos;
         estado.pagina = 1;
@@ -1181,7 +1184,22 @@
             : await HE.api('/registros', 'POST', datos);
           HE.cerrarModal($('modal-horas'));
           mostrarAviso(`Registro guardado: ${formato.horas(respuesta.horas)} (${HE.TIPOS[respuesta.tipo].toLowerCase()}), pendiente de aprobación.`, 'exito');
-          await cargarRegistros();
+          // Mostrar el mes y estado del registro que acaba de persistir el servidor.
+          const rango = HE.rangoDeMes(datos.fecha.slice(0, 7));
+          $('fecha').value = 'personalizado';
+          $('desde').value = rango.desde;
+          $('hasta').value = rango.hasta;
+          $('rango-personalizado').hidden = false;
+          ['buscador', 'puesto', 'tipo'].forEach(id => { $(id).value = ''; });
+          estado.pestana = 'PENDIENTE';
+          document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.toggle('activo', tab.dataset.estado === 'PENDIENTE');
+          });
+          try {
+            await cargarRegistros();
+          } catch (error) {
+            mostrarAviso(`El registro quedó guardado, pero no se pudo actualizar el historial: ${error.message} Recargue la página; no vuelva a registrar la misma solicitud.`, 'info');
+          }
         } catch (error) {
           HE.aviso($('aviso-modal-horas'), error.message);
         } finally {

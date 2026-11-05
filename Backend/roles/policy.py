@@ -43,24 +43,6 @@ module("Reportes", [
     ("reportes.exportar", "Exportar información autorizada", True),
 ])
 CORE = frozenset({"roles.consultar", "roles.modificar", "roles.permisos", "usuarios.roles"})
-DEFAULTS = {
-    "Administrador": {p["code"] for p in CATALOG if not p["sensitive"]},
-    "Colaborador": {"horas.propias.consultar", "horas.propias.solicitar"},
-    "Consulta": {"reportes.generales"},
-}
-# Roles operativos independientes.
-# Módulo 2: RF-FD34/35/36 (registro propio), RF-FD42/43 (consulta propia).
-SEPARATE_ROLES = ('Empleado', 'Secretaria', 'Secretario', 'Funcionario')
-for role_name in SEPARATE_ROLES:
-    DEFAULTS[role_name] = {'horas.propias.consultar', 'horas.propias.solicitar'}
-DESCRIPTIONS = {
-    "Administrador": "Administración operativa y de accesos. Los permisos sensibles requieren asignación explícita.",
-    "Colaborador": "Consulta y solicitudes propias. Accesos adicionales según responsabilidades.",
-    "Consulta": "Lectura de reportes generales sin datos personales o médicos.",
-}
-for role_name in SEPARATE_ROLES:
-    DESCRIPTIONS[role_name] = f'{role_name}: registro de horas extra propias y consulta de pendientes e historial propio.'
-
 # Conserva los códigos anteriores para no romper las asignaciones.
 module('Seguridad', [
     ('roles.estado', 'Activar y desactivar roles', False),
@@ -114,26 +96,25 @@ OWN = {'horas.propias.consultar','horas.propias.solicitar','horas.propias.modifi
        'permisos.propios.solicitar','vacaciones.propias.solicitar','ausencias.propias.consultar'}
 LEGACY_CODES = {'contenido.consultar','contenido.crear','contenido.modificar','contenido.desactivar','reportes.generales'}
 
-# Únicos cuatro roles operativos definidos para el sistema según lo solicitado.
+# Cinco roles operativos. Las operaciones propias están disponibles para todos.
+CLINICAL = {'residentes.medico.consultar', 'residentes.medico.modificar',
+            'residentes.expediente.consultar', 'residentes.expediente.imprimir'}
 DEFAULTS = {
-    'Administrador': ({p['code'] for p in CATALOG} - LEGACY_CODES),
-    'Secretaria': OWN | {
-        'residentes.consultar', 'residentes.movimientos.fechas',
-        'residentes.visitas.gestionar', 'residentes.familiares.gestionar',
-        'horas.consultar', 'horas.modificar', 'personal.consultar',
+    'Administrador': {p['code'] for p in CATALOG} - LEGACY_CODES - CLINICAL,
+    'Colaborador': OWN | {
+        'horas.consultar', 'horas.modificar', 'horas.desactivar', 'horas.reportar',
+        'personal.consultar', 'asistencia.gestionar', 'permisos.gestionar',
+        'vacaciones.gestionar', 'reportes.asistencia',
     },
-    'Enfermeria': OWN | {
-        'residentes.consultar', 'residentes.medico.consultar',
-        'residentes.medico.modificar', 'residentes.expediente.consultar',
-        'residentes.expediente.imprimir', 'residentes.familiares.gestionar',
-    },
-    'Funcionario': OWN | {
-        'horas.consultar', 'horas.modificar', 'personal.consultar',
-    },
+    'Empleado': OWN | CLINICAL | {'residentes.consultar'},
+    'Secretario': OWN | {'residentes.consultar', 'residentes.movimientos.fechas',
+                        'residentes.visitas.gestionar'},
+    'Funcionario': set(OWN),
 }
 DESCRIPTIONS = {
-    'Administrador': 'Administración integral del sistema, usuarios, roles y módulos.',
-    'Secretaria': 'Gestión de ingresos y salidas, visitas autorizadas y tareas administrativas asignadas.',
-    'Enfermeria': 'Consulta y actualización de expedientes e información médica de residentes.',
-    'Funcionario': 'Funciones laborales propias, asistencia y registro de horas extra según permisos asignados.',
+    'Administrador': 'Administración del sistema y del equipo, sin acceso clínico.',
+    'Colaborador': 'Gestión de horas extra, asistencia, permisos y vacaciones del equipo.',
+    'Empleado': 'Información médica, expediente completo y operaciones laborales propias.',
+    'Secretario': 'Fechas de ingreso y salida, visitas autorizadas y operaciones propias.',
+    'Funcionario': 'Horas extra y operaciones laborales propias.',
 }

@@ -6,7 +6,7 @@
   const entries = [
 {name:'Adultos mayores',icon:'♙',children:[['Registrar residente','adultos-mayores/index.html'],['Listado y expedientes','adultos-mayores/listado.html']]},
     {name:'Gestión del personal',icon:'♧',children:[['Asistencia','personal:asistencia'],['Permisos laborales','personal:permisos'],['Vacaciones','personal:vacaciones'],['Horarios','personal:horarios']]},
-    {name:'Horas extra',icon:'◷',children:[['Registro y consulta','horas-extra-registro.html'],['Aprobación','horas-extra.html'],['Historial y reportes','horas-extra-registro.html#historial']]},
+    {name:'Horas extra',icon:'◷',children:[['Registro y consulta','horas-extra-registro.html'],['Aprobación','horas-extra.html']]},
     {name:'Administración',icon:'⚙',children:[['Gestión de usuarios','gestion-usuarios.html'],['Roles y permisos','/roles/'],['Asignación de roles','role:users'],['Historial de cambios','role:history']]}
   ];
   const personalOwn=['asistencia.propia.marcar','permisos.propios.solicitar','vacaciones.propias.solicitar','ausencias.propias.consultar'];

@@ -560,10 +560,13 @@
         pintarTendencia(resumen.meses);
       }
 
+      let ultimaConsulta = 0;
       async function cargarHistorial() {
+        const consulta = ++ultimaConsulta;
         const { desde, hasta } = HE.rangoDeMes($('filtro-mes').value);
         const filtro = $('filtro-estado').value;
         const datos = await HE.api(`/registros?propios=1&desde=${desde}&hasta=${hasta}&estado=${filtro}`);
+        if (consulta !== ultimaConsulta) return;
         estado.registros = datos.items;
         estado.pagina = 1;
         pintarHistorial();
@@ -603,7 +606,12 @@
           limpiarFormulario();
           mostrarAviso(`${editando ? 'Solicitud actualizada' : 'Solicitud registrada'}: ${formato.horas(respuesta.horas)} (${HE.TIPOS[respuesta.tipo].toLowerCase()}). Queda pendiente de aprobación.`, 'exito');
           $('filtro-mes').value = datos.fecha.slice(0, 7);
-          await recargar();
+          $('filtro-estado').value = '';
+          try {
+            await recargar();
+          } catch (error) {
+            mostrarAviso(`La solicitud quedó guardada, pero no se pudo actualizar la pantalla: ${error.message} Recargue el historial; no vuelva a registrar la misma solicitud.`, 'info');
+          }
         } catch (error) {
           mostrarAviso(error.message);
         } finally {

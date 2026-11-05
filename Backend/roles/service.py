@@ -1,7 +1,7 @@
 import hashlib
 import json
 from contextlib import contextmanager
-from .policy import CORE
+from .policy import CORE, DEFAULTS
 
 
 class DomainError(Exception):
@@ -24,9 +24,9 @@ def ids(value):
 
 def role_fields(data):
     name, description = data.get("nombre"), data.get("descripcion", "")
-    allowed_roles = {"administrador", "secretaria", "enfermeria", "funcionario"}
+    allowed_roles = {name.casefold() for name in DEFAULTS}
     if not isinstance(name, str) or name.strip().casefold() not in allowed_roles:
-        raise DomainError("Solo se permiten estos roles: Administrador, Secretaria, Enfermeria y Funcionario.")
+        raise DomainError("Solo se permiten estos roles: Administrador, Colaborador, Empleado, Secretario y Funcionario.")
     if not isinstance(description, str) or len(description.strip()) > 500:
         raise DomainError("La descripción admite hasta 500 caracteres.")
     return name.strip(), description.strip()
