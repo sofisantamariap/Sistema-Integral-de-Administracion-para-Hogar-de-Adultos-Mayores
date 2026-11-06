@@ -58,6 +58,8 @@ def personal(tmp_path, monkeypatch):
             clase_solicitud TEXT, tipo_permiso TEXT, fecha_inicio TEXT, fecha_fin TEXT,
             motivo TEXT, estado_aprobacion TEXT, dias_solicitados INTEGER,
             fecha_resolucion TEXT, resuelto_por INTEGER, notificacion_leida INTEGER DEFAULT 1);
+        CREATE TABLE feriados (id_feriado INTEGER PRIMARY KEY, fecha TEXT UNIQUE, descripcion TEXT,
+            pago_obligatorio INTEGER, estado TEXT);
         CREATE TABLE dual (dummy INTEGER);
         INSERT INTO dual VALUES (1);
         INSERT INTO usuarios VALUES (1, 1), (2, 2);
@@ -240,3 +242,41 @@ def test_rejection_needs_no_type_and_keeps_absence(personal):
     assert send(client, '/asistencia/cerrar', {}).status_code == 200
     with sqlite3.connect(path) as con:
         assert con.execute("SELECT estado_asistencia FROM asistencia WHERE id_colaborador=2 AND fecha='2026-10-14'").fetchone()[0] == 'AUSENCIA'
+
+
+def test_closure_skips_mandatory_holidays(personal):
+    client, path, _ = personal
+    with sqlite3.connect(path) as con:
+        con.execute("INSERT INTO feriados VALUES (1, '2026-10-13', 'Feriado de prueba', 1, 'ACTIVO')")
+        con.execute("INSERT INTO feriados VALUES (2, '2026-10-14', 'Feriado no obligatorio', 0, 'ACTIVO')")
+    admin(client)
+    # Del 12 al 14 de octubre son 3 días laborales por persona; el 13 es feriado de pago obligatorio.
+    assert send(client, '/asistencia/cerrar', {}).json['registros_nuevos'] == 4
+    with sqlite3.connect(path) as con:
+        assert con.execute("SELECT COUNT(*) FROM asistencia WHERE fecha='2026-10-13'").fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM asistencia WHERE fecha='2026-10-14'").fetchone()[0] == 2
+
+
+def test_my_day_and_team_today(personal, monkeypatch):
+    client, path, _ = personal
+    day = client.get('/api/personal/asistencia/mi-dia').json
+    assert day['estado'] == 'SIN_MARCAR' and day['horario'] == '08:00 - 17:00' and day['labora_hoy']
+    assert send(client, '/asistencia/marcar', {'accion': 'entrada'}).status_code == 200
+    day = client.get('/api/personal/asistencia/mi-dia').json
+    assert day['estado'] == 'PUNTUAL' and day['entrada'] == '2026-10-15T08:00:00' and day['salida'] is None
+    assert client.get('/api/personal/asistencia/hoy').status_code == 403
+    admin(client)
+    team = client.get('/api/personal/asistencia/hoy').json
+    assert {i['nombre']: i['estado'] for i in team['items']} == {
+        'Persona de prueba A': 'SIN_MARCAR', 'Persona de prueba B': 'PUNTUAL'}
+    assert team['resumen']['PUNTUAL'] == 1 and team['resumen']['SIN_MARCAR'] == 1
+    with sqlite3.connect(path) as con:
+        con.execute("INSERT INTO feriados VALUES (1, '2026-10-15', 'Feriado de prueba', 1, 'ACTIVO')")
+    team = client.get('/api/personal/asistencia/hoy').json
+    assert team['items'][0]['estado'] == 'FERIADO' and team['items'][0]['feriado'] == 'Feriado de prueba'
+    with sqlite3.connect(path) as con:
+        con.execute("UPDATE feriados SET estado='INACTIVO'")
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 15, 7, 30))
+    assert client.get('/api/personal/asistencia/hoy').json['items'][0]['estado'] == 'POR_LLEGAR'
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 17, 9))  # sábado
+    assert client.get('/api/personal/asistencia/hoy').json['items'][0]['estado'] == 'LIBRE'

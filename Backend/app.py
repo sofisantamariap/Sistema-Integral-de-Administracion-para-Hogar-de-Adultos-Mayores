@@ -9,6 +9,7 @@ import usuarios_api
 from Personal import api as personal_api
 from HorasExtra import api as horas_extra_api
 from Donaciones import api as donaciones_api
+from Planilla import api as calculo_salarial_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 from roles.navigation import allowed_pages
@@ -36,6 +37,7 @@ integrate_roles(app)
 personal_api.init_app(app)
 horas_extra_api.init_app(app)
 donaciones_api.init_app(app)
+calculo_salarial_api.init_app(app)
 
 
 @app.route("/")
@@ -76,9 +78,11 @@ def sesion_actual():
 if __name__ == "__main__":
     from preparar_personal import preparar_personal
     from preparar_horas_extra import preparar_horas_extra
+    from preparar_calculo_salarial import preparar_calculo_salarial
     from Personal.cierre import iniciar_cierre
     preparar_personal()
     preparar_horas_extra()
+    preparar_calculo_salarial()
     iniciar_cierre(app)
     puerto = int(os.getenv("FLASK_PORT", "5000"))
     depurar = os.getenv("FLASK_ENV") != "production"

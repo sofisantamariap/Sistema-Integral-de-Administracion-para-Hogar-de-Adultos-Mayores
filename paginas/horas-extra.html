@@ -209,8 +209,7 @@
       box-shadow: var(--sombra-suave);
     }
     .boton-notificaciones::before {
-      content: '🔔';
-      font-size: 1rem;
+      content:''; display:block; width:18px; height:18px; margin:auto; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4156%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%209a6%206%200%201%201%2012%200c0%206%202.5%207.5%202.5%207.5h-17S6%2015%206%209%22/%3E%3Cpath%20d%3D%22M10%2020a2.2%202.2%200%200%200%204%200%22/%3E%3C/svg%3E") center/contain no-repeat;
     }
     .boton-notificaciones::after {
       content: '';
@@ -553,6 +552,7 @@
     .form-grid-modal input[readonly] { background: #f1f6f9; font-weight: 700; }
     .form-grid-modal .campo-check { flex-direction: row; align-items: center; gap: 10px; color: var(--texto-principal); }
     .form-grid-modal .campo-check input { width: 18px; height: 18px; accent-color: var(--azul-oscuro); }
+    .form-grid-modal .aviso-feriado { display: flex; margin: 0; font-size: 0.84rem; font-weight: 600; }
     .vista-previa {
       margin-top: 14px;
       padding: 12px 14px;
@@ -848,7 +848,7 @@
               <option value="">Seleccione</option>
             </select>
           </label>
-          <label class="full campo-check"><input type="checkbox" name="es_feriado" id="modal-feriado" /> Las horas se laboraron en un día feriado</label>
+          <p class="full campo-check aviso-feriado" id="modal-aviso-feriado" role="status" aria-live="polite">Seleccione la fecha para saber si es feriado.</p>
           <label class="full">Detalle del motivo<textarea name="motivo" id="modal-motivo" rows="3" maxlength="500" required></textarea></label>
           <label class="full">Observaciones <span class="ayuda">(opcional)</span><textarea name="observaciones" id="modal-observaciones" rows="2" maxlength="500"></textarea></label>
         </div>
@@ -974,7 +974,8 @@
         editando: null,
         resolviendo: null,
         colaborador: null,
-        veMontos: false
+        veMontos: false,
+        feriadoModal: null
       };
 
       const mostrarAviso = (mensaje, tipo) => HE.aviso($('aviso-horas'), mensaje, tipo);
@@ -1039,8 +1040,18 @@
         return (esPropio(item) && estado.sesion.puede(propio)) || estado.sesion.puede(equipo);
       }
 
+      const trazo = cuerpo => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cuerpo}</svg>`;
+      const ICONOS_ACCION = {
+        '✓': trazo('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+        '✕': trazo('<path d="M6 6l12 12M18 6 6 18"/>'),
+        '✎': trazo('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+        '🗑': trazo('<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+        '🧾': trazo('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')
+      };
+
       function botonIcono(texto, etiqueta, clase, accion, item) {
-        const boton = crear('button', { type: 'button', clase: `icon-btn ${clase}`, 'aria-label': etiqueta, title: etiqueta, texto });
+        const boton = crear('button', { type: 'button', clase: `icon-btn ${clase}`, 'aria-label': etiqueta, title: etiqueta });
+        boton.innerHTML = ICONOS_ACCION[texto] || '';
         boton.addEventListener('click', () => Promise.resolve(accion(item)).catch(error => mostrarAviso(error.message)));
         return boton;
       }
@@ -1119,12 +1130,23 @@
           return;
         }
         const { reglas } = estado.sesion;
-        const feriado = $('modal-feriado').checked;
+        const feriado = Boolean(estado.feriadoModal);
         caja.replaceChildren(
           crear('strong', { texto: `${formato.horas(intervalo.horas)} · ${HE.TIPOS[intervalo.tipo].toLowerCase()}` }),
           `. Se pagan a ${feriado ? 'triple por ser feriado' : 'tiempo y medio'}. `,
           `La jornada ordinaria más las horas extra no puede superar ${reglas.maximo_diario} horas por día.`
         );
+      }
+
+      let consultaFeriado = 0;
+      async function revisarFeriado() {
+        const fecha = $('modal-fecha').value;
+        const numero = ++consultaFeriado;
+        const feriado = await HE.feriadoDe(fecha);
+        if (numero !== consultaFeriado) return;
+        estado.feriadoModal = feriado;
+        $('modal-aviso-feriado').textContent = HE.textoFeriado(fecha, feriado);
+        calcularHoras();
       }
 
       function abrirRegistro() {
@@ -1134,7 +1156,7 @@
         $('modal-colaborador').disabled = false;
         $('modal-horas-titulo').textContent = 'Registrar horas extra';
         $('modal-fecha').max = HE.hoy();
-        calcularHoras();
+        revisarFeriado();
         HE.abrirModal($('modal-horas'));
       }
 
@@ -1152,9 +1174,8 @@
         $('modal-categoria').value = item.categoria || '';
         $('modal-motivo').value = item.motivo || '';
         $('modal-observaciones').value = item.observaciones || '';
-        $('modal-feriado').checked = item.es_feriado;
         $('modal-horas-titulo').textContent = `Editar solicitud de ${item.colaborador}`;
-        calcularHoras();
+        revisarFeriado();
         HE.abrirModal($('modal-horas'));
       }
 
@@ -1169,8 +1190,7 @@
             hora_fin: $('modal-fin').value,
             categoria: $('modal-categoria').value,
             motivo: $('modal-motivo').value.trim(),
-            observaciones: $('modal-observaciones').value.trim(),
-            es_feriado: $('modal-feriado').checked
+            observaciones: $('modal-observaciones').value.trim()
           };
           if (!estado.editando) {
             if (!$('modal-colaborador').value) throw new Error('Seleccione el colaborador.');
@@ -1410,7 +1430,8 @@
         });
 
         $('abrir-registro').addEventListener('click', abrirRegistro);
-        ['modal-inicio', 'modal-fin', 'modal-feriado'].forEach(id => $(id).addEventListener('change', calcularHoras));
+        ['modal-inicio', 'modal-fin'].forEach(id => $(id).addEventListener('change', calcularHoras));
+        $('modal-fecha').addEventListener('change', revisarFeriado);
         $('form-horas-modal').addEventListener('submit', guardarRegistro);
 
         $('form-resolver').addEventListener('submit', async event => {

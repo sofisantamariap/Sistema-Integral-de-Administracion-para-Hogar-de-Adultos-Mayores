@@ -64,6 +64,10 @@ def horas(tmp_path, monkeypatch):
             fecha_registro TEXT, fecha_resolucion TEXT, resuelto_por INTEGER,
             observacion_resolucion TEXT, notificacion_leida INTEGER DEFAULT 1,
             fecha_desactivacion TEXT, desactivado_por INTEGER);
+        CREATE TABLE feriados (id_feriado INTEGER PRIMARY KEY, fecha TEXT UNIQUE, descripcion TEXT,
+            pago_obligatorio INTEGER, estado TEXT);
+        INSERT INTO feriados VALUES (1, '2026-10-14', 'Feriado de prueba', 1, 'INACTIVO'),
+            (2, '2026-10-10', 'Feriado de prueba B', 1, 'ACTIVO');
         INSERT INTO usuarios VALUES (1, 1, 'Cuenta A'), (2, 2, 'Cuenta B'), (3, NULL, 'Cuenta C'), (4, NULL, 'Cuenta D');
         INSERT INTO colaboradores VALUES
             (1, 'Persona de prueba A', '100000001', 'Administración', 'ACTIVO', '2026-01-05',
@@ -269,8 +273,11 @@ def _pendiente_del_colaborador(client, **cambios):
 
 
 def test_aprobar_requiere_salario_y_calcula_pago(horas):
-    client, _ = horas
-    rid = _pendiente_del_colaborador(client, es_feriado=True)
+    client, path = horas
+    rid = _pendiente_del_colaborador(client)
+    # El feriado se registra en el catálogo después de la solicitud: al aprobar se paga triple.
+    with sqlite3.connect(path) as con:
+        con.execute("UPDATE feriados SET estado='ACTIVO' WHERE id_feriado=1")
     response = enviar(client, f'/registros/{rid}/resolver', {'estado': 'APROBADO'}, 'put')
     assert response.status_code == 409
     assert enviar(client, '/colaboradores/2/salario', {'salario_mensual': 600000}, 'put').status_code == 200
@@ -280,6 +287,18 @@ def test_aprobar_requiere_salario_y_calcula_pago(horas):
     assert enviar(client, f'/registros/{rid}', metodo='delete').status_code == 409
     assert enviar(client, f'/registros/{rid}', registro(), 'put').status_code == 409
     assert enviar(client, f'/registros/{rid}/resolver', {'estado': 'RECHAZADO', 'observacion': 'Otra vez'}, 'put').status_code == 409
+    assert listar(client, tipo='FERIADO').json['items'][0]['id'] == rid
+
+
+def test_feriado_lo_define_el_catalogo_y_no_el_formulario(horas):
+    client, _ = horas
+    como(client, COLABORADOR)
+    # Marcar "feriado" en el formulario no cambia nada si la fecha no está en el catálogo.
+    assert enviar(client, '/registros', registro(es_feriado=True)).status_code == 201
+    assert listar(client, propios=1).json['items'][0]['es_feriado'] is False
+    assert enviar(client, '/registros', registro(fecha='2026-10-10', hora_inicio='20:00', hora_fin='23:00',
+                                                 es_feriado=False)).status_code == 201
+    assert listar(client, propios=1, tipo='FERIADO').json['items'][0]['fecha'] == '2026-10-10'
 
 
 def test_rechazo_exige_observacion_y_notifica(horas):
@@ -337,7 +356,7 @@ def test_filtros_del_historial(horas):
     como(client, ADMIN)
     enviar(client, '/registros', registro(id_colaborador=2))
     enviar(client, '/registros', registro(id_colaborador=2, fecha='2026-10-10', hora_inicio='20:00',
-                                          hora_fin='23:00', es_feriado=True))
+                                          hora_fin='23:00'))
     assert len(listar(client, tipo='FERIADO').json['items']) == 1
     assert len(listar(client, tipo='NOCTURNA').json['items']) == 1
     assert len(listar(client, q='prueba%20b').json['items']) == 2

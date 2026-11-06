@@ -67,7 +67,7 @@
     .topbar-acciones { display:flex; align-items:center; gap:12px; }
     .chip-rol { padding:8px 12px; border-radius:999px; background:var(--azul-claro); color:var(--azul-oscuro); font-size:0.78rem; font-weight:700; }
     .boton-notificaciones { position:relative; width:42px; height:42px; border-radius:50%; border:1px solid rgba(86,124,141,0.28); background:var(--blanco); cursor:pointer; box-shadow:var(--sombra-suave); }
-    .boton-notificaciones::before { content:'🔔'; font-size:1rem; }
+    .boton-notificaciones::before { content:''; display:block; width:18px; height:18px; margin:auto; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4156%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%209a6%206%200%201%201%2012%200c0%206%202.5%207.5%202.5%207.5h-17S6%2015%206%209%22/%3E%3Cpath%20d%3D%22M10%2020a2.2%202.2%200%200%200%204%200%22/%3E%3C/svg%3E") center/contain no-repeat; }
     .boton-notificaciones::after { content:''; position:absolute; top:7px; right:7px; width:10px; height:10px; border-radius:50%; background:#f56c5d; border:2px solid var(--blanco); }
     .panel-principal { padding:28px; }
     .encabezado { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:22px; }
@@ -106,6 +106,7 @@
     .campo .ayuda { color:var(--texto-secundario); font-size:0.76rem; }
     .campo-check { display:flex; align-items:center; gap:10px; font-size:0.88rem; color:var(--texto-principal); font-weight:600; }
     .campo-check input { width:18px; height:18px; accent-color:var(--azul-oscuro); }
+    p.campo-check { margin:0; color:var(--texto-secundario); }
     .vista-previa { margin-top:16px; padding:14px 16px; border-radius:14px; background:#f6fafc; border:1px dashed rgba(86,124,141,0.35); color:var(--texto-secundario); font-size:0.86rem; line-height:1.5; }
     .vista-previa strong { color:var(--azul-oscuro); }
     .acciones-form { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
@@ -265,10 +266,7 @@
                     <option value="">Seleccione</option>
                   </select>
                 </div>
-                <label class="campo-check full" for="esFeriado">
-                  <input id="esFeriado" name="es_feriado" type="checkbox" />
-                  Las horas se laboraron en un día feriado
-                </label>
+                <p class="campo-check full" id="aviso-feriado" role="status" aria-live="polite">Seleccione la fecha para saber si es feriado.</p>
                 <div class="campo full">
                   <label for="motivo">Detalle del motivo</label>
                   <textarea id="motivo" name="motivo" maxlength="500" required placeholder="Describa la necesidad de la jornada extra"></textarea>
@@ -359,7 +357,7 @@
       const $ = id => document.getElementById(id);
       const POR_PAGINA = 8;
 
-      const estado = { sesion: null, registros: [], pagina: 1, editando: null };
+      const estado = { sesion: null, registros: [], pagina: 1, editando: null, feriado: null };
 
       const form = $('form-horas');
       const horaInicio = $('horaInicio');
@@ -383,7 +381,7 @@
           caja.textContent = 'Complete la fecha y el horario para ver el cálculo.';
           return;
         }
-        const feriado = $('esFeriado').checked;
+        const feriado = Boolean(estado.feriado);
         const factor = feriado ? reglas.factor_feriado : reglas.factor_extra;
         const valorHora = estado.sesion.colaborador?.valor_hora;
         const partes = [
@@ -409,9 +407,20 @@
           hora_fin: horaFin.value,
           categoria: $('categoria').value,
           motivo: $('motivo').value.trim(),
-          observaciones: $('observaciones').value.trim(),
-          es_feriado: $('esFeriado').checked
+          observaciones: $('observaciones').value.trim()
         };
+      }
+
+      // El feriado se toma del catálogo que registra Administración (Cálculo salarial).
+      let consultaFeriado = 0;
+      async function revisarFeriado() {
+        const fecha = $('fecha').value;
+        const numero = ++consultaFeriado;
+        const feriado = await HE.feriadoDe(fecha);
+        if (numero !== consultaFeriado) return;
+        estado.feriado = feriado;
+        $('aviso-feriado').textContent = HE.textoFeriado(fecha, feriado);
+        calcularHoras();
       }
 
       function limpiarFormulario() {
@@ -420,7 +429,7 @@
         $('titulo-formulario').textContent = 'Registrar solicitud';
         $('guardar-solicitud').textContent = 'Guardar solicitud';
         $('cancelar-edicion').hidden = true;
-        calcularHoras();
+        revisarFeriado();
       }
 
       function editar(item) {
@@ -431,11 +440,10 @@
         $('categoria').value = item.categoria || '';
         $('motivo').value = item.motivo || '';
         $('observaciones').value = item.observaciones || '';
-        $('esFeriado').checked = item.es_feriado;
         $('titulo-formulario').textContent = `Editar solicitud del ${formato.fecha(item.fecha)}`;
         $('guardar-solicitud').textContent = 'Guardar cambios';
         $('cancelar-edicion').hidden = false;
-        calcularHoras();
+        revisarFeriado();
         $('tarjeta-formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
@@ -622,7 +630,7 @@
       $('cancelar-edicion').addEventListener('click', limpiarFormulario);
       horaInicio.addEventListener('change', calcularHoras);
       horaFin.addEventListener('change', calcularHoras);
-      $('esFeriado').addEventListener('change', calcularHoras);
+      $('fecha').addEventListener('change', revisarFeriado);
       ['filtro-mes', 'filtro-estado'].forEach(id => $(id).addEventListener('change', () => {
         const tareas = id === 'filtro-mes' ? [cargarHistorial(), cargarResumen()] : [cargarHistorial()];
         Promise.all(tareas).catch(error => mostrarAviso(error.message));

@@ -117,6 +117,36 @@ window.HorasExtra = (() => {
     return { minutos: total, horas: Math.round((total / 60) * 100) / 100, tipo, cruzaMedianoche: hasta > 24 * 60 };
   }
 
+  // --------------------------------------------------------------- feriados
+
+  const feriadosPorAnio = new Map();
+
+  /**
+   * Devuelve el feriado de pago obligatorio registrado por Administración para una
+   * fecha, o null. Es solo informativo: el servidor vuelve a consultarlo al guardar.
+   */
+  async function feriadoDe(fecha) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return null;
+    const anio = fecha.slice(0, 4);
+    if (!feriadosPorAnio.has(anio)) {
+      feriadosPorAnio.set(anio, fetch(`/api/calculo-salarial/feriados?anio=${anio}`, { headers: { Accept: 'application/json' } })
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('sin feriados'))))
+        .then(d => d.items || [])
+        .catch(() => {
+          feriadosPorAnio.delete(anio);
+          return [];
+        }));
+    }
+    const items = await feriadosPorAnio.get(anio);
+    return items.find(f => f.fecha === fecha && f.pago_obligatorio) || null;
+  }
+
+  function textoFeriado(fecha, feriado) {
+    if (!fecha) return 'Seleccione la fecha para saber si es feriado.';
+    if (feriado) return `Feriado de pago obligatorio (${feriado.descripcion}): las horas extra se pagan triple.`;
+    return 'La fecha no está registrada como feriado de pago obligatorio.';
+  }
+
   // -------------------------------------------------------------- interfaz
 
   function crear(etiqueta, opciones = {}, ...hijos) {
@@ -216,6 +246,8 @@ window.HorasExtra = (() => {
     mesAnterior,
     formato,
     analizarIntervalo,
+    feriadoDe,
+    textoFeriado,
     crear,
     insignia,
     aviso,
