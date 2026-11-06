@@ -388,3 +388,18 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+.fm-sidebar .fm-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 22px 16px;
+}
+
+.fm-sidebar .fm-brand-logo {
+  display: block;
+  width: 120px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
