@@ -289,3 +289,25 @@ def test_my_day_and_team_today(personal, monkeypatch):
     assert client.get('/api/personal/asistencia/hoy').json['items'][0]['estado'] == 'POR_LLEGAR'
     monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 17, 9))  # sábado
     assert client.get('/api/personal/asistencia/hoy').json['items'][0]['estado'] == 'LIBRE'
+
+
+def test_corregir_o_justificar_asistencia(personal, monkeypatch):
+    client, path, _ = personal
+    with sqlite3.connect(path) as con:
+        con.execute('ALTER TABLE asistencia ADD COLUMN observaciones TEXT')
+        con.execute("INSERT INTO asistencia VALUES (7, 1, '2026-10-14T00:00:00', NULL, NULL, 'AUSENCIA', NULL)")
+    monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
+    admin(client)
+    # Sin motivo no se corrige.
+    assert send(client, '/asistencia/7', {'entrada': '08:20'}, 'put').status_code == 400
+    r = send(client, '/asistencia/7', {'entrada': '08:20', 'salida': '17:00',
+                                      'observacion': 'Olvidó marcar; lo confirmó la jefatura.'}, 'put')
+    assert r.status_code == 200 and r.json['estado'] == 'TARDANZA'
+    r = send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Cita médica con comprobante.'}, 'put')
+    assert r.status_code == 200 and r.json['estado'] == 'JUSTIFICADA'
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT estado_asistencia, observaciones FROM asistencia WHERE id_asistencia=7').fetchone() \
+            == ('JUSTIFICADA', 'Cita médica con comprobante.')
+    with client.session_transaction() as state:
+        state['id_usuario'] = 2  # sin permiso de gestionar asistencia
+    assert send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Intento sin permiso'}, 'put').status_code == 403

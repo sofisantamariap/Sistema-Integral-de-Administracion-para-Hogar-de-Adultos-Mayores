@@ -89,6 +89,8 @@ def portal(tmp_path, monkeypatch):
         CREATE TABLE fm_donaciones (id_donacion INTEGER PRIMARY KEY, donante TEXT, tipo TEXT, monto REAL, descripcion TEXT,
             fecha TEXT, metodo TEXT, estado TEXT DEFAULT 'ACTIVA', creado_por INTEGER);
         CREATE TABLE fm_donaciones_hist (id_historial INTEGER PRIMARY KEY, id_donacion INTEGER, accion TEXT, id_usuario INTEGER, detalle TEXT);
+        CREATE TABLE fm_avisos (id_aviso INTEGER PRIMARY KEY, titulo TEXT, mensaje TEXT, fecha_inicio TEXT, fecha_fin TEXT,
+            estado TEXT DEFAULT 'PUBLICADO', creado_por INTEGER, fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE adultos_mayores (codigo_paciente INTEGER PRIMARY KEY, nombre_completo TEXT, estado TEXT);
         INSERT INTO adultos_mayores VALUES (1, 'María Solano Rojas', 'Activo'), (2, 'Mario Solís Vega', NULL),
             (3, 'Marta Solano Pérez', 'Egresado'), (4, 'José Mora', 'Activo'), (5, 'Marisol Sánchez', 'Activo'),
@@ -227,6 +229,8 @@ def test_donacion_dinero_recibida_pasa_a_control_de_donaciones(portal):
     o = client.get('/api/visitantes/donaciones').json['items'][0]
     assert o['estado'] == 'RECIBIDA' and o['respuesta'] == '¡Muchas gracias!'
     assert post(client, f'/donaciones/{oid}/cancelar').status_code == 409
+    total = client.get('/api/visitantes/donaciones/recibido').json
+    assert total == {'anio': 2026, 'total': 15000.0, 'cantidad': 1}  # lo recibido se ve en el portal
 
 
 def test_donacion_articulos_y_rechazo(portal):
@@ -298,3 +302,26 @@ def test_sugerencias_de_residentes_seguras(portal):
     with client.session_transaction() as s:
         s['id_usuario'] = OTRO
     assert client.get('/api/visitantes/residentes?q=jos').status_code == 200
+
+
+def test_avisos_para_visitantes(portal):
+    client, _ = portal
+    aviso = {'titulo': 'Celebración del Día de la Madre', 'mensaje': 'El sábado a las 10 a. m. Pueden traer un postre.',
+             'desde': '2026-11-11', 'hasta': '2026-11-14'}
+    assert post(client, '/gestion/avisos', aviso).status_code == 403  # el visitante no publica
+    como(client, SECRETARIA)
+    for malo in ({**aviso, 'titulo': ''}, {**aviso, 'desde': '2026-11-10'}, {**aviso, 'hasta': '2026-11-10'},
+                 {**aviso, 'hasta': '2027-03-01'}):
+        assert post(client, '/gestion/avisos', malo).status_code == 400
+    assert post(client, '/gestion/avisos', aviso).status_code == 201
+    assert post(client, '/gestion/avisos', {**aviso, 'titulo': 'Feria de salud', 'desde': '2026-11-20', 'hasta': '2026-11-20'}).status_code == 201
+    como(client, VISITANTE)
+    vigentes = client.get('/api/visitantes/avisos').json['items']
+    assert [a['titulo'] for a in vigentes] == ['Celebración del Día de la Madre']  # el del 20 todavía no se muestra
+    como(client, SECRETARIA)
+    gestion = client.get('/api/visitantes/gestion/avisos').json['items']
+    madre = next(a for a in gestion if a['titulo'].startswith('Celebración'))
+    assert post(client, f"/gestion/avisos/{madre['id']}/retirar").status_code == 200
+    assert post(client, f"/gestion/avisos/{madre['id']}/retirar").status_code == 409
+    como(client, VISITANTE)
+    assert client.get('/api/visitantes/avisos').json['items'] == []

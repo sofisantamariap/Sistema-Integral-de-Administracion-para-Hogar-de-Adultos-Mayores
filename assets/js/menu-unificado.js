@@ -20,6 +20,7 @@
     sidebar.className='fm-sidebar sidebar';
     sidebar.innerHTML=`<div class="fm-brand"><div class="fm-logo">FM</div><div><div class="fm-eyebrow">SISTEMA INTEGRAL</div><strong>Fundación María</strong></div></div><nav class="fm-nav menu-navegacion" aria-label="Menú principal"></nav><div class="fm-bottom"><div class="fm-account"><div class="fm-avatar avatar-sesion">FM</div><div class="fm-user-info"><strong class="nombre-sesion">Usuario autenticado</strong><span class="rol-sesion">Cargando rol…</span></div></div><a class="fm-logout" href="/logout">${ICONS.salir}<span>Cerrar sesión</span></a></div>`;
     const nav=sidebar.querySelector('nav');
+    nav.classList.add('fm-espera');
     const full=href=>href.startsWith('/')?href:BASE+href;
     function link(label,href,icon='',child=false) {
       const a=document.createElement('a'); a.href=full(href); a.className='fm-link'+(child?' fm-sub':'');
@@ -105,7 +106,7 @@
     }
     // El menú se muestra ya filtrado: primero con la sesión guardada de la página anterior
     // (así no aparecen y desaparecen opciones) y luego se confirma con el servidor.
-    const listo=()=>nav.classList.add('fm-listo');
+    const listo=()=>nav.classList.remove('fm-espera');
     sidebar.querySelector('.fm-logout').addEventListener('click',()=>{try{sessionStorage.removeItem('fm-sesion');}catch(e){}});
     try { const guardada=JSON.parse(sessionStorage.getItem('fm-sesion')||'null'); if(guardada&&guardada.ok){aplicar(guardada);listo();} } catch(e) {}
     setTimeout(listo,1500);

@@ -17,7 +17,7 @@ from Planilla.feriados import feriados_entre
 
 bp = Blueprint('personal', __name__, url_prefix='/api/personal')
 TZ = ZoneInfo('America/Costa_Rica')
-SENSITIVE = ('identificacion', 'fecha_nacimiento', 'direccion', 'telefono', 'correo')
+SENSITIVE = ('identificacion', 'fecha_nacimiento', 'direccion', 'telefono', 'correo', 'salario_mensual')
 FIELDS = ('nombre_completo', 'identificacion', 'fecha_nacimiento', 'direccion', 'telefono', 'correo', 'puesto', 'fecha_ingreso')
 
 
@@ -524,6 +524,52 @@ def manual_attendance():
             raise DomainError('Ya existe asistencia para ese día.', 409)
         cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,hora_salida,estado_asistencia) VALUES (:cid,:fecha,:entrada,:salida,:estado)', cid=cid, fecha=day, entrada=entry, salida=exit_, estado=state)
         return jsonify(ok=True), 201
+
+
+@bp.put('/asistencia/<int:aid>')
+@protected
+def edit_attendance(aid):
+    """Corrige la entrada/salida de un día o lo marca como justificado, con su motivo."""
+    data = body()
+    reason = ' '.join(str(data.get('observacion') or '').split())
+    if not 5 <= len(reason) <= 500:
+        raise DomainError('Escriba el motivo o la justificación (mínimo 5 caracteres).')
+    justify = bool(data.get('justificar'))
+    with db(True) as (cur, actor):
+        permit(actor, 'asistencia.gestionar')
+        found = rows(cur, 'SELECT * FROM asistencia WHERE id_asistencia=:aid FOR UPDATE', aid=aid)
+        if not found:
+            raise DomainError('El registro de asistencia no existe.', 404)
+        before = found[0]
+        day = before['fecha'].date() if isinstance(before['fecha'], datetime) else parse_date(str(before['fecha'])[:10], 'Fecha')
+        c = colleague(cur, before['id_colaborador'])
+        entry = datetime.combine(day, time_value(data['entrada'])) if data.get('entrada') else None
+        exit_ = datetime.combine(day, time_value(data['salida'])) if data.get('salida') else None
+        if exit_ and not entry:
+            raise DomainError('Indique la hora de entrada.')
+        if entry and exit_ and exit_ <= entry:
+            if not (c.get('horario') and is_overnight(c['horario'])):
+                raise DomainError('La salida debe ser posterior a la entrada.')
+            exit_ += timedelta(days=1)  # turno de noche: sale al día siguiente
+        if (entry and entry > now()) or (exit_ and exit_ > now()):
+            raise DomainError('No puede registrar marcaciones futuras.')
+        if justify:
+            state = 'JUSTIFICADA'
+        elif entry:
+            state = attendance_state(c, entry)
+        else:
+            raise DomainError('Indique la hora de entrada o marque el día como justificado.')
+        cur.execute('''UPDATE asistencia SET hora_entrada=:entrada, hora_salida=:salida,
+            estado_asistencia=:estado, observaciones=:obs WHERE id_asistencia=:aid''',
+                    entrada=entry, salida=exit_, estado=state, obs=reason, aid=aid)
+        service().audit(cur, actor['id_usuario'], 'ASISTENCIA', aid, 'CORREGIR_ASISTENCIA',
+                        {'estado': before['estado_asistencia']}, {'estado': state}, reason)
+        return jsonify(ok=True, estado=state)
+
+
+def is_overnight(schedule):
+    start, end = schedule.split(' - ')
+    return end < start
 
 
 def close_days(cur, until, cid=None):

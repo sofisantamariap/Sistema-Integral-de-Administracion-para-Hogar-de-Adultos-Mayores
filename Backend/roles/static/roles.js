@@ -138,10 +138,34 @@ async function loadUsers() {
     $('#users-empty').hidden = result.items.length !== 0; pager('users', result);
   } catch(error) { notice(error.message, true); }
 }
+const ACCIONES = {ASIGNAR: 'Asignó un rol', QUITAR: 'Quitó un rol', CREAR: 'Creó', MODIFICAR: 'Modificó', ACTIVAR: 'Activó', DESACTIVAR: 'Desactivó', PERSONAL_PRUEBA: 'Creó personal de prueba', APROBAR_SOLICITUD_CUENTA: 'Aprobó una solicitud de puesto', RECHAZAR_SOLICITUD_CUENTA: 'Rechazó una solicitud de puesto', CORREGIR_ASISTENCIA: 'Corrigió una asistencia', MODIFICAR_RESIDENTE: 'Actualizó datos de un residente', CAMBIAR_PERMISOS: 'Cambió permisos', CREAR_ROL: 'Creó un rol', MODIFICAR_ROL: 'Modificó un rol'};
+const TABLAS = {USUARIOS_ROLES: 'Roles de usuario', USUARIOS: 'Cuenta de usuario', ROLES: 'Rol', ROLES_PERMISOS: 'Permisos de un rol', ASISTENCIA: 'Asistencia', ADULTOS_MAYORES: 'Residente', COLABORADORES: 'Colaborador', HORAS_EXTRA: 'Horas extra'};
+const CAMPOS = {usuario: 'Usuario', rol: 'Rol', roles: 'Roles', nombre: 'Nombre', estado: 'Estado', id_colaborador: 'Colaborador', permisos: 'Permisos', descripcion: 'Descripción'};
+function leerJson(valor) { if (valor == null) return null; if (typeof valor === 'object') return valor; try { return JSON.parse(valor); } catch { return valor; } }
+function accionLegible(codigo) { const c = String(codigo || ''); return ACCIONES[c] || c.charAt(0) + c.slice(1).toLowerCase().replaceAll('_', ' '); }
+function tablaLegible(tabla) { return TABLAS[tabla] || ''; }
+function valorLegible(v) { if (Array.isArray(v)) return v.map(x => typeof x === 'object' ? (x.nombre || x.nombre_rol || JSON.stringify(x)) : x).join(', ') || 'Ninguno'; if (v && typeof v === 'object') return Object.values(v).join(', '); return v === null || v === '' ? '—' : String(v); }
+function resumenCambio(datos) {
+  if (datos == null || datos === '') return '<span class="hist-sobre">Sin detalle</span>';
+  if (typeof datos !== 'object' || Array.isArray(datos)) return `<span>${esc(valorLegible(datos))}</span>`;
+  const filas = Object.entries(datos).filter(([k]) => k !== 'motivo').map(([k, v]) => `<li><span>${esc(CAMPOS[k] || k.replaceAll('_', ' '))}</span>${esc(valorLegible(v))}</li>`);
+  return filas.length ? `<ul class="hist-datos">${filas.join('')}</ul>` : '<span class="hist-sobre">Sin detalle</span>';
+}
 async function loadHistory() {
   try {
     const result = await api('historial?page=' + state.historyPage);
-    $('#history-body').innerHTML = result.items.map(h => `<tr><td>${esc(new Date(h.fecha_modificacion).toLocaleString('es-CR'))}</td><td>${esc(h.nombre_usuario || 'Inicialización')}</td><td>${esc(h.campo_modificado)}</td><td>${esc(h.tabla_afectada)} #${h.id_registro}<details><summary>Ver antes, después y motivo</summary><h3>Antes</h3><pre>${esc(pretty(h.valor_anterior))}</pre><h3>Después</h3><pre>${esc(pretty(h.valor_nuevo))}</pre></details></td></tr>`).join('');
+    $('#history-body').innerHTML = result.items.map(h => {
+      const nuevo = leerJson(h.valor_nuevo) || {};
+      const datos = nuevo && typeof nuevo === 'object' && 'datos' in nuevo ? nuevo.datos : nuevo;
+      const motivo = nuevo && typeof nuevo === 'object' ? nuevo.motivo : '';
+      const fecha = new Date(h.fecha_modificacion);
+      return `<tr>
+        <td><span class="hist-fecha">${esc(fecha.toLocaleDateString('es-CR', {day: '2-digit', month: 'short', year: 'numeric'}))}</span><span class="hist-hora">${esc(fecha.toLocaleTimeString('es-CR', {hour: '2-digit', minute: '2-digit'}))}</span></td>
+        <td>${esc(h.nombre_usuario || 'Sistema')}</td>
+        <td><span class="hist-accion">${esc(accionLegible(h.campo_modificado))}</span><span class="hist-sobre">${esc(tablaLegible(h.tabla_afectada))}</span></td>
+        <td>${resumenCambio(datos)}${motivo ? `<p class="hist-motivo">Motivo: ${esc(motivo)}</p>` : ''}</td>
+      </tr>`;
+    }).join('');
     $('#history-empty').hidden = result.items.length !== 0; pager('history', result);
   } catch(error) { notice(error.message, true); }
 }

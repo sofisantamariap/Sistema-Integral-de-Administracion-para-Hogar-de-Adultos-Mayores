@@ -43,7 +43,11 @@
     .saludo { padding: 28px; border-radius: 22px; color: var(--blanco); background: linear-gradient(135deg, #2F4156 0%, #3f5b77 60%, #567C8D 100%); box-shadow: var(--sombra); position: relative; overflow: hidden; }
     .saludo::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 237, 214, 0.12); }
     .saludo h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
-    .saludo p { margin: 0; max-width: 520px; color: rgba(255, 255, 255, 0.86); line-height: 1.6; }
+    .saludo p, main .saludo h1 + p { margin: 0; max-width: 520px; color: rgba(255, 255, 255, 0.86) !important; line-height: 1.6; }
+    .saludo { display: flex; flex-direction: column; justify-content: center; }
+    .bienvenida.compacta .saludo { padding: 22px 26px; }
+    .bienvenida.compacta .saludo::after { width: 140px; height: 140px; right: -40px; bottom: -50px; }
+    .tarjeta > h2 { margin-bottom: 16px; }
     .acciones-rapidas { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; position: relative; z-index: 1; }
     .accion-rapida { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; border: none; font: inherit; font-weight: 700; cursor: pointer; }
     .accion-rapida.clara { background: var(--durazno); color: var(--azul-oscuro); }
@@ -66,6 +70,8 @@
     .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     .tarjeta { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: 22px; box-shadow: var(--sombra); padding: 24px; }
     .tarjeta h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .nota-form { display: none !important; }
+    .ayuda-campo:empty { display: none; }
     .tarjeta > .sub { margin: 0 0 18px; color: var(--texto-2); font-size: 0.88rem; line-height: 1.5; }
 
     form { display: grid; gap: 14px; }
@@ -133,6 +139,13 @@
       .fila, .selector { grid-template-columns: 1fr; }
       .chip-rol { display: none; }
     }
+    .avisos-publicados { display: grid; gap: 10px; margin: 0 0 18px; }
+    .aviso-publicado { padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #e3ebf1; border-left: 4px solid #e8b87f; }
+    .aviso-publicado strong { display: block; margin-bottom: 4px; }
+    .aviso-publicado p { margin: 0; color: var(--texto-2, #567C8D); font-size: .9rem; white-space: pre-line; }
+    .aviso-publicado small { display: block; margin-top: 6px; color: var(--texto-2, #567C8D); font-size: .78rem; }
+    .recibido { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #f3f8f5; color: #23744c; font-size: .9rem; }
+    .recibido strong { font-size: 1.05rem; }
   </style>
   <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -149,7 +162,7 @@
         <section class="bienvenida">
           <div class="saludo">
             <h1 id="saludo-titulo">Visitas y donaciones</h1>
-            <p id="saludo-texto">Gracias por acompañar a nuestros adultos mayores. Programe su visita o apoye a la Fundación con una donación.</p>
+            <p id="saludo-texto">Programe su visita o haga una donación.</p>
             <div class="acciones-rapidas" id="acciones-rapidas">
               <button class="accion-rapida clara" type="button" data-ir="visitas" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
@@ -173,6 +186,8 @@
           </aside>
         </section>
 
+        <section class="avisos-publicados" id="avisos-publicados" aria-label="Avisos de la Fundación" hidden></section>
+
         <div id="aviso" role="status" aria-live="polite" hidden></div>
 
         <nav class="tabs" id="pestanas" aria-label="Secciones"></nav>
@@ -181,14 +196,13 @@
         <section class="seccion dos-columnas" id="sec-visitas" hidden>
           <article class="tarjeta">
             <h2>Programar una visita</h2>
-            <p class="sub">Secretaría revisará su solicitud y le confirmará por este mismo medio.</p>
             <form id="form-visita" novalidate>
               <div class="campo autocompletar">
                 <label for="v-residente">Nombre del residente que visitará</label>
-                <input id="v-residente" maxlength="120" autocomplete="off" placeholder="Escriba al menos 3 letras del nombre" required
+                <input id="v-residente" maxlength="120" autocomplete="off" required
                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="v-sugerencias" />
                 <ul class="sugerencias" id="v-sugerencias" role="listbox" hidden></ul>
-                <small class="ayuda-campo" id="v-ayuda-residente">Le sugeriremos los nombres mientras escribe.</small>
+                <small class="ayuda-campo" id="v-ayuda-residente"></small>
               </div>
               <div class="campo">
                 <label for="v-relacion">Su relación con el residente</label>
@@ -210,14 +224,13 @@
               </div>
               <div class="campo">
                 <label for="v-nota">Nota para Secretaría <span class="opcional">(opcional)</span></label>
-                <textarea id="v-nota" maxlength="300" placeholder="Ej.: traeremos un pastel por su cumpleaños"></textarea>
+                <textarea id="v-nota" maxlength="300"></textarea>
               </div>
               <button class="btn" type="submit">Solicitar visita</button>
             </form>
           </article>
           <article class="tarjeta">
             <h2>Mis visitas</h2>
-            <p class="sub">Aquí verá si su visita fue confirmada.</p>
             <div class="lista" id="lista-mis-visitas"></div>
           </article>
         </section>
@@ -226,7 +239,6 @@
         <section class="seccion dos-columnas" id="sec-donaciones" hidden>
           <article class="tarjeta">
             <h2>Hacer una donación</h2>
-            <p class="sub">Cada aporte ayuda a cuidar a nuestros adultos mayores. Administración confirmará cuando la reciba.</p>
             <form id="form-donacion" novalidate>
               <fieldset class="selector" style="border:none;padding:0;margin:0">
                 <legend class="sr-only" style="position:absolute;left:-9999px">Tipo de donación</legend>
@@ -244,7 +256,7 @@
               <div class="fila" id="d-dinero">
                 <div class="campo">
                   <label for="d-monto">Monto (₡)</label>
-                  <input id="d-monto" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Ej.: 10000" />
+                  <input id="d-monto" type="number" min="1" step="0.01" inputmode="decimal" />
                 </div>
                 <div class="campo">
                   <label for="d-metodo">¿Cómo donará?</label>
@@ -253,7 +265,7 @@
               </div>
               <div class="campo">
                 <label for="d-descripcion" id="d-descripcion-label">Comentario <span class="opcional">(opcional)</span></label>
-                <textarea id="d-descripcion" maxlength="1000" placeholder="Ej.: para la compra de medicamentos"></textarea>
+                <textarea id="d-descripcion" maxlength="1000"></textarea>
               </div>
               <div class="campo">
                 <label for="d-fecha" id="d-fecha-label">¿Cuándo hará la donación?</label>
@@ -268,7 +280,7 @@
           </article>
           <article class="tarjeta">
             <h2>Mis donaciones</h2>
-            <p class="sub">El estado cambia a "Recibida" cuando Administración la confirma.</p>
+            <p class="recibido" id="total-recibido" hidden></p>
             <div class="lista" id="lista-mis-donaciones"></div>
           </article>
         </section>
@@ -277,7 +289,6 @@
         <section class="seccion" id="sec-g-visitas" hidden>
           <article class="tarjeta">
             <h2>Visitas por confirmar</h2>
-            <p class="sub">Revise cada solicitud. Al rechazar, escriba el motivo: el visitante lo verá.</p>
             <div class="lista" id="lista-g-visitas"></div>
           </article>
         </section>
@@ -286,7 +297,6 @@
         <section class="seccion" id="sec-g-proximas" hidden>
           <article class="tarjeta">
             <h2>Próximas visitas confirmadas</h2>
-            <p class="sub">Para que recepción sepa quién viene y a quién visita.</p>
             <div class="lista" id="lista-g-proximas"></div>
           </article>
         </section>
@@ -295,7 +305,6 @@
         <section class="seccion" id="sec-g-donaciones" hidden>
           <article class="tarjeta">
             <h2>Donaciones por recibir</h2>
-            <p class="sub">Al marcar una donación como recibida, se registra automáticamente en Control de donaciones.</p>
             <div class="lista" id="lista-g-donaciones"></div>
           </article>
         </section>
@@ -304,7 +313,6 @@
         <section class="seccion" id="sec-g-horario" hidden>
           <article class="tarjeta" style="max-width:640px">
             <h2>Horario de visitas</h2>
-            <p class="sub">Lo ven los visitantes al programar su visita.</p>
             <form id="form-horario" novalidate>
               <div class="campo">
                 <span style="font-size:.82rem;color:var(--texto-2);font-weight:700">Días de visita</span>
@@ -316,9 +324,31 @@
               </div>
               <div class="campo"><label for="hz-personas">Máximo de personas por visita</label><input id="hz-personas" type="number" min="1" max="20" required /></div>
               <div class="campo"><label for="hz-indicaciones">Indicaciones para los visitantes <span class="opcional">(opcional)</span></label>
-                <textarea id="hz-indicaciones" maxlength="500" placeholder="Ej.: presentar cédula en recepción"></textarea></div>
+                <textarea id="hz-indicaciones" maxlength="500"></textarea></div>
               <button class="btn" type="submit">Guardar horario</button>
             </form>
+          </article>
+        </section>
+
+        <!-- GESTIÓN: AVISOS PARA VISITANTES -->
+        <section class="seccion dos-columnas" id="sec-g-avisos" hidden>
+          <article class="tarjeta">
+            <h2>Publicar un aviso</h2>
+            <form id="form-aviso" novalidate>
+              <div class="campo"><label for="av-titulo">Título</label>
+                <input id="av-titulo" maxlength="80" required /></div>
+              <div class="campo"><label for="av-mensaje">Mensaje</label>
+                <textarea id="av-mensaje" maxlength="600" required></textarea></div>
+              <div class="fila">
+                <div class="campo"><label for="av-desde">Desde</label><input id="av-desde" type="date" required /></div>
+                <div class="campo"><label for="av-hasta">Hasta</label><input id="av-hasta" type="date" required /></div>
+              </div>
+              <button class="btn" type="submit">Publicar aviso</button>
+            </form>
+          </article>
+          <article class="tarjeta">
+            <h2>Avisos publicados</h2>
+            <div class="lista" id="lista-g-avisos"></div>
           </article>
         </section>
       </main>
@@ -438,7 +468,7 @@
         $('v-residente').value = nombre;
         cerrarSugerencias();
         const ayuda = $('v-ayuda-residente');
-        ayuda.textContent = '✓ Residente seleccionado';
+        ayuda.textContent = 'Residente seleccionado';
         ayuda.className = 'ayuda-campo ok';
         $('v-relacion').focus();
       }
@@ -451,7 +481,7 @@
         if (texto.length < 3) {
           sug.items = [];
           cerrarSugerencias();
-          ayuda.textContent = 'Le sugeriremos los nombres mientras escribe.';
+          ayuda.textContent = '';
           return;
         }
         sug.temporizador = setTimeout(async () => {
@@ -463,7 +493,7 @@
             sug.activo = -1;
             pintarSugerencias(texto);
             const exacto = items.some(n => n.toLowerCase() === texto.toLowerCase());
-            ayuda.textContent = exacto ? '✓ Residente seleccionado'
+            ayuda.textContent = exacto ? 'Residente seleccionado'
               : items.length ? 'Escoja el nombre de la lista.'
               : 'No encontramos ese nombre. Revise cómo se escribe; Secretaría lo verificará.';
             if (exacto) ayuda.className = 'ayuda-campo ok';
@@ -570,7 +600,7 @@
         try {
           await api('/visitas', 'POST', datos);
           $('form-visita').reset();
-          $('v-ayuda-residente').textContent = 'Le sugeriremos los nombres mientras escribe.';
+          $('v-ayuda-residente').textContent = '';
           $('v-ayuda-residente').className = 'ayuda-campo';
           prepararFechas();
           aviso('Solicitud enviada. Secretaría le confirmará su visita aquí mismo.', 'exito');
@@ -582,7 +612,6 @@
         const dinero = document.querySelector('input[name="tipo"]:checked').value === 'MONETARIA';
         $('d-dinero').hidden = !dinero;
         $('d-descripcion-label').innerHTML = dinero ? 'Comentario <span class="opcional">(opcional)</span>' : '¿Qué artículos donará?';
-        $('d-descripcion').placeholder = dinero ? 'Ej.: para la compra de medicamentos' : 'Ej.: 2 paquetes de pañales para adulto, 5 kg de arroz';
         $('d-fecha-label').textContent = dinero ? '¿Cuándo hará la donación?' : '¿Cuándo traerá los artículos?';
         $('d-ayuda').textContent = dinero
           ? 'Administración le confirmará cuando la reciba. Si tiene dudas sobre cómo transferir, consulte en la recepción de la Fundación.'
@@ -681,15 +710,80 @@
         } catch (e) { aviso(e.message); } finally { b.disabled = false; }
       }
 
+      // ---------------------------------------------------- avisos
+
+      const fechaCorta = iso => new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+      const rangoAviso = a => a.desde === a.hasta ? fechaCorta(a.desde) : `Del ${fechaCorta(a.desde)} al ${fechaCorta(a.hasta)}`;
+
+      async function cargarAvisosVigentes() {
+        try {
+          const { items } = await api('/avisos');
+          const caja = $('avisos-publicados');
+          caja.replaceChildren(...items.map(a => crear('article', { clase: 'aviso-publicado' },
+            crear('strong', { texto: a.titulo }), crear('p', { texto: a.mensaje }), crear('small', { texto: rangoAviso(a) }))));
+          caja.hidden = !items.length;
+        } catch (e) { /* sin avisos */ }
+      }
+
+      async function cargarGAvisos() {
+        $('av-desde').min = estado.s.hoy; $('av-hasta').min = estado.s.hoy;
+        if (!$('av-desde').value) $('av-desde').value = estado.s.hoy;
+        if (!$('av-hasta').value) $('av-hasta').value = estado.s.hoy;
+        const { items } = await api('/gestion/avisos');
+        const lista = $('lista-g-avisos');
+        if (!items.length) { lista.replaceChildren(vacio('Todavía no hay avisos.')); return; }
+        lista.replaceChildren(...items.map(a => {
+          const vigente = a.estado === 'PUBLICADO' && a.hasta >= estado.s.hoy;
+          const item = crear('article', { clase: 'aviso-publicado' },
+            crear('strong', { texto: a.titulo }), crear('p', { texto: a.mensaje }),
+            crear('small', { texto: `${rangoAviso(a)} · ${a.estado === 'RETIRADO' ? 'Retirado' : (vigente ? 'Publicado' : 'Finalizado')} · ${a.autor || ''}` }));
+          if (vigente) {
+            const quitar = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Retirar' });
+            quitar.addEventListener('click', () => accion(quitar, `/gestion/avisos/${a.id}/retirar`, {}, 'Aviso retirado.', async () => { await cargarGAvisos(); await cargarAvisosVigentes(); }));
+            item.append(crear('div', { clase: 'item-acciones' }, quitar));
+          }
+          return item;
+        }));
+      }
+
+      async function publicarAviso(ev) {
+        ev.preventDefault();
+        const b = ev.submitter || $('form-aviso').querySelector('button');
+        const datos = { titulo: $('av-titulo').value.trim(), mensaje: $('av-mensaje').value.trim(), desde: $('av-desde').value, hasta: $('av-hasta').value };
+        if (datos.titulo.length < 3) return aviso('Escriba el título del aviso.');
+        if (datos.mensaje.length < 5) return aviso('Escriba el mensaje para los visitantes.');
+        b.disabled = true;
+        try {
+          await api('/gestion/avisos', 'POST', datos);
+          $('form-aviso').reset();
+          aviso('Aviso publicado. Los visitantes ya lo pueden ver.', 'exito');
+          await cargarGAvisos();
+          await cargarAvisosVigentes();
+        } catch (e) { aviso(e.message); } finally { b.disabled = false; }
+      }
+
+      async function cargarTotalRecibido() {
+        try {
+          const r = await api('/donaciones/recibido');
+          if (!r.total) return;
+          const monto = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(r.total);
+          const caja = $('total-recibido');
+          caja.replaceChildren('En ', String(r.anio), ' la Fundación ha recibido ', crear('strong', { texto: monto }),
+            ` en ${r.cantidad} ${r.cantidad === 1 ? 'donación monetaria' : 'donaciones monetarias'}. Gracias por su apoyo.`);
+          caja.hidden = false;
+        } catch (e) { /* sin total */ }
+      }
+
       // --------------------------------------------------- pestañas
 
       const PESTANAS = [
         { id: 'visitas', texto: 'Visitas', si: s => s.solicita_visitas, cargar: cargarMisVisitas },
-        { id: 'donaciones', texto: 'Donaciones', si: s => s.ofrece_donaciones, cargar: cargarMisDonaciones },
+        { id: 'donaciones', texto: 'Donaciones', si: s => s.ofrece_donaciones, cargar: async () => { await cargarMisDonaciones(); await cargarTotalRecibido(); } },
         { id: 'g-visitas', texto: 'Visitas por confirmar', si: s => s.gestiona_visitas, cargar: cargarGVisitas, contador: '/gestion/visitas?estado=PENDIENTE' },
         { id: 'g-proximas', texto: 'Próximas visitas', si: s => s.gestiona_visitas, cargar: cargarGProximas },
         { id: 'g-donaciones', texto: 'Donaciones por recibir', si: s => s.gestiona_donaciones, cargar: cargarGDonaciones, contador: '/gestion/donaciones' },
         { id: 'g-horario', texto: 'Horario de visitas', si: s => s.gestiona_visitas, cargar: async () => cargarFormHorario() },
+        { id: 'g-avisos', texto: 'Avisos', si: s => s.gestiona_visitas, cargar: cargarGAvisos },
       ];
 
       async function mostrar(id) {
@@ -724,7 +818,10 @@
         const nombre = (s.nombre || '').trim().split(/\s+/)[0];
         const esVisitante = s.solicita_visitas || s.ofrece_donaciones;
         if (esVisitante && nombre) $('saludo-titulo').textContent = `Hola, ${nombre}`;
-        if (!esVisitante) $('saludo-texto').textContent = 'Atienda las visitas programadas por los visitantes y confirme las donaciones que ofrecen.';
+        if (!esVisitante) {
+          $('saludo-texto').textContent = 'Confirme las visitas y donaciones de los visitantes.';
+          document.querySelector('.bienvenida').classList.add('compacta');
+        }
         document.querySelector('[data-ir="visitas"]').hidden = !s.solicita_visitas;
         document.querySelector('[data-ir="donaciones"]').hidden = !s.ofrece_donaciones;
         pintarHorario(s.horario);
@@ -753,6 +850,8 @@
         $('form-donacion').addEventListener('submit', enviarDonacion);
         document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', tipoDonacion));
         $('form-horario').addEventListener('submit', guardarHorario);
+        $('form-aviso').addEventListener('submit', publicarAviso);
+        cargarAvisosVigentes();
 
         const pedida = new URLSearchParams(location.search).get('seccion');
         mostrar(visibles.some(p => p.id === pedida) ? pedida : visibles[0].id);

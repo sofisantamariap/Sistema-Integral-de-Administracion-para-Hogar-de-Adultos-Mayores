@@ -26,3 +26,13 @@ body:has(.fm-sidebar) .workspace{margin-left:252px!important}body:has(.fm-sideba
 
 /* Menu lateral compartido con los demas modulos */
 body .fm-sidebar.sidebar{width:252px!important;min-width:252px!important;padding:0!important;gap:0!important;overflow:hidden!important;background:linear-gradient(180deg,#263a58,#1c2e49)!important;}body .fm-sidebar .fm-nav{display:flex!important;flex-direction:column!important;gap:5px!important;margin:0!important;}body .fm-sidebar .fm-link{display:flex!important;align-items:center!important;width:100%!important;text-align:left!important;border:0!important;margin:0!important;background:transparent!important;color:#e5edf7!important;}body .fm-sidebar .fm-link:hover,body .fm-sidebar .fm-link.active{background:#ffffff18!important;}body .workspace{margin-left:252px!important;}@media(max-width:650px){body .workspace{margin-left:0!important;}body .fm-sidebar.sidebar{position:relative!important;width:100%!important;height:auto!important;}}
+
+/* Historial de cambios legible */
+.hist-fecha { display: block; font-weight: 700; color: #2F4156; }
+.hist-hora { display: block; color: #567C8D; font-size: .82rem; }
+.hist-accion { display: block; font-weight: 700; color: #2F4156; }
+.hist-sobre { display: block; color: #567C8D; font-size: .82rem; }
+.hist-datos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hist-datos li { display: flex; gap: 8px; font-size: .88rem; color: #2F4156; }
+.hist-datos li span { min-width: 92px; color: #567C8D; font-weight: 600; }
+.hist-motivo { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #f4f8fa; color: #2F4156; font-size: .84rem; }

@@ -158,7 +158,7 @@
       <main class="panel-principal">
         <section class="encabezado">
           <h1>Mi asistencia</h1>
-          <p>Marque su entrada al llegar y su salida al terminar. Así de simple.</p>
+          <p>Marque su entrada al llegar y su salida al terminar.</p>
         </section>
 
         <div id="aviso" role="status" aria-live="polite" hidden></div>
@@ -220,7 +220,7 @@
             <h2>Equipo hoy</h2>
             <p class="sub" id="equipo-fecha">Se actualiza solo cada minuto.</p>
             <div class="lista-equipo" id="lista-equipo"></div>
-            <a class="enlace" href="gestion-personal.html?accion=asistencia#asistencia">Ver reporte completo y registrar asistencia manual →</a>
+            <a class="enlace" href="gestion-personal.html?accion=asistencia#asistencia">Ver reporte completo de asistencia</a>
           </article>
         </section>
       </main>
@@ -307,7 +307,7 @@
 
         if (d.entrada && d.salida) {
           boton.classList.add('listo'); boton.disabled = true;
-          principal = '✓ Jornada completa'; ayuda = '¡Hasta mañana!';
+          principal = 'Jornada completa'; ayuda = 'Entrada y salida registradas.';
           detalle = `Entrada ${hora(d.entrada)} · Salida ${hora(d.salida)} · ${ESTADOS[d.estado] || ''}`;
         } else if (d.entrada) {
           boton.classList.add('salida'); boton.dataset.accion = 'salida';

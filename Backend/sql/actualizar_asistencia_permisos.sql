@@ -47,6 +47,7 @@ BEGIN
     agregar_columna('USUARIOS', 'ID_COLABORADOR', 'NUMBER');
     agregar_columna('COLABORADORES', 'DIAS_LABORALES', 'VARCHAR2(20)');
     agregar_columna('COLABORADORES', 'HORARIO_DESDE', 'DATE');
+    agregar_columna('ASISTENCIA', 'OBSERVACIONES', 'VARCHAR2(500 CHAR)');
     agregar_columna('PERMISOS_VACACIONES', 'CLASE_SOLICITUD', 'VARCHAR2(20)');
     agregar_columna('PERMISOS_VACACIONES', 'FECHA_RESOLUCION', 'TIMESTAMP');
     agregar_columna('PERMISOS_VACACIONES', 'RESUELTO_POR', 'NUMBER');

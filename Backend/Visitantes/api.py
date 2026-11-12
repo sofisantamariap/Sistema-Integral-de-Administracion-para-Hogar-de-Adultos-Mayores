@@ -500,5 +500,101 @@ def responder_donacion(oid):
         return jsonify(ok=True, id_donacion=id_donacion)
 
 
+# ------------------------------------------------------------------ avisos
+
+MAX_DIAS_AVISO = 60
+
+
+def serial_aviso(fila):
+    return {
+        'id': int(fila['id_aviso']),
+        'titulo': fila['titulo'],
+        'mensaje': fila['mensaje'],
+        'desde': solo_dia(fila['fecha_inicio']),
+        'hasta': solo_dia(fila['fecha_fin']),
+        'estado': fila['estado'],
+        'autor': fila.get('autor'),
+    }
+
+
+def solo_dia(valor):
+    if isinstance(valor, datetime):
+        valor = valor.date()
+    return valor.isoformat() if hasattr(valor, 'isoformat') else (valor or '')[:10]
+
+
+@bp.get('/avisos')
+@protected
+def avisos_vigentes():
+    """Avisos publicados que están vigentes hoy (los ve cualquiera con acceso al portal)."""
+    hoy = now().date()
+    with db() as (cur, actor):
+        permit(actor, SOLICITAR_VISITA, OFRECER_DONACION, GESTIONAR_VISITAS, GESTIONAR_DONACIONES)
+        filas = rows(cur, """SELECT id_aviso, titulo, mensaje, fecha_inicio, fecha_fin, estado FROM fm_avisos
+            WHERE estado = 'PUBLICADO' AND fecha_inicio <= :hoy AND fecha_fin >= :hoy
+            ORDER BY fecha_inicio DESC, id_aviso DESC""", hoy=hoy)
+        return jsonify(items=[serial_aviso(f) for f in filas])
+
+
+@bp.get('/gestion/avisos')
+@protected
+def avisos_gestion():
+    with db() as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        filas = rows(cur, """SELECT a.id_aviso, a.titulo, a.mensaje, a.fecha_inicio, a.fecha_fin, a.estado,
+                u.nombre_completo AS autor
+            FROM fm_avisos a JOIN usuarios u ON u.id_usuario = a.creado_por
+            ORDER BY a.fecha_inicio DESC, a.id_aviso DESC FETCH FIRST 50 ROWS ONLY""")
+        return jsonify(items=[serial_aviso(f) for f in filas])
+
+
+@bp.post('/gestion/avisos')
+@protected
+def publicar_aviso():
+    data = body()
+    titulo = texto(data, 'titulo', 'Título', 3, 80)
+    mensaje = texto(data, 'mensaje', 'Mensaje', 5, 600)
+    desde = leer_fecha(data.get('desde'), 'Desde')
+    hasta = leer_fecha(data.get('hasta'), 'Hasta')
+    hoy = now().date()
+    if desde < hoy:
+        raise DomainError('El aviso no puede empezar en una fecha pasada.')
+    if hasta < desde:
+        raise DomainError('La fecha final debe ser igual o posterior a la inicial.')
+    if (hasta - desde).days > MAX_DIAS_AVISO:
+        raise DomainError(f'Un aviso puede estar publicado como máximo {MAX_DIAS_AVISO} días.')
+    with db(True) as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        cur.execute("""INSERT INTO fm_avisos (titulo, mensaje, fecha_inicio, fecha_fin, estado, creado_por)
+            VALUES (:titulo, :mensaje, :desde, :hasta, 'PUBLICADO', :actor)""",
+                    titulo=titulo, mensaje=mensaje, desde=desde, hasta=hasta, actor=actor['id_usuario'])
+        return jsonify(ok=True), 201
+
+
+@bp.post('/gestion/avisos/<int:aid>/retirar')
+@protected
+def retirar_aviso(aid):
+    with db(True) as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        aviso = one(cur, 'SELECT estado FROM fm_avisos WHERE id_aviso = :id FOR UPDATE', id=aid)
+        if aviso['estado'] != 'PUBLICADO':
+            raise DomainError('Ese aviso ya fue retirado.', 409)
+        cur.execute("UPDATE fm_avisos SET estado = 'RETIRADO' WHERE id_aviso = :id", id=aid)
+        return jsonify(ok=True)
+
+
+@bp.get('/donaciones/recibido')
+@protected
+def total_recibido():
+    """Cuánto dinero ha recibido la Fundación este año (donaciones monetarias activas)."""
+    hoy = now().date()
+    inicio = date(hoy.year, 1, 1)
+    with db() as (cur, actor):
+        permit(actor, OFRECER_DONACION, GESTIONAR_DONACIONES)
+        fila = one(cur, """SELECT NVL(SUM(monto), 0) AS total, COUNT(*) AS cantidad FROM fm_donaciones
+            WHERE tipo = 'MONETARIA' AND estado = 'ACTIVA' AND fecha >= :inicio""", inicio=inicio)
+        return jsonify(anio=hoy.year, total=float(fila['total'] or 0), cantidad=int(fila['cantidad'] or 0))
+
+
 def init_app(app):
     app.register_blueprint(bp)

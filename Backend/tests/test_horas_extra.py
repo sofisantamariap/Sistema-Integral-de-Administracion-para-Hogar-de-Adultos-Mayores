@@ -363,3 +363,16 @@ def test_filtros_del_historial(horas):
     assert listar(client, q='otra%20persona').json['items'] == []
     assert listar(client, puesto='Cuido').json['totales']['pendiente']['horas'] == 5.0
     assert listar(client, estado='APROBADO').json['items'] == []
+
+
+def test_disponibilidad_muestra_horario_y_horas_que_quedan(horas):
+    client, _ = horas
+    como(client, ADMIN)
+    assert enviar(client, '/registros', registro(id_colaborador=2, hora_inicio='16:00', hora_fin='18:00')).status_code == 201
+    d = client.get('/api/horas-extra/colaboradores/2/disponibilidad?fecha=2026-10-14').json
+    assert d['horario'] == '08:00 - 16:00' and d['dias'] == ['Lun', 'Mar', 'Mié', 'Jue', 'Vie']
+    assert d['trabaja_ese_dia'] and d['horas_ordinarias'] == 8 and d['horas_extra_registradas'] == 2
+    assert d['horas_disponibles'] == 2  # 12 h máximo - 8 de jornada - 2 ya registradas
+    sabado = client.get('/api/horas-extra/colaboradores/2/disponibilidad?fecha=2026-10-10').json
+    assert not sabado['trabaja_ese_dia'] and sabado['horas_disponibles'] == 12
+    assert client.get('/api/horas-extra/colaboradores/2/disponibilidad?fecha=mal').status_code == 400

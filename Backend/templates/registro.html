@@ -489,7 +489,7 @@
             <label for="nombre">Nombre completo</label>
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="7" r="4" /></svg>
-              <input id="nombre" name="nombre_completo" type="text" placeholder="Su nombre y apellidos" autocomplete="name" value="{{ datos.get('nombre_completo', '') }}" maxlength="120" required>
+              <input id="nombre" name="nombre_completo" type="text" autocomplete="name" value="{{ datos.get('nombre_completo', '') }}" maxlength="120" required>
             </div>
           </div>
 
@@ -498,14 +498,14 @@
             <label for="identificacion">Identificación</label>
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M6 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M15 10h3M15 14h3" /></svg>
-              <input id="identificacion" name="identificacion" type="text" placeholder="Número de cédula" autocomplete="off" value="{{ datos.get('identificacion', '') }}" maxlength="30" required>
+              <input id="identificacion" name="identificacion" type="text" autocomplete="off" value="{{ datos.get('identificacion', '') }}" maxlength="30" required>
             </div>
           </div>
           <div class="campo">
             <label for="telefono">Teléfono <span class="opcional">(opcional)</span></label>
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>
-              <input id="telefono" name="telefono" type="tel" placeholder="8888-8888" autocomplete="tel" value="{{ datos.get('telefono', '') }}" maxlength="20">
+              <input id="telefono" name="telefono" type="tel" autocomplete="tel" value="{{ datos.get('telefono', '') }}" maxlength="20">
             </div>
           </div>
           </div>
@@ -514,7 +514,7 @@
             <label for="correo">Correo electrónico</label>
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
-              <input id="correo" name="correo" type="email" placeholder="nombre@correo.com" autocomplete="email" value="{{ datos.get('correo', '') }}" maxlength="150" autocapitalize="none" spellcheck="false" required>
+              <input id="correo" name="correo" type="email" autocomplete="email" value="{{ datos.get('correo', '') }}" maxlength="150" autocapitalize="none" spellcheck="false" required>
             </div>
           </div>
 
@@ -522,7 +522,7 @@
             <label for="usuario">Nombre de usuario</label>
             <div class="input-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></svg>
-              <input id="usuario" name="nombre_usuario" type="text" placeholder="Ej.: maria.solano" autocomplete="username" value="{{ datos.get('nombre_usuario', '') }}" maxlength="40" autocapitalize="none" spellcheck="false" required>
+              <input id="usuario" name="nombre_usuario" type="text" autocomplete="username" value="{{ datos.get('nombre_usuario', '') }}" maxlength="40" autocapitalize="none" spellcheck="false" required>
             </div>
           </div>
 
@@ -531,7 +531,7 @@
             <label for="contrasena">Contraseña</label>
             <div class="input-wrap password-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 1 1 8 0v4" /></svg>
-              <input id="contrasena" name="contrasena" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password"  minlength="8" maxlength="128" required>
+              <input id="contrasena" name="contrasena" type="password" autocomplete="new-password"  minlength="8" maxlength="128" required>
               <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-controls="contrasena" aria-pressed="false">Mostrar</button>
             </div>
           </div>
@@ -539,7 +539,7 @@
             <label for="confirmacion">Repita la contraseña</label>
             <div class="input-wrap password-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 1 1 8 0v4" /></svg>
-              <input id="confirmacion" name="confirmacion" type="password" placeholder="Escríbala de nuevo" autocomplete="new-password"  minlength="8" maxlength="128" required>
+              <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password"  minlength="8" maxlength="128" required>
               <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-controls="confirmacion" aria-pressed="false">Mostrar</button>
             </div>
           </div>

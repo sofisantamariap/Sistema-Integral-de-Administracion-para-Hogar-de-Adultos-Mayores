@@ -44,7 +44,7 @@ CATEGORIAS = (
 )
 MINIMO_MINUTOS = 15
 
-CONSULTA_SQL = '''SELECT h.*, c.nombre_completo, c.puesto, c.horario, c.salario_mensual,
+CONSULTA_SQL = '''SELECT h.*, c.nombre_completo, c.puesto, c.horario, c.dias_laborales, c.salario_mensual,
         u.nombre_completo AS resuelto_por_nombre
     FROM horas_extra h
     JOIN colaboradores c ON c.id_colaborador = h.id_colaborador
@@ -187,6 +187,38 @@ def alcance(cur, actor, reg, propio, equipo):
     raise DomainError('No tiene permiso para realizar esta acción sobre este registro.', 403)
 
 
+def _minutos(texto):
+    horas, minutos = texto.strip().split(':')[:2]
+    return int(horas) * 60 + int(minutos)
+
+
+def comparar_con_jornada(fecha, inicio, fin, horario, dias):
+    """Cómo calzan las horas extra con el horario del colaborador.
+
+    SIN_HORARIO: no tiene horario; DIA_LIBRE: ese día no trabaja; CHOCA: se cruza con su
+    jornada ordinaria; FUERA: es antes o después de su jornada (lo esperado).
+    """
+    if not horario or ' - ' not in horario or not inicio or not fin:
+        return 'SIN_HORARIO'
+    try:
+        j_inicio, j_fin = (_minutos(x) for x in horario.split(' - '))
+    except ValueError:
+        return 'SIN_HORARIO'
+    dias_laborales = {int(d) for d in (dias or '').split(',') if d.strip().isdigit()}
+    if dias_laborales and solo_fecha(fecha).weekday() not in dias_laborales:
+        return 'DIA_LIBRE'
+    e_inicio = inicio.hour * 60 + inicio.minute
+    e_fin = fin.hour * 60 + fin.minute
+    if e_fin <= e_inicio:
+        e_fin += 1440
+    if j_fin <= j_inicio:
+        j_fin += 1440
+    for desplazamiento in (-1440, 0, 1440):
+        if e_inicio < j_fin + desplazamiento and j_inicio + desplazamiento < e_fin:
+            return 'CHOCA'
+    return 'FUERA'
+
+
 def serializar(reg, mostrar_montos):
     desde, hasta = reg['hora_inicio'], reg['hora_fin']
     horas = Decimal(str(reg['cantidad_horas'] or 0))
@@ -207,6 +239,9 @@ def serializar(reg, mostrar_montos):
         'fecha': solo_fecha(reg['fecha']).isoformat(),
         'hora_inicio': desde.strftime('%H:%M') if desde else None,
         'hora_fin': hasta.strftime('%H:%M') if hasta else None,
+        'jornada': reg.get('horario'),
+        'dias_jornada': reg.get('dias_laborales'),
+        'calce_jornada': comparar_con_jornada(reg['fecha'], desde, hasta, reg.get('horario'), reg.get('dias_laborales')),
         'horas': float(horas),
         'tipo': reg.get('tipo_horario'),
         'es_feriado': feriado,
@@ -383,6 +418,42 @@ def listar_colaboradores():
             'puesto': c.get('puesto'),
             'jornada': calculo.jornada_colaborador(c.get('horario')),
         } for c in result])
+
+
+DIAS_SEMANA = ('Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom')
+
+
+@bp.get('/colaboradores/<int:cid>/disponibilidad')
+@protected
+def disponibilidad(cid):
+    """Horario de la persona y cuántas horas extra le quedan ese día (máximo legal diario)."""
+    try:
+        fecha = date.fromisoformat(request.args.get('fecha', ''))
+    except ValueError:
+        raise DomainError('Fecha inválida.')
+    with db() as (cur, actor):
+        permit(actor, 'horas.modificar')
+        c = colaborador(cur, cid)
+        horario = calculo.horario_ordinario(c.get('horario'))
+        vigente = solo_fecha(c.get('horario_desde'))
+        laborales = sorted(int(x) for x in (c.get('dias_laborales') or '').split(',') if x != '')
+        trabaja = bool(horario) and fecha.weekday() in laborales and (not vigente or fecha >= vigente)
+        ordinarias = calculo.minutos(*calculo.periodo(fecha, *horario)) if trabaja else 0
+        excluir = request.args.get('excluir', '')
+        ya = rows(cur, '''SELECT id_hora_extra, cantidad_horas FROM horas_extra WHERE id_colaborador=:cid
+            AND estado_permiso IN ('PENDIENTE','APROBADO') AND fecha = :fecha''', cid=cid, fecha=fecha)
+        extra = sum(int(round(float(r['cantidad_horas'] or 0) * 60)) for r in ya
+                    if not (excluir.isdigit() and int(r['id_hora_extra']) == int(excluir)))
+        disponible = max(0, calculo.MAXIMO_DIARIO * 60 - ordinarias - extra)
+        return jsonify(
+            horario=c.get('horario'),
+            dias=[DIAS_SEMANA[d] for d in laborales],
+            trabaja_ese_dia=trabaja,
+            horas_ordinarias=float(calculo.horas(ordinarias)),
+            horas_extra_registradas=float(calculo.horas(extra)),
+            horas_disponibles=float(calculo.horas(disponible)),
+            maximo_diario=calculo.MAXIMO_DIARIO,
+        )
 
 
 # ---------------------------------------------------------------- registros

@@ -30,6 +30,7 @@ def cliente(monkeypatch):
     monkeypatch.setattr(api, 'actor_id', lambda: 1)
     monkeypatch.setattr(api, 'rows', lambda cur, sql: FILAS)
     app = Flask(__name__)
+    app.secret_key = 'prueba'
     app.register_blueprint(api.bp)
     app.register_error_handler(DomainError, lambda e: ({'error': str(e)}, e.status))
     return app.test_client(), permisos
@@ -54,3 +55,33 @@ def test_sin_permiso_no_ve_residentes(cliente):
 def test_edad_cumple_anios():
     assert api.edad(date(1941, 5, 12), None, date(2026, 5, 11)) == 84
     assert api.edad(date(1941, 5, 12), None, date(2026, 5, 12)) == 85
+
+
+def test_editar_residente_valida_y_guarda(cliente, monkeypatch):
+    client, permisos = cliente
+    permisos.add('residentes.modificar')
+    guardado = {}
+
+    class Cur:
+        connection = type('C', (), {'commit': lambda self: guardado.setdefault('commit', True)})()
+
+        def execute(self, sql, **params):
+            guardado.update(params)
+
+    @contextmanager
+    def db():
+        yield Cur(), {'id_usuario': 1, 'permisos': permisos}
+
+    consultas = iter([[{'codigo_paciente': 1}], []])
+    monkeypatch.setattr(api, 'db', db)
+    monkeypatch.setattr(api, 'rows', lambda cur, sql, **p: next(consultas))
+    monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
+    with client.session_transaction() as sesion:
+        sesion['roles_csrf'] = 'token'
+    datos = {'nombre_completo': 'María Eugenia Solano Rojas', 'identificacion': '103120458',
+             'fecha_nacimiento': '1941-05-12', 'estado': 'EN OBSERVACIÓN', 'tipo_sangre': 'O+'}
+    r = client.put('/api/residentes/1', json=datos, headers={'X-CSRF-Token': 'token'})
+    assert r.status_code == 200 and guardado['estado'] == 'EN OBSERVACIÓN' and guardado['commit']
+    assert client.put('/api/residentes/1', json=datos).status_code == 403  # sin token CSRF
+    r = client.put('/api/residentes/1', json=dict(datos, estado='OTRO'), headers={'X-CSRF-Token': 'token'})
+    assert r.status_code == 400

@@ -390,12 +390,12 @@
 }
 /* Entrada suave: el menú aparece ya filtrado y el contenido entra sin saltos. */
 .fm-nav {
-  opacity: 0;
   transition: opacity .18s ease;
 }
 
-.fm-nav.fm-listo {
-  opacity: 1;
+/* Solo el menú que arma menu-unificado.js espera a estar filtrado; los demás se ven siempre. */
+.fm-nav.fm-espera {
+  opacity: 0;
 }
 
 .fm-sidebar + * {
@@ -410,4 +410,201 @@
 @media (prefers-reduced-motion: reduce) {
   .fm-nav { transition: none; }
   .fm-sidebar + * { animation: none; }
+}
+
+
+/* =====================================================================
+   Diseño unificado de las páginas internas
+   Misma línea visual del inicio de sesión: azul oscuro, durazno y blanco,
+   con más aire entre bloques y menos ruido visual.
+   ===================================================================== */
+body:has(.fm-sidebar) {
+  background: #f2f5f8;
+  color: #2F4156;
+  font-family: 'Work Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Barra superior: limpia, con el detalle durazno del inicio de sesión */
+body:has(.fm-sidebar) .topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e4ebf0;
+  box-shadow: inset 0 -3px 0 #ffedd6;
+}
+
+body:has(.fm-sidebar) .chip-rol {
+  background: #ffedd6;
+  color: #2F4156;
+  border: 0;
+}
+
+/* Campanita de ejemplo sin notificaciones reales: no se muestra */
+.boton-notificaciones,
+.notificaciones-wrapper {
+  display: none !important;
+}
+
+/* Contenido centrado con un ancho cómodo de leer */
+body:has(.fm-sidebar) main.panel-principal,
+body:has(.fm-sidebar) .workspace > main,
+body:has(.fm-sidebar) .contenido > main {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 34px 36px 56px;
+  box-sizing: border-box;
+}
+
+/* Títulos de página */
+body:has(.fm-sidebar) main h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.05rem);
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+
+body:has(.fm-sidebar) main h1 + p,
+body:has(.fm-sidebar) .encabezado p {
+  max-width: 70ch;
+  color: #607d8d;
+  font-size: .95rem;
+  line-height: 1.55;
+}
+
+body:has(.fm-sidebar) main h2 {
+  letter-spacing: -0.005em;
+}
+
+/* Tarjetas y paneles: bordes suaves y sombra ligera, sin recargar */
+body:has(.fm-sidebar) main .card,
+body:has(.fm-sidebar) main .tarjeta,
+body:has(.fm-sidebar) main .panel,
+body:has(.fm-sidebar) main .tabla-wrap {
+  border: 1px solid #e3eaf0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 18px rgba(47, 65, 86, .05);
+}
+
+body:has(.fm-sidebar) main .tarjeta .icono,
+body:has(.fm-sidebar) #resumenHoy .icono {
+  display: none;
+}
+
+/* Tablas: encabezado discreto, filas con aire y resaltado al pasar */
+body:has(.fm-sidebar) main table {
+  border-collapse: collapse;
+}
+
+body:has(.fm-sidebar) main thead th {
+  background: #f7fafc;
+  color: #6a8494;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  padding: 13px 16px;
+  border-bottom: 1px solid #e3eaf0;
+  white-space: nowrap;
+}
+
+body:has(.fm-sidebar) main tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef3f6;
+  vertical-align: middle;
+}
+
+body:has(.fm-sidebar) main tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+body:has(.fm-sidebar) main tbody tr:hover td {
+  background: #f9fbfc;
+}
+
+/* Campos de formulario uniformes */
+body:has(.fm-sidebar) main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body:has(.fm-sidebar) main select,
+body:has(.fm-sidebar) main textarea,
+body:has(.fm-sidebar) dialog input:not([type="checkbox"]):not([type="radio"]),
+body:has(.fm-sidebar) dialog select,
+body:has(.fm-sidebar) dialog textarea {
+  border: 1px solid #d5e1e8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2F4156;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+body:has(.fm-sidebar) main input:focus,
+body:has(.fm-sidebar) main select:focus,
+body:has(.fm-sidebar) main textarea:focus,
+body:has(.fm-sidebar) dialog input:focus,
+body:has(.fm-sidebar) dialog select:focus,
+body:has(.fm-sidebar) dialog textarea:focus {
+  outline: none;
+  border-color: #567C8D;
+  box-shadow: 0 0 0 3px rgba(86, 124, 141, .16);
+}
+
+/* Botón principal con el mismo azul del inicio de sesión */
+body:has(.fm-sidebar) .btn-primary,
+body:has(.fm-sidebar) .btn-principal,
+body:has(.fm-sidebar) .btn-guardar {
+  background: linear-gradient(180deg, #34495f, #2F4156);
+  color: #ffffff;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 6px 14px rgba(47, 65, 86, .18);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+body:has(.fm-sidebar) .btn-primary:hover,
+body:has(.fm-sidebar) .btn-principal:hover,
+body:has(.fm-sidebar) .btn-guardar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(47, 65, 86, .22);
+}
+
+/* Ventanas emergentes */
+body:has(.fm-sidebar) dialog::backdrop {
+  background: rgba(28, 40, 58, .45);
+  backdrop-filter: blur(2px);
+}
+
+/* Teléfonos y tabletas */
+@media (max-width: 900px) {
+  body:has(.fm-sidebar) main.panel-principal,
+  body:has(.fm-sidebar) .workspace > main,
+  body:has(.fm-sidebar) .contenido > main {
+    padding: 22px 16px 40px;
+  }
+
+  body:has(.fm-sidebar) main thead th,
+  body:has(.fm-sidebar) main tbody td {
+    padding: 11px 12px;
+  }
+}
+
+/* Teléfonos: el menú queda arriba y siempre visible; el contenido nunca se sale de la pantalla */
+@media (max-width: 980px) {
+  .fm-sidebar .menu-mobile { display: none !important; }
+  .fm-sidebar .fm-nav { display: flex !important; }
+  body:has(.fm-sidebar) .contenido,
+  body:has(.fm-sidebar) .workspace {
+    min-width: 0;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  body:has(.fm-sidebar) .resumen-grid,
+  body:has(.fm-sidebar) .tarjetas,
+  body:has(.fm-sidebar) .grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+  body:has(.fm-sidebar) .tabla-wrap { max-width: 100%; overflow-x: auto; }
+  body:has(.fm-sidebar) .vista-dashboard,
+  body:has(.fm-sidebar) .app-shell,
+  body:has(.fm-sidebar) .layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body:has(.fm-sidebar) main { min-width: 0; }
+  body:has(.fm-sidebar) .topbar { padding: 12px 16px; }
 }

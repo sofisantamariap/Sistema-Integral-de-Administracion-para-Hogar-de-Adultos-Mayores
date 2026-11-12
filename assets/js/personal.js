@@ -16,6 +16,11 @@
   const has = permiso => session.permisos.includes(permiso);
 
   const msg = texto => {
+    const ficha = $('detalle-personal');
+    if (ficha?.open) {
+      $('ficha-mensaje').textContent = texto || '';
+      return;
+    }
     const box = $('mensaje-personal');
     if (!box) {
       if (texto) console.warn('[Gestión del personal]', texto);
@@ -210,6 +215,34 @@
     });
   }
 
+  const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const colones = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
+  const puedeSalario = () => has('horas.aprobar') && has('personal.sensible');
+
+  function diasTexto(valor) {
+    const dias = (valor || '').split(',').filter(Boolean).map(Number).sort((x, y) => x - y);
+    if (!dias.length) return '';
+    const seguidos = dias.every((d, i) => i === 0 || d === dias[i - 1] + 1);
+    return seguidos && dias.length > 2 ? `${DIAS[dias[0]]} a ${DIAS[dias[dias.length - 1]]}` : dias.map(d => DIAS[d]).join(', ');
+  }
+
+  function etiqueta(texto) {
+    const span = element('span', texto ? texto.charAt(0) + texto.slice(1).toLowerCase() : '—');
+    span.className = 'etiqueta ' + (texto || '').toLowerCase();
+    return span;
+  }
+
+  function celdaDoble(principal, secundario) {
+    const td = element('td');
+    td.append(document.createTextNode(principal || '—'));
+    if (secundario) {
+      const sub = element('span', secundario);
+      sub.className = 'celda-sub';
+      td.append(sub);
+    }
+    return td;
+  }
+
   async function loadPeople() {
     const params = new URLSearchParams({
       q: $('buscar-personal').value,
@@ -218,58 +251,70 @@
 
     const data = await api('/colaboradores?' + params);
     people = data.items;
+    const conSalario = puedeSalario();
+    document.querySelectorAll('.col-salario').forEach(th => th.classList.toggle('hidden', !conSalario));
 
-    table(
-      'personal-rows',
-      people,
-      [
-        'nombre_completo',
-        'puesto',
-        'estado',
-        item => day(item.fecha_ingreso),
-        'horario'
-      ],
-      (cell, colaborador) => {
-        button(cell, 'Ver', () => {
-          return detail(colaborador.id_colaborador);
-        });
+    const tbody = $('personal-rows');
+    tbody.replaceChildren();
+    if (!people.length) {
+      const row = element('tr');
+      const cell = element('td', 'No hay colaboradores con esos filtros.');
+      cell.colSpan = conSalario ? 5 : 4;
+      row.append(cell);
+      tbody.append(row);
+      return;
+    }
 
-        if (has('personal.modificar') && has('personal.sensible')) {
-          button(cell, 'Editar', () => editor(colaborador));
-        }
+    people.forEach(colaborador => {
+      const row = element('tr');
+      row.append(celdaDoble(colaborador.nombre_completo, colaborador.puesto));
 
-        if (has('personal.desactivar')) {
-          const label = colaborador.estado === 'ACTIVO'
-            ? 'Desactivar'
-            : 'Activar';
-
-          button(cell, label, async () => {
-            const estado = colaborador.estado === 'ACTIVO'
-              ? 'INACTIVO'
-              : 'ACTIVO';
-
-            const accion = estado === 'INACTIVO'
-              ? 'desactivar'
-              : 'activar';
-
-            if (!confirm(
-              `¿Desea ${accion} a ${colaborador.nombre_completo}?`
-            )) {
-              return;
-            }
-
-            await api(
-              `/colaboradores/${colaborador.id_colaborador}/estado`,
-              'PUT',
-              { estado }
-            );
-
-            msg('Estado actualizado.');
-            await loadPeople();
-          });
+      const horario = colaborador.horario ? celdaDoble(colaborador.horario, diasTexto(colaborador.dias_laborales)) : element('td');
+      if (!colaborador.horario) {
+        if (has('personal.horarios') && colaborador.estado === 'ACTIVO') {
+          button(horario, 'Asignar horario', () => detail(colaborador.id_colaborador, 'ficha-horario'));
+        } else {
+          horario.textContent = 'Sin horario';
         }
       }
-    );
+      row.append(horario);
+
+      if (conSalario) {
+        const salario = element('td');
+        if (colaborador.salario_mensual) {
+          salario.append(document.createTextNode(colones.format(colaborador.salario_mensual) + ' '));
+          button(salario, 'Editar', () => detail(colaborador.id_colaborador, 'ficha-salario'));
+        } else {
+          button(salario, 'Registrar salario', () => detail(colaborador.id_colaborador, 'ficha-salario'));
+        }
+        row.append(salario);
+      }
+
+      const estado = element('td');
+      estado.append(etiqueta(colaborador.estado));
+      row.append(estado);
+
+      const acciones = element('td');
+      button(acciones, 'Ver ficha', () => detail(colaborador.id_colaborador));
+      if (has('personal.horarios')) {
+        button(acciones, 'Horario', () => detail(colaborador.id_colaborador, 'ficha-horario'));
+      }
+      if (has('personal.modificar') && has('personal.sensible')) {
+        button(acciones, 'Editar', () => editor(colaborador));
+      }
+      if (has('personal.desactivar')) {
+        const activo = colaborador.estado === 'ACTIVO';
+        button(acciones, activo ? 'Desactivar' : 'Activar', async () => {
+          if (!confirm(`¿Desea ${activo ? 'desactivar' : 'activar'} a ${colaborador.nombre_completo}?`)) return;
+          await api(`/colaboradores/${colaborador.id_colaborador}/estado`, 'PUT', { estado: activo ? 'INACTIVO' : 'ACTIVO' });
+          msg('Estado actualizado.');
+          await loadPeople();
+        });
+      }
+      row.append(acciones);
+      [...row.children].forEach((td, i) => { td.dataset.label = tbody.closest('table').querySelectorAll('thead th:not(.hidden)')[i]?.textContent.trim() || ''; });
+      tbody.append(row);
+    });
   }
 
   // Puestos ya registrados: se sugieren al escribir para que todos queden escritos igual.
@@ -322,64 +367,44 @@
     });
   }
 
-  async function detail(cid) {
+  async function detail(cid, seccion) {
     selected = cid;
+    $('editor-personal').classList.add('hidden');
+    if (!$('detalle-personal').open) $('ficha-mensaje').textContent = '';
 
     const colaborador = await api(`/colaboradores/${cid}`);
+    $('ficha-nombre').textContent = colaborador.nombre_completo;
+    $('ficha-subtitulo').textContent = [colaborador.puesto, colaborador.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'].filter(Boolean).join(' · ');
+
     const detalle = $('detalle-datos');
-
     detalle.replaceChildren();
-
-    const labels = {
-      nombre_completo: 'Nombre',
-      identificacion: 'Cédula',
-      fecha_nacimiento: 'Nacimiento',
-      direccion: 'Dirección',
-      telefono: 'Teléfono',
-      correo: 'Correo',
-      puesto: 'Puesto',
-      fecha_ingreso: 'Ingreso',
-      estado: 'Estado',
-      horario: 'Horario'
-    };
-
-    Object.entries(labels).forEach(([key, label]) => {
-      if (key in colaborador) {
-        detalle.append(
-          element('dt', label),
-          element('dd', colaborador[key])
-        );
-      }
+    const campos = [
+      ['identificacion', 'Cédula'],
+      ['fecha_nacimiento', 'Fecha de nacimiento', dateLabel],
+      ['telefono', 'Teléfono'],
+      ['correo', 'Correo'],
+      ['direccion', 'Dirección'],
+      ['fecha_ingreso', 'Fecha de ingreso', dateLabel],
+    ];
+    campos.forEach(([clave, etiquetaCampo, formato]) => {
+      if (!(clave in colaborador)) return;
+      const grupo = element('div');
+      grupo.append(element('dt', etiquetaCampo), element('dd', formato ? formato(colaborador[clave]) : (colaborador[clave] || '—')));
+      detalle.append(grupo);
     });
+    const grupoCuenta = element('div');
+    grupoCuenta.append(element('dt', 'Cuenta'), element('dd', colaborador.cuenta.map(c => c.nombre_usuario).join(', ') || 'Sin cuenta vinculada'));
+    detalle.append(grupoCuenta);
 
-    const cuentas = colaborador.cuenta
-      .map(cuenta => cuenta.nombre_usuario)
-      .join(', ');
-
-    detalle.append(
-      element('dt', 'Cuenta'),
-      element('dd', cuentas || 'Sin vínculo')
-    );
-
-    $('detalle-personal').classList.remove('hidden');
-
-    $('horario-form').classList.toggle(
-      'hidden',
-      !has('personal.horarios')
-    );
-
-    $('rol-form').classList.toggle(
-      'hidden',
-      !(has('personal.modificar') && has('usuarios.roles'))
-    );
+    $('ficha-horario').classList.toggle('hidden', !has('personal.horarios'));
+    $('ficha-rol').classList.toggle('hidden', !(has('personal.modificar') && has('usuarios.roles')));
+    $('ficha-salario').classList.toggle('hidden', !puedeSalario());
+    $('s-salario').value = colaborador.salario_mensual || '';
 
     const partesHorario = (colaborador.horario || '').split(' - ');
-
     $('h-entrada').value = partesHorario[0] || '';
     $('h-salida').value = partesHorario[1] || '';
-
     const dias = (colaborador.dias_laborales || '').split(',');
-
     document.querySelectorAll('#h-dias input').forEach(input => {
       input.checked = dias.includes(input.value);
     });
@@ -389,24 +414,56 @@
     }
 
     $('saldo-equipo').textContent = '';
-
     if (has('vacaciones.gestionar')) {
       try {
-        const saldo = await api(
-          '/vacaciones/saldo?id_colaborador=' + cid
-        );
-
-        $('saldo-equipo').textContent =
-          `Vacaciones disponibles: ${saldo.disponibles} días; ` +
-          `reservados: ${saldo.reservados}.`;
+        const saldo = await api('/vacaciones/saldo?id_colaborador=' + cid);
+        $('saldo-equipo').textContent = `Vacaciones disponibles: ${saldo.disponibles} días (reservados: ${saldo.reservados}).`;
       } catch (error) {
-        $('saldo-equipo').textContent = error.message;
+        $('saldo-equipo').textContent = '';
       }
     }
 
-    $('detalle-personal').scrollIntoView({
-      behavior: 'smooth'
-    });
+    const verAsistencia = has('reportes.asistencia') || has('asistencia.gestionar');
+    $('ficha-asistencia').classList.toggle('hidden', !verAsistencia);
+    if (verAsistencia) {
+      const hasta = today();
+      const inicio = new Date(hasta + 'T12:00:00');
+      inicio.setDate(inicio.getDate() - 7);
+      const desde = inicio.toISOString().slice(0, 10);
+      const filas = $('ficha-asistencia-filas');
+      filas.replaceChildren();
+      try {
+        const data = await api(`/asistencia?desde=${desde}&hasta=${hasta}&id_colaborador=${cid}`);
+        if (!data.items.length) {
+          const tr = element('tr');
+          const td = element('td', 'Sin registros en los últimos 7 días.');
+          td.colSpan = 4;
+          tr.append(td);
+          filas.append(tr);
+        }
+        data.items.forEach(item => {
+          const tr = element('tr');
+          const estado = element('td');
+          estado.append(etiqueta(item.estado_asistencia));
+          tr.append(element('td', dateLabel(item.fecha)), element('td', hour(item.hora_entrada).slice(0, 5)),
+                    element('td', hour(item.hora_salida).slice(0, 5)), estado);
+          filas.append(tr);
+        });
+      } catch (error) {
+        $('ficha-asistencia').classList.add('hidden');
+      }
+    }
+
+    const ficha = $('detalle-personal');
+    if (!ficha.open) ficha.showModal();
+    const destino = seccion ? $(seccion) : null;
+    if (destino && !destino.classList.contains('hidden')) {
+      destino.scrollIntoView({ block: 'start' });
+      destino.querySelector('input')?.focus();
+    } else {
+      ficha.querySelector('.ficha-cuerpo').scrollTop = 0;
+      ficha.scrollTop = 0;
+    }
   }
 
   const attendanceFields = [
@@ -423,11 +480,14 @@
     );
 
     const data = await api('/asistencia?' + params);
+    const corrige = has('asistencia.gestionar');
+    $('asistencia-col-acciones').classList.toggle('hidden', !corrige);
 
     table(
       'asistencia-rows',
       data.items,
-      attendanceFields
+      attendanceFields,
+      corrige ? (cell, item) => button(cell, 'Corregir', () => openCorrection(item)) : undefined
     );
 
     $('asistencia-resumen').textContent = Object
@@ -436,6 +496,37 @@
       .join(' · ');
     if (!data.items.length) {
       $('asistencia-resumen').textContent = 'No hay información para el colaborador o periodo seleccionado.';
+    }
+  }
+
+  // Corrección de un día de asistencia: horas de entrada/salida o justificación, siempre con motivo.
+  let correcting = null;
+
+  function openCorrection(item) {
+    correcting = item;
+    $('corregir-subtitulo').textContent = `${item.nombre_completo} · ${dateLabel(item.fecha)}`;
+    $('corregir-entrada').value = item.hora_entrada ? hour(item.hora_entrada).slice(0, 5) : '';
+    $('corregir-salida').value = item.hora_salida ? hour(item.hora_salida).slice(0, 5) : '';
+    $('corregir-justificar').checked = item.estado_asistencia === 'JUSTIFICADA';
+    $('corregir-motivo').value = item.observaciones || '';
+    $('corregir-mensaje').textContent = '';
+    $('corregir-asistencia').showModal();
+  }
+
+  async function saveCorrection(event) {
+    event.preventDefault();
+    try {
+      await api(`/asistencia/${correcting.id_asistencia}`, 'PUT', {
+        entrada: $('corregir-entrada').value || null,
+        salida: $('corregir-salida').value || null,
+        justificar: $('corregir-justificar').checked,
+        observacion: $('corregir-motivo').value
+      });
+      $('corregir-asistencia').close();
+      msg('Asistencia actualizada.');
+      await loadAttendance();
+    } catch (error) {
+      $('corregir-mensaje').textContent = error.message;
     }
   }
 
@@ -450,15 +541,25 @@
     renderRequests();
   }
 
+  function mostrarFormPolitica(mostrar) {
+    $('politica-form').hidden = !mostrar;
+    $('politica-editar').setAttribute('aria-expanded', String(mostrar));
+    if (mostrar) $('politica-dias').focus();
+  }
+
   async function loadPolicy() {
     if (!session.es_administrador) return;
     const data = await api('/vacaciones/politica');
     policyVersion = data.politica.id_politica;
     $('politica-dias').value = data.politica.dias_por_periodo;
-    $('politica-actual').textContent = `Política vigente: ${data.politica.dias_por_periodo} días por cada ${data.semanas_periodo} semanas completas. El sistema mantiene el mínimo de dos semanas según la jornada.`;
-    table('politica-historial', data.historial, [
-      item => item.creado_por === null ? 'Configuración inicial' : dateLabel(item.vigente_desde),
-      'dias_por_periodo', item => item.creado_por === null ? 'Inicial' : `Usuario ${item.creado_por}`, 'motivo'
+    $('politica-actual').textContent = `Política vigente: ${data.politica.dias_por_periodo} días por cada ${data.semanas_periodo} semanas completas.`;
+    $('politica-numero').textContent = data.politica.dias_por_periodo;
+    $('politica-semanas').textContent = data.semanas_periodo;
+    table('politica-historial', [...data.historial].reverse(), [
+      item => item.creado_por === null ? 'Inicio del sistema' : dateLabel(item.vigente_desde),
+      item => `${item.dias_por_periodo} días`,
+      item => item.creado_por === null ? 'Sistema' : 'Administración',
+      'motivo'
     ]);
   }
 
@@ -890,6 +991,25 @@
       await loadPeople();
     });
 
+    bind('cerrar-ficha', 'click', () => $('detalle-personal').close());
+    bind('corregir-form', 'submit', saveCorrection);
+    bind('corregir-cerrar', 'click', () => $('corregir-asistencia').close());
+    bind('corregir-cancelar', 'click', () => $('corregir-asistencia').close());
+
+    bind('salario-form', 'submit', async () => {
+      const monto = Number($('s-salario').value);
+      const response = await fetch(`/api/horas-extra/colaboradores/${selected}/salario`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session?.csrf || '' },
+        body: JSON.stringify({ salario_mensual: monto })
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || 'No se pudo guardar el salario.');
+      msg('Salario guardado.');
+      await detail(selected, 'ficha-salario');
+      await loadPeople();
+    });
+
     bind('rol-form', 'submit', async () => {
       const data = formData('rol-form');
 
@@ -932,10 +1052,19 @@
         version: policyVersion
       });
       $('politica-motivo').value = '';
+      mostrarFormPolitica(false);
       await loadPolicy();
       msg('Política guardada. Se conservan los días ya acumulados.');
     });
     bind('solicitudes-clase', 'change', renderRequests);
+    bind('politica-editar', 'click', () => mostrarFormPolitica($('politica-form').hidden));
+    bind('politica-cancelar', 'click', () => mostrarFormPolitica(false));
+    bind('politica-ver-historial', 'click', () => {
+      const caja = $('politica-historial-caja');
+      caja.hidden = !caja.hidden;
+      $('politica-ver-historial').setAttribute('aria-expanded', String(!caja.hidden));
+      $('politica-ver-historial').textContent = caja.hidden ? 'Ver historial' : 'Ocultar historial';
+    });
     bind('historial-clase', 'change', renderOwnRequests);
     bind('historial-estado', 'change', renderOwnRequests);
     ['s-clase', 's-inicio', 's-fin'].forEach(id => bind(id, 'change', () => {

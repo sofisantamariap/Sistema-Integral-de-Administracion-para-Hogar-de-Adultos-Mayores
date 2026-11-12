@@ -10,6 +10,8 @@ Qué hace:
 - Crea 3 visitantes y 6 cuentas con solicitud de puesto pendiente (para aprobar o rechazar
   en la demostración).
 - Registra residentes ficticios con datos realistas.
+- Agrega actividad de práctica: asistencia de los últimos 5 días, horas extra pendientes,
+  aprobadas y rechazadas, visitas, donaciones y un aviso para visitantes (actividad_demo.py).
 - Pregunta si se renuevan las demás cuentas (nunca toca administradores): les pone cédula,
   correo, teléfono y contraseña realistas, y cambia los nombres que no parecen reales.
 - Escribe "Usuarios_y_contrasenas.xlsx" en la carpeta del proyecto.
@@ -29,6 +31,7 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
+import actividad_demo
 import datos_demo as demo
 from excel_simple import escribir_xlsx
 
@@ -132,6 +135,7 @@ class Registro:
         self.usuarios = []
         self.residentes = []
         self.avisos = []
+        self.actividad = {}
 
     def cuenta(self, tipo, persona, usuario, contrasena, rol, puesto='', nota=''):
         self.usuarios.append([tipo, persona['nombre'], usuario, contrasena, persona['cedula'],
@@ -454,6 +458,7 @@ def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, adm
             cargar_visitantes(cur, reg)
             cargar_solicitudes(cur, reg, reiniciar_solicitudes)
             cargar_residentes(cur, reg, hoy)
+            reg.actividad = actividad_demo.cargar_actividad(cur, hoy, reg.avisos)
             # Cuentas renovadas en una vez anterior: se conservan sus filas del Excel anterior.
             presentes = {fila[2].lower() for fila in reg.usuarios}
             for usuario, fila in (anteriores or {}).items():
@@ -487,6 +492,11 @@ def main():
     escribir_excel(reg, ARCHIVO_EXCEL)
 
     print(f'\nListo: {len(reg.usuarios)} cuentas y {len(reg.residentes)} residentes.')
+    a = reg.actividad
+    if a:
+        print(f"Práctica: asistencia de {a.get('asistencia', 0)} colaboradores, {a.get('horas_extra', 0)} horas extra, "
+              f"{a.get('visitas', 0)} visitas, {a.get('ofrecidas', 0)} donaciones ofrecidas, "
+              f"{a.get('recibidas', 0)} donaciones recibidas y {a.get('avisos', 0)} aviso.")
     for aviso in reg.avisos:
         print(f'   Aviso: {aviso}')
     print(f'Usuarios y contraseñas: {ARCHIVO_EXCEL}')

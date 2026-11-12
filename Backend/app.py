@@ -12,6 +12,7 @@ from Donaciones import api as donaciones_api
 from Planilla import api as calculo_salarial_api
 from Visitantes import api as visitantes_api
 from Residentes import api as residentes_api
+from Reportes import api as reportes_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 from roles.navigation import allowed_pages
@@ -42,6 +43,17 @@ donaciones_api.init_app(app)
 calculo_salarial_api.init_app(app)
 visitantes_api.init_app(app)
 residentes_api.init_app(app)
+reportes_api.init_app(app)
+
+
+@app.after_request
+def sin_cache_vieja(respuesta):
+    """Páginas, estilos y scripts: el navegador siempre pregunta si hay una versión nueva,
+    para que nadie siga viendo una pantalla vieja después de una actualización."""
+    from flask import request
+    if request.path.startswith(("/paginas/", "/assets/")):
+        respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
 
 
 @app.route("/")

@@ -281,11 +281,7 @@ function renderUsuarios() {
                                 class="accion"
                                 type="button"
                                 data-editar="${usuario.id}"
-                                title="Modificar usuario">
-
-                                ✎
-
-                            </button>
+                                title="Modificar usuario">Editar</button>
 
 
                             <!-- DESACTIVAR / ACTIVAR -->
@@ -300,11 +296,7 @@ function renderUsuarios() {
                                     class="accion desactivar"
                                     type="button"
                                     data-cambiar-estado="${usuario.id}"
-                                    title="Desactivar usuario">
-
-                                    ⏻
-
-                                </button>
+                                    title="Desactivar usuario">Desactivar</button>
                                 `
 
                                 :
@@ -314,11 +306,7 @@ function renderUsuarios() {
                                     class="accion activar"
                                     type="button"
                                     data-cambiar-estado="${usuario.id}"
-                                    title="Activar usuario">
-
-                                    ↻
-
-                                </button>
+                                    title="Activar usuario">Activar</button>
                                 `
                             }
 

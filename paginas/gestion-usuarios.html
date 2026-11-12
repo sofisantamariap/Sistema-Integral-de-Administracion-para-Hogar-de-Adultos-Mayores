@@ -660,11 +660,13 @@
         }
 
         .accion {
-            width: 34px;
-            height: 34px;
+            padding: 7px 12px;
 
             border: none;
-            border-radius: 50%;
+            border-radius: 9px;
+            font: inherit;
+            font-size: .8rem;
+            font-weight: 600;
 
             background: var(--azul-claro);
             color: var(--azul-oscuro);
@@ -971,8 +973,7 @@
 
                     <input
                         id="buscar-usuario"
-                        type="text"
-                        placeholder="Nombre, identificación o correo">
+                        type="text">
 
                 </div>
 
@@ -1262,8 +1263,7 @@
                     <input
                         id="contrasena"
                         type="password"
-                        minlength="6"
-                        placeholder="Mínimo 6 caracteres">
+                        minlength="6">
 
                     <div class="alerta">
                         La contraseña se guarda cifrada (hash) en Oracle, igual que en el inicio de sesión.

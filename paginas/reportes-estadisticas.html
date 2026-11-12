@@ -48,7 +48,7 @@
     .encabezado { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:22px; }
     .encabezado h1 { margin:0 0 6px; font-family:'Work Sans', sans-serif; font-size:clamp(1.9rem, 2vw, 2.35rem); }
     .encabezado p { margin:0; color:var(--texto-secundario); font-size:0.94rem; }
-    .resumen-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+    .resumen-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:16px; margin-bottom:22px; }
     .tarjeta { background:var(--blanco); border:1px solid rgba(86,124,141,0.16); border-radius:var(--radio-card); box-shadow:var(--sombra-suave); padding:18px; }
     .tarjeta .label { color:var(--texto-secundario); font-size:0.83rem; font-weight:700; margin-bottom:10px; }
     .tarjeta .valor { font-family:'Work Sans', sans-serif; font-size:1.55rem; color:var(--azul-oscuro); margin-bottom:4px; }
@@ -57,7 +57,15 @@
     .card { background:var(--blanco); border:1px solid rgba(86,124,141,0.16); border-radius:20px; box-shadow:var(--sombra-suave); padding:22px; }
     .card h2 { margin:0 0 16px; font-family:'Work Sans', sans-serif; color:var(--azul-oscuro); }
     .reporte-card { display:flex; align-items:center; gap:14px; border:1px solid rgba(86,124,141,0.16); border-radius:16px; padding:14px; margin-bottom:12px; background:#fbfdff; }
-    .icono { width:48px; height:48px; border-radius:12px; background:var(--durazno-claro); display:grid; place-items:center; color:var(--azul-oscuro); font-size:1.2rem; }
+    .icono { width:44px; height:44px; border-radius:12px; background:#eef4f8; display:grid; place-items:center; color:var(--azul-oscuro); flex-shrink:0; }
+    .icono svg { width:22px; height:22px; }
+    .reporte-texto { flex:1; display:flex; flex-direction:column; gap:2px; }
+    .reporte-texto span { color:var(--texto-secundario); font-size:.84rem; }
+    .campo-mes { display:flex; flex-direction:column; gap:6px; }
+    .campo-mes label { font-size:.8rem; font-weight:700; color:var(--texto-secundario); }
+    .campo-mes input { padding:9px 12px; border:1px solid var(--azul-claro); border-radius:10px; font:inherit; color:var(--azul-oscuro); background:#fff; }
+    .aviso-reportes { padding:12px 14px; border-radius:12px; background:#fff1f1; color:#a53b3b; border:1px solid #f0afaf; }
+    .sin-reportes { color:var(--texto-secundario); font-size:.9rem; }
     .reporte-card strong { display:block; margin-bottom:2px; color:var(--azul-oscuro); }
     .reporte-card span { color:var(--texto-secundario); font-size:0.82rem; }
     .btn-exportar { display:inline-flex; align-items:center; justify-content:center; padding:9px 12px; border-radius:10px; background:var(--azul-oscuro); color:var(--blanco); font-weight:700; border:none; cursor:pointer; }
@@ -102,54 +110,98 @@
         <section class="encabezado">
           <div>
             <h1>Reportes y estadísticas</h1>
-            <p>Visualizá el estado operativo del hogar y exportá reportes clave.</p>
+            <p>Resumen del mes y reportes para descargar.</p>
+          </div>
+          <div class="campo-mes">
+            <label for="mes-reporte">Mes</label>
+            <input id="mes-reporte" type="month">
           </div>
         </section>
 
-        <section class="resumen-grid">
-          <article class="tarjeta"><div class="label">Total residentes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Colaboradores</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Horas extra del mes</div><div class="valor" id="horas-extra-mes">—</div><div class="subvalor" id="horas-extra-mes-detalle">Sin datos consultados.</div></article>
-          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor">—</div><div class="subvalor">Sin datos consultados.</div></article>
+        <p class="aviso-reportes" id="aviso-reportes" hidden></p>
+
+        <section class="resumen-grid" id="tarjetas-resumen">
+          <article class="tarjeta" id="t-residentes" hidden><div class="label">Residentes</div><div class="valor" id="v-residentes">—</div><div class="subvalor" id="d-residentes"></div></article>
+          <article class="tarjeta" id="t-colaboradores" hidden><div class="label">Colaboradores activos</div><div class="valor" id="v-colaboradores">—</div><div class="subvalor" id="d-colaboradores"></div></article>
+          <article class="tarjeta" id="t-horas" hidden><div class="label">Horas extra aprobadas</div><div class="valor" id="horas-extra-mes">—</div><div class="subvalor" id="horas-extra-mes-detalle"></div></article>
+          <article class="tarjeta" id="t-donaciones" hidden><div class="label">Donaciones en dinero</div><div class="valor" id="v-donaciones">—</div><div class="subvalor" id="d-donaciones"></div></article>
+          <article class="tarjeta" id="t-visitas" hidden><div class="label">Visitas confirmadas</div><div class="valor" id="v-visitas">—</div><div class="subvalor" id="d-visitas"></div></article>
         </section>
 
         <section class="grid-2">
           <div class="card">
-            <h2>Reportes descargables</h2>
-            <div class="reporte-card">
-              <div class="icono">📄</div>
-              <div style="flex:1;"><strong>Reporte de residentes</strong><span>Listado completo con estado y asignación.</span></div>
-              <button class="btn-exportar" type="button">Exportar a Excel</button>
+            <h2>Reportes para descargar</h2>
+            <div class="reporte-card" id="r-residentes" hidden>
+              <div class="reporte-texto"><strong>Residentes</strong><span>Listado con edad, estado y contacto.</span></div>
+              <button class="btn-exportar" type="button" id="exportar-residentes">Descargar</button>
             </div>
-            <div class="reporte-card">
-              <div class="icono">🧾</div>
-              <div style="flex:1;"><strong>Resumen de colaborador</strong><span>Detalle horario y horas extra aprobadas.</span></div>
-              <button class="btn-exportar" type="button" id="exportar-horas-extra">Exportar a Excel</button>
+            <div class="reporte-card" id="r-horas" hidden>
+              <div class="reporte-texto"><strong>Horas extra aprobadas</strong><span>Detalle del mes por colaborador.</span></div>
+              <button class="btn-exportar" type="button" id="exportar-horas-extra">Descargar</button>
             </div>
-            <div class="reporte-card">
-              <div class="icono">💰</div>
-              <div style="flex:1;"><strong>Reporte financiero</strong><span>Donaciones, egresos y situación mensual.</span></div>
-              <button class="btn-exportar" type="button">Exportar a Excel</button>
+            <div class="reporte-card" id="r-donaciones" hidden>
+              <div class="reporte-texto"><strong>Donaciones del mes</strong><span>Dinero y artículos recibidos.</span></div>
+              <button class="btn-exportar" type="button" id="exportar-donaciones">Descargar</button>
             </div>
+            <p class="sin-reportes" id="sin-reportes" hidden>Su rol no tiene reportes para descargar.</p>
           </div>
-          <div class="card">
-            <h2>Tendencia de horas extra</h2>
-            <div class="chart" id="tendencia-horas-extra">Los datos de tendencia aparecerán cuando se conecte el reporte con la base de datos.</div></div></section>
+          <div class="card" id="card-tendencia" hidden>
+            <h2>Horas extra de los últimos seis meses</h2>
+            <div class="chart" id="tendencia-horas-extra"></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
   <script src="/assets/js/horas-extra-comun.js"></script>
   <script>
-    // Indicadores de horas extra; si el rol no tiene acceso, la tarjeta conserva "—".
     (() => {
       const HE = window.HorasExtra;
       const { crear, formato } = HE;
       const $ = id => document.getElementById(id);
+      const colones = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
+      const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+      async function leer(ruta) {
+        const r = await fetch(ruta, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'No se pudo cargar la información.');
+        return j;
+      }
+
+      function tarjeta(id, valor, detalle) {
+        $('t-' + id).hidden = false;
+        $(id === 'horas' ? 'horas-extra-mes' : 'v-' + id).textContent = valor;
+        $(id === 'horas' ? 'horas-extra-mes-detalle' : 'd-' + id).textContent = detalle;
+      }
+
+      async function cargarResumen() {
+        const mes = $('mes-reporte').value;
+        const d = await leer('/api/reportes/resumen?mes=' + mes);
+        if (d.residentes) tarjeta('residentes', d.residentes.total,
+          `${d.residentes.activos} activos · ${d.residentes.observacion} en observación`);
+        if (d.colaboradores) tarjeta('colaboradores', d.colaboradores.activos,
+          `${d.colaboradores.presentes_hoy} presentes hoy · ${plural(d.colaboradores.tardanzas_hoy, 'tardanza', 'tardanzas')}`
+          + (d.colaboradores.sin_horario ? ` · ${d.colaboradores.sin_horario} sin horario` : ''));
+        if (d.horas) tarjeta('horas', formato.horas(d.horas.horas_aprobadas),
+          `${plural(d.horas.aprobadas, 'solicitud aprobada', 'solicitudes aprobadas')} · ${d.horas.pendientes} pendientes`);
+        if (d.donaciones) tarjeta('donaciones', colones.format(d.donaciones.monto),
+          `${plural(d.donaciones.monetarias, 'donación', 'donaciones')} en dinero · ${plural(d.donaciones.materiales, 'en artículos', 'en artículos')}`
+          + (d.donaciones.por_recibir ? ` · ${d.donaciones.por_recibir} por recibir` : ''));
+        if (d.visitas) tarjeta('visitas', d.visitas.del_mes,
+          `${d.visitas.proximas} en los próximos 7 días · ${d.visitas.pendientes} por confirmar`);
+        $('r-residentes').hidden = !d.residentes;
+        $('r-horas').hidden = !d.horas;
+        $('r-donaciones').hidden = !d.donaciones;
+        $('sin-reportes').hidden = Boolean(d.residentes || d.horas || d.donaciones);
+        if (d.horas) cargarTendencia().catch(() => {});
+      }
 
       function pintarTendencia(meses) {
         const grafico = $('tendencia-horas-extra');
         const maximo = Math.max(...meses.map(m => m.horas), 0);
+        $('card-tendencia').hidden = false;
         if (!maximo) {
           grafico.textContent = 'No hay horas extra aprobadas en los últimos seis meses.';
           return;
@@ -164,18 +216,13 @@
         }));
       }
 
-      async function cargarHorasExtra() {
-        const datos = await HE.api('/resumen-mensual');
-        const actual = datos.meses[datos.meses.length - 1];
-        $('horas-extra-mes').textContent = formato.horas(actual.horas);
-        const detalle = [`${actual.registros} aprobada(s)`, `${datos.pendientes.cantidad} pendiente(s)`];
-        if (datos.ve_montos) detalle.push(formato.dinero(actual.monto));
-        $('horas-extra-mes-detalle').textContent = detalle.join(' · ');
+      async function cargarTendencia() {
+        const datos = await HE.api('/resumen-mensual?mes=' + $('mes-reporte').value);
         pintarTendencia(datos.meses);
       }
 
       async function exportarHorasExtra() {
-        const { desde, hasta } = HE.rangoDeMes(HE.hoy().slice(0, 7));
+        const { desde, hasta } = HE.rangoDeMes($('mes-reporte').value);
         const datos = await HE.api(`/registros?desde=${desde}&hasta=${hasta}&estado=APROBADO`);
         const encabezados = ['Colaborador', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Horas', 'Tipo', 'Motivo'];
         if (datos.ve_montos) encabezados.push('Monto (CRC)');
@@ -188,11 +235,36 @@
         HE.descargarCsv(`horas-extra-aprobadas-${desde.slice(0, 7)}.csv`, encabezados, filas);
       }
 
-      document.addEventListener('DOMContentLoaded', () => {
-        cargarHorasExtra().catch(() => {});
-        $('exportar-horas-extra').addEventListener('click', () => {
-          exportarHorasExtra().catch(error => window.alert(error.message));
+      async function exportarResidentes() {
+        const { items } = await leer('/api/residentes');
+        HE.descargarCsv('residentes.csv', ['Nombre', 'Cédula', 'Edad', 'Género', 'Estado civil', 'Tipo de sangre', 'Teléfono', 'Estado'],
+          items.map(r => [r.nombre_completo, r.identificacion || '', r.edad ?? '', r.genero || '', r.estado_civil || '',
+            r.tipo_sangre || '', r.telefono || '', r.estado]));
+      }
+
+      async function exportarDonaciones() {
+        const mes = $('mes-reporte').value;
+        const { items } = await leer('/api/reportes/donaciones?mes=' + mes);
+        HE.descargarCsv(`donaciones-${mes}.csv`, ['Fecha', 'Donante', 'Tipo', 'Monto (CRC)', 'Método', 'Descripción'],
+          items.map(d => [d.fecha, d.donante, d.tipo === 'MONETARIA' ? 'Dinero' : 'Artículos',
+            d.monto === null ? '' : String(d.monto).replace('.', ','), d.metodo, d.descripcion]));
+      }
+
+      function conAviso(funcion) {
+        return () => funcion().catch(error => {
+          $('aviso-reportes').textContent = error.message;
+          $('aviso-reportes').hidden = false;
         });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        $('mes-reporte').value = HE.hoy().slice(0, 7);
+        $('mes-reporte').max = HE.hoy().slice(0, 7);
+        $('mes-reporte').addEventListener('change', conAviso(cargarResumen));
+        $('exportar-horas-extra').addEventListener('click', conAviso(exportarHorasExtra));
+        $('exportar-residentes').addEventListener('click', conAviso(exportarResidentes));
+        $('exportar-donaciones').addEventListener('click', conAviso(exportarDonaciones));
+        conAviso(cargarResumen)();
       });
     })();
   </script>

@@ -2,7 +2,7 @@
 import re
 import sqlite3
 import zipfile
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -41,20 +41,30 @@ class Cursor:
             tabla = params['t'].lower()
             self.siguiente = [(f[1].upper(),) for f in self.con.execute(f'PRAGMA table_info({tabla})')]
             return
+        if 'FROM user_tables' in sql:
+            existe = self.con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (params['t'].lower(),)).fetchone()
+            self.siguiente = [(1,)] if existe else []
+            return
         if 'user_tab_identity_cols' in sql:
             self.siguiente = [(1,)] if params['c'] in ('ID_USUARIO', 'ID_COLABORADOR') else []
             return
         self.siguiente = None
         sql = sql.replace('SYSTIMESTAMP', 'CURRENT_TIMESTAMP').replace('NVL(', 'IFNULL(')
+        sql = re.sub(r'FETCH FIRST (\d+) ROWS ONLY', r'LIMIT \1', sql)
         destino = None
         coincide = re.search(r'RETURNING\s+(\w+)\s+INTO\s+:(\w+)', sql)
         if coincide:
             destino = params.pop(coincide.group(2))
             sql = sql[:coincide.start()]
-        params = {k: (v.isoformat() if isinstance(v, date) else v) for k, v in params.items()}
+        params = {k: (v.isoformat(sep=' ') if isinstance(v, datetime) else v.isoformat() if isinstance(v, date) else v)
+                  for k, v in params.items()}
         self.raw.execute(sql, params)
         if destino is not None:
             destino.valor = self.raw.lastrowid
+
+    @property
+    def description(self):
+        return self.raw.description
 
     def fetchone(self):
         if self.siguiente is not None:
@@ -201,3 +211,54 @@ def test_carga_completa_y_repetible(base, tmp_path):
     # --reiniciar-solicitudes las deja pendientes otra vez.
     carga.cargar(Conexion(base), reiniciar_solicitudes=True, preguntar=lambda texto: 'n', admins=ADMINS)
     assert base.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchone()[0] == 6
+
+
+def test_actividad_de_practica(base):
+    base.executescript('''
+        CREATE TABLE asistencia (id_asistencia INTEGER PRIMARY KEY, id_colaborador INTEGER, fecha TEXT, hora_entrada TEXT,
+            hora_salida TEXT, estado_asistencia TEXT);
+        CREATE TABLE horas_extra (id_hora_extra INTEGER PRIMARY KEY, id_colaborador INTEGER, fecha TEXT, hora_inicio TEXT,
+            hora_fin TEXT, tipo_horario TEXT, cantidad_horas REAL, categoria_motivo TEXT, motivo TEXT, observaciones TEXT,
+            es_feriado INTEGER, estado_permiso TEXT, registrado_por INTEGER, fecha_registro TEXT, notificacion_leida INTEGER,
+            valor_hora REAL, factor_pago REAL, pago_extra REAL, observacion_resolucion TEXT, resuelto_por INTEGER,
+            fecha_resolucion TEXT);
+        CREATE TABLE fm_visitas (id_visita INTEGER PRIMARY KEY, id_usuario INTEGER, residente TEXT, relacion TEXT, fecha TEXT,
+            hora TEXT, personas INTEGER, nota TEXT, estado TEXT, fecha_solicitud TEXT);
+        CREATE TABLE fm_visitas_horario (id_horario INTEGER PRIMARY KEY, dias TEXT);
+        INSERT INTO fm_visitas_horario VALUES (1, '5,6');
+        CREATE TABLE fm_ofrecimientos (id_ofrecimiento INTEGER PRIMARY KEY, id_usuario INTEGER, tipo TEXT, monto REAL,
+            descripcion TEXT, metodo TEXT, fecha_entrega TEXT, estado TEXT, fecha_solicitud TEXT);
+        CREATE TABLE fm_donaciones (id_donacion INTEGER PRIMARY KEY, donante TEXT, tipo TEXT, monto REAL, descripcion TEXT,
+            fecha TEXT, metodo TEXT, creado_por INTEGER);
+        CREATE TABLE fm_avisos (id_aviso INTEGER PRIMARY KEY, titulo TEXT, mensaje TEXT, fecha_inicio TEXT, fecha_fin TEXT,
+            estado TEXT, creado_por INTEGER);
+        INSERT INTO colaboradores (id_colaborador, nombre_completo, identificacion, estado, horario, dias_laborales,
+            horario_desde, salario_mensual, fecha_ingreso)
+            VALUES (20, 'Ana Prueba', '1', 'ACTIVO', '07:00 - 15:00', '0,1,2,3,4', '2026-11-11', 650000, '2020-01-01'),
+                   (21, 'Luis Prueba', '2', 'ACTIVO', '22:00 - 06:00', '0,1,2,3,4,5,6', NULL, 735000, '2020-01-01'),
+                   (22, 'Sin Horario', '3', 'ACTIVO', NULL, NULL, NULL, NULL, '2020-01-01');
+    ''')
+    base.commit()
+    reg = carga.cargar(Conexion(base), preguntar=lambda t: 'n', hoy=date(2026, 11, 11), admins=[])
+    asistencia = base.execute('SELECT id_colaborador, fecha, estado_asistencia FROM asistencia ORDER BY fecha').fetchall()
+    ana = [f for f in asistencia if f[0] == 20]
+    assert [f[1] for f in ana] == ['2026-11-06', '2026-11-09', '2026-11-10']  # solo sus días laborales, sin hoy
+    assert len([f for f in asistencia if f[0] == 21 and f[1] < '2026-11-11']) == 5
+    assert not [f for f in asistencia if f[0] == 22]
+    # Hoy: unos marcaron (puntual o tarde) y otros todavía no; nunca marcas futuras.
+    hoy = [f for f in asistencia if f[1] == '2026-11-11']
+    assert all(f[2] in ('PUNTUAL', 'TARDANZA') for f in hoy) and len(hoy) <= 2
+    assert base.execute('SELECT horario_desde FROM colaboradores WHERE id_colaborador = 20').fetchone()[0] == '2026-11-06'
+    horas = base.execute('SELECT estado_permiso, pago_extra, observacion_resolucion FROM horas_extra ORDER BY id_colaborador').fetchall()
+    assert [h[0] for h in horas] == ['PENDIENTE', 'APROBADO'] and horas[1][1] > 0
+    visitas = base.execute('SELECT fecha, estado FROM fm_visitas').fetchall()
+    assert visitas and all(date.fromisoformat(f).weekday() in (5, 6) for f, _ in visitas)  # en días de visita
+    assert base.execute('SELECT COUNT(*) FROM fm_ofrecimientos').fetchone()[0] == 2
+    assert base.execute('SELECT COUNT(*) FROM fm_donaciones').fetchone()[0] == 5
+    assert base.execute("SELECT COUNT(*) FROM fm_avisos WHERE estado = 'PUBLICADO'").fetchone()[0] == 1
+    assert reg.actividad['horas_extra'] == 2
+    # Repetible: la segunda vez no duplica nada.
+    carga.cargar(Conexion(base), preguntar=lambda t: 'n', hoy=date(2026, 11, 11), admins=[])
+    assert base.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == len(asistencia)
+    assert base.execute('SELECT COUNT(*) FROM horas_extra').fetchone()[0] == 2
+    assert base.execute('SELECT COUNT(*) FROM fm_donaciones').fetchone()[0] == 5

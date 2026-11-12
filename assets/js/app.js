@@ -205,9 +205,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${content[4] || '-'}</td>
         <td>
           <div class="row-actions">
-            <button class="table-action-btn view-btn" type="button">👁</button>
-            <button class="table-action-btn edit-btn" type="button">✎</button>
-            <button class="table-action-btn delete-btn" type="button" data-delete-row="true">✕</button>
+            <button class="table-action-btn view-btn" type="button">Ver</button>
+            <button class="table-action-btn edit-btn" type="button">Editar</button>
+            <button class="table-action-btn delete-btn" type="button" data-delete-row="true">Eliminar</button>
           </div>
         </td>`;
 

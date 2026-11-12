@@ -309,6 +309,126 @@
         padding: 18px;
       }
     }
+    /* ---------- Panel principal: portada y bloques ---------- */
+    .bienvenida.portada {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 220px;
+      margin-bottom: 30px;
+      padding: 32px 36px;
+      border-radius: 22px;
+      overflow: hidden;
+      color: #fff;
+      background:
+        linear-gradient(110deg, rgba(31, 45, 64, .94) 0%, rgba(47, 65, 86, .82) 45%, rgba(47, 65, 86, .35) 100%),
+        url('/assets/img/fondo-login.jpeg') center / cover no-repeat;
+      box-shadow: 0 18px 40px rgba(31, 45, 64, .18);
+    }
+    .bienvenida.portada::after {
+      content: '';
+      position: absolute;
+      left: 36px;
+      bottom: 0;
+      width: 72px;
+      height: 4px;
+      border-radius: 4px 4px 0 0;
+      background: #ffedd6;
+    }
+    .portada-texto { position: relative; z-index: 1; }
+    .portada-fecha {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 237, 214, .16);
+      border: 1px solid rgba(255, 237, 214, .35);
+      color: #ffedd6;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    main .bienvenida.portada h1 {
+      margin: 0 0 6px;
+      color: #fff;
+      font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.4rem);
+    }
+    main .bienvenida.portada p,
+    main .bienvenida.portada h1 + p {
+      margin: 0;
+      color: rgba(255, 255, 255, .84) !important;
+      font-size: .98rem;
+    }
+    .portada-logo {
+      position: relative;
+      z-index: 1;
+      width: 132px;
+      height: auto;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+    }
+    .titulo-seccion {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem !important;
+      letter-spacing: .01em;
+    }
+    .titulo-seccion::before {
+      content: '';
+      width: 6px;
+      height: 18px;
+      border-radius: 3px;
+      background: #e8b87f;
+    }
+    .tarjeta {
+      position: relative;
+      overflow: hidden;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .tarjeta::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, #2F4156, #567C8D);
+    }
+    a.tarjeta:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(47, 65, 86, .12); }
+    .tarjeta .numero { color: #2F4156; }
+    .acceso {
+      position: relative;
+      padding: 20px 44px 20px 20px !important;
+      border-radius: 16px !important;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 18px rgba(47, 65, 86, .05);
+    }
+    .acceso::after {
+      content: '';
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-top: 2px solid #567C8D;
+      border-right: 2px solid #567C8D;
+      transform: translateY(-50%) rotate(45deg);
+      transition: right .18s ease;
+    }
+    .acceso:hover::after { right: 14px; }
+    .acceso .icono {
+      width: 46px !important;
+      height: 46px !important;
+      border-radius: 14px !important;
+      background: #ffedd6 !important;
+      color: #2F4156 !important;
+    }
+    .acceso strong { font-size: .95rem !important; }
+    @media (max-width: 700px) {
+      .bienvenida.portada { padding: 26px 22px; min-height: 190px; }
+      .portada-logo { display: none; }
+    }
   </style>
 </head>
 
@@ -328,13 +448,13 @@
 
     <main>
 
-      <section class="bienvenida">
-        <h1 id="bienvenida">Bienvenido al sistema</h1>
-        <p>
-          Sistema Integral de Administración de Fundación María.
-          Consulta la información general y accede a los
-          diferentes módulos desde un solo lugar.
-        </p>
+      <section class="bienvenida portada">
+        <div class="portada-texto">
+          <span class="portada-fecha" id="fechaHoy"></span>
+          <h1 id="bienvenida">Bienvenido al sistema</h1>
+          <p>Fundación María · Hogar del Adulto Mayor</p>
+        </div>
+        <img class="portada-logo" src="/assets/img/logo-fundacion.png" alt="" aria-hidden="true">
       </section>
 
       <div class="aviso-puesto" id="avisoPuesto" role="status" hidden>
@@ -491,7 +611,7 @@
 
       </section>
 
-      <section class="informacion">
+      <section class="informacion" hidden>
         <h2>Información del sistema</h2>
         <p>
           Desde este panel puedes acceder a las funciones
@@ -642,6 +762,9 @@
         datos.nombre_usuario ||
         'Usuario';
 
+      document.getElementById('fechaHoy').textContent = new Intl.DateTimeFormat('es-CR', {
+        weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Costa_Rica'
+      }).format(new Date()).replace(/^./, letra => letra.toUpperCase());
       document.getElementById('bienvenida').textContent =
         'Bienvenido, ' + nombre;
 

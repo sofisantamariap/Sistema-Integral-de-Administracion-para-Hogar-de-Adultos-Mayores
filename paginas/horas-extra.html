@@ -525,6 +525,10 @@
       cursor: pointer;
     }
     .colaborador-boton:hover .nombre-colab { text-decoration: underline; }
+    .horario-celda small { display: block; color: var(--azul-acero, #567C8D); font-size: .78rem; margin-top: 2px; }
+    .calce { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+    .calce-info { background: #eaf1fb; color: #3a5f8f; }
+    .calce-alerta { background: #fff4e0; color: #9a6400; }
     .motivo-celda { max-width: 220px; }
     .motivo-celda small { display: block; color: var(--texto-secundario); font-size: 0.78rem; margin-top: 2px; }
     .celda-vacia { color: var(--texto-secundario); text-align: center; padding: 26px 16px; }
@@ -553,6 +557,13 @@
     .form-grid-modal .campo-check { flex-direction: row; align-items: center; gap: 10px; color: var(--texto-principal); }
     .form-grid-modal .campo-check input { width: 18px; height: 18px; accent-color: var(--azul-oscuro); }
     .form-grid-modal .aviso-feriado { display: flex; margin: 0; font-size: 0.84rem; font-weight: 600; }
+    .disponibilidad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; padding: 14px 16px; border-radius: 12px; background: #f3f8fb; border: 1px solid #dbe7ee; }
+    .disponibilidad div { display: grid; gap: 2px; }
+    .disponibilidad span { font-size: .74rem; font-weight: 700; color: var(--azul-acero, #567C8D); text-transform: uppercase; letter-spacing: .03em; }
+    .disponibilidad strong { font-size: .95rem; color: var(--azul-oscuro, #2F4156); }
+    .disponibilidad.sin-cupo { background: #fff4f2; border-color: #f1c9c2; }
+    .disponibilidad p { grid-column: 1 / -1; margin: 0; padding-top: 8px; border-top: 1px solid #dbe7ee; font-size: .8rem; color: var(--azul-acero, #567C8D); }
+    @media (max-width: 640px) { .disponibilidad { grid-template-columns: 1fr; } }
     .vista-previa {
       margin-top: 14px;
       padding: 12px 14px;
@@ -758,7 +769,7 @@
         <section class="filtros">
           <div class="campo">
             <label for="buscador">Buscar colaborador</label>
-            <input id="buscador" type="search" placeholder="Nombre o apellido" autocomplete="off" />
+            <input id="buscador" type="search" autocomplete="off" />
           </div>
           <div class="campo">
             <label for="puesto">Puesto</label>
@@ -838,6 +849,7 @@
               <option value="">Seleccione</option>
             </select>
           </label>
+          <div class="full disponibilidad" id="modal-disponibilidad" role="status" aria-live="polite" hidden></div>
           <label>Fecha<input type="date" name="fecha" id="modal-fecha" required /></label>
           <label>Horas totales<input type="text" id="modal-horas-totales" readonly tabindex="-1" /></label>
           <label>Hora de inicio<input type="time" name="hora_inicio" id="modal-inicio" required /></label>
@@ -925,7 +937,7 @@
       <form class="form-salario" id="form-salario" hidden novalidate>
         <div class="campo">
           <label for="salario-mensual">Salario mensual (₡)</label>
-          <input type="text" id="salario-mensual" inputmode="decimal" autocomplete="off" placeholder="Ej.: 480000" />
+          <input type="text" id="salario-mensual" inputmode="decimal" autocomplete="off" />
         </div>
         <button class="btn-guardar" type="submit">Guardar salario</button>
       </form>
@@ -1089,6 +1101,30 @@
         return crear('div', { clase: 'colaborador' }, boton);
       }
 
+      const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      const CALCE = {
+        DIA_LIBRE: ['Día libre', 'calce-info'],
+        CHOCA: ['Se cruza con su jornada', 'calce-alerta'],
+        SIN_HORARIO: ['Sin horario asignado', 'calce-info'],
+      };
+
+      function diasJornada(valor) {
+        const dias = (valor || '').split(',').filter(Boolean).map(Number).sort((a, b) => a - b);
+        const seguidos = dias.length > 2 && dias.every((d, i) => i === 0 || d === dias[i - 1] + 1);
+        return seguidos ? `${DIAS_CORTOS[dias[0]]} a ${DIAS_CORTOS[dias[dias.length - 1]]}` : dias.map(d => DIAS_CORTOS[d]).join(', ');
+      }
+
+      // Horas extra con el horario del colaborador a la par, para ver si calzan.
+      function celdaHorario(item) {
+        const celda = crear('td', { clase: 'horario-celda' }, `${item.hora_inicio} – ${item.hora_fin}`);
+        if (item.jornada) {
+          celda.append(crear('small', { texto: `Jornada ${item.jornada}${item.dias_jornada ? ' · ' + diasJornada(item.dias_jornada) : ''}` }));
+        }
+        const calce = CALCE[item.calce_jornada];
+        if (calce) celda.append(crear('span', { clase: `calce ${calce[1]}`, texto: calce[0] }));
+        return celda;
+      }
+
       function celdaMonto(item) {
         if (item.estado === 'RECHAZADO' || item.monto === null) return crear('td', { clase: 'monto', texto: '—' });
         return crear('td', { clase: 'monto' }, formato.dinero(item.monto), item.monto_estimado ? crear('small', { texto: 'estimado' }) : null);
@@ -1105,7 +1141,7 @@
           tbody.replaceChildren(...pagina.map(item => crear('tr', {},
             crear('td', {}, celdaColaborador(item)),
             crear('td', { texto: formato.fecha(item.fecha) }),
-            crear('td', { texto: `${item.hora_inicio} – ${item.hora_fin}` }),
+            celdaHorario(item),
             crear('td', { clase: 'horas', texto: formato.horas(item.horas) }),
             crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
             crear('td', { clase: 'motivo-celda' }, item.categoria || '—', crear('small', { texto: item.motivo || '' })),
@@ -1142,6 +1178,45 @@
         );
       }
 
+      // Horario de la persona y horas extra que todavía puede hacer ese día.
+      let consultaDisponibilidad = 0;
+      async function revisarDisponibilidad() {
+        const caja = $('modal-disponibilidad');
+        const cid = $('modal-colaborador').value;
+        const fecha = $('modal-fecha').value;
+        if (!cid) {
+          caja.hidden = true;
+          return;
+        }
+        const numero = ++consultaDisponibilidad;
+        const dia = fecha || HE.hoy();
+        const excluir = estado.editando ? `&excluir=${estado.editando.id}` : '';
+        try {
+          const d = await HE.api(`/colaboradores/${cid}/disponibilidad?fecha=${dia}${excluir}`);
+          if (numero !== consultaDisponibilidad) return;
+          const dato = (etiqueta, valor) => {
+            const div = crear('div');
+            div.append(crear('span', { texto: etiqueta }), crear('strong', { texto: valor }));
+            return div;
+          };
+          const horario = d.horario ? `${d.horario.replace(' - ', ' – ')}` : 'Sin horario';
+          caja.replaceChildren(
+            dato('Horario', horario),
+            dato('Días', d.dias.length ? d.dias.join(', ') : '—'),
+            dato(fecha ? 'Puede hacer ese día' : 'Puede hacer hoy', `${formato.horas(d.horas_disponibles)} extra`),
+            crear('p', { texto: [
+              d.trabaja_ese_dia ? `Jornada de ${formato.horas(d.horas_ordinarias)}` : 'Día libre',
+              d.horas_extra_registradas ? `${formato.horas(d.horas_extra_registradas)} extra ya registradas` : '',
+              `máximo ${d.maximo_diario} h por día`
+            ].filter(Boolean).join(' · ') })
+          );
+          caja.classList.toggle('sin-cupo', d.horas_disponibles <= 0);
+          caja.hidden = false;
+        } catch (error) {
+          caja.hidden = true;
+        }
+      }
+
       let consultaFeriado = 0;
       async function revisarFeriado() {
         const fecha = $('modal-fecha').value;
@@ -1161,6 +1236,7 @@
         $('modal-horas-titulo').textContent = 'Registrar horas extra';
         $('modal-fecha').max = HE.hoy();
         revisarFeriado();
+        revisarDisponibilidad();
         HE.abrirModal($('modal-horas'));
       }
 
@@ -1180,6 +1256,7 @@
         $('modal-observaciones').value = item.observaciones || '';
         $('modal-horas-titulo').textContent = `Editar solicitud de ${item.colaborador}`;
         revisarFeriado();
+        revisarDisponibilidad();
         HE.abrirModal($('modal-horas'));
       }
 
@@ -1245,6 +1322,7 @@
           ['Colaborador', item.colaborador],
           ['Fecha', formato.fecha(item.fecha)],
           ['Horario', `${item.hora_inicio} – ${item.hora_fin}`],
+          ['Jornada del colaborador', item.jornada ? `${item.jornada}${item.dias_jornada ? ' · ' + diasJornada(item.dias_jornada) : ''}` : 'Sin horario asignado'],
           ['Horas', formato.horas(item.horas)],
           ['Tipo', formato.tipo(item.tipo, item.es_feriado)],
           ['Motivo', [item.categoria, item.motivo].filter(Boolean).join(': ')],
@@ -1437,6 +1515,8 @@
         $('abrir-registro').addEventListener('click', abrirRegistro);
         ['modal-inicio', 'modal-fin'].forEach(id => $(id).addEventListener('change', calcularHoras));
         $('modal-fecha').addEventListener('change', revisarFeriado);
+        $('modal-fecha').addEventListener('change', revisarDisponibilidad);
+        $('modal-colaborador').addEventListener('change', revisarDisponibilidad);
         $('form-horas-modal').addEventListener('submit', guardarRegistro);
 
         $('form-resolver').addEventListener('submit', async event => {
