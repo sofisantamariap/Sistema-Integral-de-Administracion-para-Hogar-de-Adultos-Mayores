@@ -1008,13 +1008,15 @@
         estado.registros = datos.items;
         estado.veMontos = datos.ve_montos;
         estado.pagina = 1;
-        pintarResumen(datos.totales);
+        pintarResumen(datos.totales, datos.pendientes_por_aprobar);
         pintarTabla();
       }
 
-      function pintarResumen({ pendiente, aprobado }) {
-        $('resumen-pendientes').textContent = formato.horas(pendiente.horas);
-        $('resumen-pendientes-detalle').textContent = `${pendiente.cantidad} solicitud(es) esperando revisión.`;
+      function pintarResumen({ pendiente, aprobado }, porAprobar) {
+        $('resumen-pendientes').textContent = formato.horas(porAprobar.horas);
+        const propias = estado.registros.filter(item => item.estado === 'PENDIENTE' && item.es_propio).length;
+        $('resumen-pendientes-detalle').textContent = `${porAprobar.cantidad} solicitud(es) que puede aprobar en el período.`
+          + (propias ? ` ${propias} propia(s) requieren otro aprobador.` : '');
         $('resumen-aprobadas').textContent = formato.horas(aprobado.horas);
         $('resumen-aprobadas-detalle').textContent = `${aprobado.cantidad} solicitud(es) aprobadas.`;
         $('resumen-acumuladas').textContent = formato.horas(aprobado.horas + pendiente.horas);
@@ -1033,7 +1035,7 @@
       // -------------------------------------------------------------- tabla
 
       function esPropio(item) {
-        return estado.sesion.colaborador?.id === item.id_colaborador;
+        return item.es_propio ?? (estado.sesion.colaborador?.id === item.id_colaborador);
       }
 
       function puede(item, propio, equipo) {
@@ -1059,7 +1061,7 @@
       function accionesDe(item) {
         const acciones = crear('div', { clase: 'acciones' });
         if (item.estado === 'PENDIENTE') {
-          if (estado.sesion.puede('horas.aprobar'))  {
+          if (item.puede_resolver) {
             acciones.append(
               botonIcono('✓', 'Aprobar', 'aprobar', registro => abrirResolucion(registro, 'APROBADO'), item),
               botonIcono('✕', 'Rechazar', 'rechazar', registro => abrirResolucion(registro, 'RECHAZADO'), item)
@@ -1107,7 +1109,9 @@
             crear('td', { clase: 'horas', texto: formato.horas(item.horas) }),
             crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
             crear('td', { clase: 'motivo-celda' }, item.categoria || '—', crear('small', { texto: item.motivo || '' })),
-            crear('td', {}, HE.insignia(item.estado)),
+            crear('td', {}, HE.insignia(item.estado),
+              item.estado === 'PENDIENTE' && esPropio(item)
+                ? crear('small', { texto: 'Solicitud propia: requiere otro aprobador.' }) : null),
             celdaMonto(item),
             crear('td', {}, accionesDe(item))
           )));
@@ -1280,6 +1284,7 @@
       }
 
       async function abrirResolucion(item, decision) {
+        if (!item.puede_resolver) throw new Error('Esta solicitud requiere otro aprobador autorizado.');
         const detalle = await HE.api(`/registros/${item.id}`);
         estado.resolviendo = detalle;
         $('form-resolver').reset();

@@ -423,8 +423,13 @@ def listar():
               AND (:cid IS NULL OR h.id_colaborador = :cid)
               AND (:estado IS NULL OR h.estado_permiso = :estado)
             ORDER BY h.fecha DESC, h.hora_inicio DESC''', desde=desde, hasta=hasta, cid=cid, estado=estado or None)
+        propio_id = colaborador_propio(cur, actor, obligatorio=False)
+        aprueba = 'horas.aprobar' in actor['permisos']
 
     items = [serializar(r, montos) for r in result]
+    for item in items:
+        item['es_propio'] = item['id_colaborador'] == propio_id
+        item['puede_resolver'] = aprueba and not item['es_propio'] and item['estado'] == 'PENDIENTE'
     if buscar:
         items = [i for i in items if buscar in (i['colaborador'] or '').lower()]
     if puesto:
@@ -433,7 +438,10 @@ def listar():
         items = [i for i in items if i['es_feriado']]
     elif tipo:
         items = [i for i in items if i['tipo'] == tipo]
-    return jsonify(items=items, totales=totales(items), ve_montos=montos)
+    return jsonify(
+        items=items, totales=totales(items), ve_montos=montos,
+        pendientes_por_aprobar=totales(i for i in items if i['puede_resolver'])['pendiente'],
+    )
 
 
 @bp.get('/registros/<int:rid>')
@@ -646,9 +654,23 @@ def resumen_mensual():
         montos = ve_montos(actor)
         pendientes = rows(cur, '''SELECT COUNT(*) AS cantidad, SUM(cantidad_horas) AS horas FROM horas_extra
             WHERE estado_permiso='PENDIENTE' ''')[0]
+        # El reporte general conserva su total histórico. La tarea de aprobación
+        # usa el mismo mes inicial de la pantalla y excluye las solicitudes propias.
+        revision = {'cantidad': 0, 'horas': 0}
+        if 'horas.aprobar' in actor['permisos']:
+            propio_id = colaborador_propio(cur, actor, obligatorio=False)
+            revision = rows(cur, '''SELECT COUNT(*) AS cantidad, SUM(h.cantidad_horas) AS horas
+                FROM horas_extra h
+                JOIN colaboradores c ON c.id_colaborador = h.id_colaborador
+                WHERE h.estado_permiso='PENDIENTE'
+                  AND h.fecha BETWEEN :desde AND :hasta
+                  AND (:propio IS NULL OR h.id_colaborador <> :propio)''',
+                desde=inicio, hasta=fin_de_mes(inicio), propio=propio_id)[0]
         return jsonify(
             meses=resumen_por_meses(cur, None, inicio, 6, montos),
             pendientes={'cantidad': int(pendientes['cantidad'] or 0), 'horas': float(pendientes['horas'] or 0)},
+            pendientes_por_aprobar={'cantidad': int(revision['cantidad'] or 0), 'horas': float(revision['horas'] or 0)},
+            periodo={'desde': inicio.isoformat(), 'hasta': fin_de_mes(inicio).isoformat()},
             ve_montos=montos,
         )
 

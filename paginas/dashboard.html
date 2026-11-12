@@ -484,11 +484,12 @@
       }).catch(() => {}));
     }
 
-    if (tiene('horas.consultar', 'horas.reportar')) {
+    if (tiene('horas.aprobar') && tiene('horas.consultar', 'horas.reportar')) {
       tareas.push(leer('/api/horas-extra/resumen-mensual').then(d => {
         mostrarTarjeta('Horas');
-        const n = d.pendientes.cantidad;
-        tarjeta('Horas', String(n), n ? `${d.pendientes.horas.toLocaleString('es-CR')} h esperando aprobación` : 'Todo está al día');
+        const { cantidad, horas } = d.pendientes_por_aprobar;
+        tarjeta('Horas', `${horas.toLocaleString('es-CR', { maximumFractionDigits: 2 })} h`,
+          cantidad ? `${cantidad} solicitud(es) que puede aprobar · Este mes` : 'Sin solicitudes que pueda aprobar este mes');
       }).catch(() => {}));
     }
 
