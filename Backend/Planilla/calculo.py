@@ -16,7 +16,12 @@ Reglas (Código de Trabajo de Costa Rica y criterios del MTSS):
 - Horas extra: se suma el monto guardado al aprobarlas (tiempo y medio, o triple en
   feriado), así un cambio posterior de salario no altera pagos ya aprobados.
 
-El resultado es bruto: no incluye cargas sociales ni impuesto sobre la renta.
+- Cargas sociales de la persona trabajadora (vigentes desde el 1 de enero de 2026):
+  Seguro de Salud SEM 5,50 %, Pensión IVM 4,33 % y Banco Popular 1,00 % = 10,83 %
+  del salario bruto. La CCSS las recauda y el patrono las rebaja del pago.
+
+Se entregan el total bruto, el rebajo de la CCSS y el salario neto. No incluye el
+impuesto sobre la renta.
 """
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
@@ -26,6 +31,22 @@ from HorasExtra import calculo as reglas
 DIAS_MES = reglas.DIAS_MES
 INICIO_NOCHE = reglas.FIN_DIURNO      # 19:00
 FIN_NOCHE = reglas.INICIO_DIURNO      # 05:00
+
+# Cuotas obreras que se rebajan del salario bruto (CCSS, desde enero de 2026).
+CARGAS_CCSS = (
+    ('sem', 'Seguro de Salud (SEM)', Decimal('5.50')),
+    ('ivm', 'Pensión (IVM)', Decimal('4.33')),
+    ('banco_popular', 'Banco Popular (LPT)', Decimal('1.00')),
+)
+PORCENTAJE_CCSS = sum(pct for _, _, pct in CARGAS_CCSS)
+
+
+def rebajo_ccss(bruto):
+    """Desglose del rebajo de la CCSS sobre el salario bruto."""
+    detalle = [{'clave': clave, 'concepto': concepto, 'porcentaje': float(pct),
+                'monto': float(centimos(bruto * pct / 100))} for clave, concepto, pct in CARGAS_CCSS]
+    total = centimos(sum(Decimal(str(d['monto'])) for d in detalle))
+    return detalle, total
 
 
 def centimos(valor):
@@ -177,14 +198,17 @@ def calcular(colaborador, inicio_mes, asistencias, horas_extra, feriados, recarg
         recargo_feriado = centimos(diario * len(feriados_laborados))
         recargo_noche = centimos(horas_noche * valor_hora * pct / 100)
         pago_extra = centimos(extra_monto)
-        total = base - deduccion + recargo_feriado + recargo_noche + pago_extra
+        total = centimos(base - deduccion + recargo_feriado + recargo_noche + pago_extra)
+        detalle_ccss, ccss = rebajo_ccss(total)
         montos = {
             'salario_base': float(base),
             'deduccion_ausencias': float(deduccion),
             'recargo_feriado': float(recargo_feriado),
             'recargo_nocturno': float(recargo_noche),
             'pago_horas_extra': float(pago_extra),
-            'total_bruto': float(centimos(total)),
+            'total_bruto': float(total),
+            'rebajo_ccss': float(ccss),
+            'total_neto': float(total - ccss),
         }
 
     return {
@@ -219,5 +243,9 @@ def calcular(colaborador, inicio_mes, asistencias, horas_extra, feriados, recarg
             'por_tipo': por_tipo,
         },
         'montos': montos,
+        'ccss': {
+            'porcentaje': float(PORCENTAJE_CCSS),
+            'detalle': None if montos is None else detalle_ccss,
+        },
         'advertencias': advertencias,
     }

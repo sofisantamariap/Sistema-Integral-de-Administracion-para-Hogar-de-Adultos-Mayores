@@ -206,10 +206,19 @@ def cargar_administradoras(cur, reg, locales):
                    'Administrador', 'Administración', '' if estado == 'ACTIVO' else f'Cuenta {ESTADOS.get(estado, estado.lower())}.')
 
 
-def cargar_visitantes(cur, reg):
+def clave_estable(p, anteriores):
+    """La misma contraseña de la vez anterior (si está en el Excel), para que el Excel siga sirviendo."""
+    fila = (anteriores or {}).get(p['usuario'].lower())
+    clave = (fila[3] if fila else '').replace(SUFIJO_ANTERIOR, '').strip()
+    if clave and clave != CLAVE_SIN_CAMBIO and len(clave) >= 8:
+        return clave
+    return contrasena_nueva(p['nombre'])
+
+
+def cargar_visitantes(cur, reg, anteriores=None):
     for p in demo.VISITANTES:
         persona = dict(p, correo=correo_de(p['nombre']))
-        contrasena = contrasena_nueva(p['nombre'])
+        contrasena = clave_estable(p, anteriores)
         id_usuario, resultado = guardar_cuenta(cur, persona, p['usuario'], contrasena)
         if id_usuario is None:
             reg.avisos.append(resultado)
@@ -218,10 +227,10 @@ def cargar_visitantes(cur, reg):
         reg.cuenta('Visitante', persona, p['usuario'], contrasena, 'Visitante', 'Familiar de residente')
 
 
-def cargar_solicitudes(cur, reg, reiniciar):
+def cargar_solicitudes(cur, reg, reiniciar, anteriores=None):
     for p in demo.SOLICITUDES:
         persona = dict(p, correo=correo_de(p['nombre']))
-        contrasena = contrasena_nueva(p['nombre'])
+        contrasena = clave_estable(p, anteriores)
         id_usuario, resultado = guardar_cuenta(cur, persona, p['usuario'], contrasena)
         if id_usuario is None:
             reg.avisos.append(resultado)
@@ -455,8 +464,8 @@ def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, adm
                 respuesta = preguntar('¿Darles cédula, correo, teléfono y contraseña realistas? (s/n): ')
                 if respuesta.strip().lower() in ('s', 'si', 'sí'):
                     renovar_cuentas(cur, reg, otras)
-            cargar_visitantes(cur, reg)
-            cargar_solicitudes(cur, reg, reiniciar_solicitudes)
+            cargar_visitantes(cur, reg, anteriores)
+            cargar_solicitudes(cur, reg, reiniciar_solicitudes, anteriores)
             cargar_residentes(cur, reg, hoy)
             reg.actividad = actividad_demo.cargar_actividad(cur, hoy, reg.avisos)
             # Cuentas renovadas en una vez anterior: se conservan sus filas del Excel anterior.

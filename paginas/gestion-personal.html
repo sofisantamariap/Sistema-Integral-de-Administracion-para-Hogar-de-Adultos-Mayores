@@ -420,6 +420,7 @@
     #corregir-form input[type="time"], #corregir-form textarea { padding: 10px 12px; border: 1px solid #cfdde6; border-radius: 10px; font: inherit; color: #2F4156; }
     #corregir-form .corregir-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; color: #2F4156; }
     .corregir-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+    .corregir-detalle { margin: 12px 0 14px; padding: 10px 14px; border-radius: 10px; background: #f4f7fa; font-size: .92rem; }
     .asistencia-motivo { display: block; color: #567C8D; font-size: .78rem; margin-top: 2px; }
     dialog.ficha::backdrop { background: rgba(28, 40, 58, .45); }
     .ficha-cabecera {
@@ -438,6 +439,14 @@
     .ficha-datos dt { color: #567C8D; font-size: .76rem; font-weight: 600; }
     .ficha-datos dd { margin: 0; font-size: .92rem; }
     .ficha-mensaje:empty { display: none; }
+    .ficha-pie {
+      position: sticky; bottom: 0; z-index: 1;
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+      padding: 14px 24px; background: #fff; border-top: 1px solid #e3ebf1;
+    }
+    #ficha-resultado { flex: 1 1 260px; margin: 0; font-size: .9rem; font-weight: 600; color: #2F4156; }
+    #ficha-resultado.ok { color: #1f6b4f; }
+    #ficha-resultado.error { color: #b42318; }
     .ficha-mensaje { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ea; border: 1px solid #f3cf9f; font-size: .88rem; }
     .ficha-nota { margin: 12px 0 0; color: #567C8D; font-size: .86rem; }
     .dias { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; padding: 0; margin: 12px 0 14px; }
@@ -606,6 +615,10 @@
         padding: 18px;
       }
     }
+    #asistencia-resumen{margin:14px 0 10px;padding:10px 14px;border-radius:10px;background:#f1f6f4;color:#24443a;font-weight:600;font-size:.95rem}
+    #asistencia-resumen:empty{display:none}
+    .tabla-wrap.recien-consultado{animation:consulta-ok 1.2s ease}
+    @keyframes consulta-ok{0%{box-shadow:0 0 0 3px rgba(46,125,96,.45)}100%{box-shadow:0 0 0 0 rgba(46,125,96,0)}}
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -975,22 +988,18 @@
             <form id="corregir-form" novalidate>
               <div class="ficha-cabecera">
                 <div>
-                  <h2 id="corregir-titulo">Corregir asistencia</h2>
+                  <h2 id="corregir-titulo">Justificar asistencia</h2>
                   <p id="corregir-subtitulo"></p>
                 </div>
                 <button type="button" class="accion" id="corregir-cerrar">Cerrar</button>
               </div>
               <div class="ficha-cuerpo">
-                <div class="corregir-horas">
-                  <label for="corregir-entrada">Entrada<input id="corregir-entrada" name="entrada" type="time"></label>
-                  <label for="corregir-salida">Salida<input id="corregir-salida" name="salida" type="time"></label>
-                </div>
-                <label class="corregir-check"><input id="corregir-justificar" name="justificar" type="checkbox"> Marcar el día como justificado</label>
-                <label for="corregir-motivo">Motivo o justificación<textarea id="corregir-motivo" name="observacion" rows="3" maxlength="500" required></textarea></label>
+                <p id="corregir-detalle" class="corregir-detalle"></p>
+                <label for="corregir-motivo">Motivo de la justificación<textarea id="corregir-motivo" name="observacion" rows="3" maxlength="500" required></textarea></label>
                 <p class="ficha-mensaje" id="corregir-mensaje" role="alert"></p>
                 <div class="corregir-acciones">
                   <button type="button" class="accion" id="corregir-cancelar">Cancelar</button>
-                  <button type="submit" class="btn-primary">Guardar</button>
+                  <button type="submit" class="btn-primary">Justificar</button>
                 </div>
               </div>
             </form>
@@ -1036,7 +1045,6 @@
                     <label><input type="checkbox" value="5"> Sáb</label>
                     <label><input type="checkbox" value="6"> Dom</label>
                   </fieldset>
-                  <button class="btn-primary" type="submit">Guardar horario</button>
                 </form>
               </section>
 
@@ -1047,7 +1055,6 @@
                     <label for="s-salario">Monto en colones</label>
                     <input id="s-salario" name="salario_mensual" type="number" min="1" step="1000" required>
                   </div>
-                  <button class="btn-primary" type="submit">Guardar salario</button>
                 </form>
               </section>
 
@@ -1072,10 +1079,14 @@
                       <select id="r-rol" name="id_rol" required></select>
                     </div>
                   </div>
-                  <button class="btn-primary" type="submit">Guardar rol</button>
                 </form>
               </section>
             </div>
+            <footer class="ficha-pie">
+              <p id="ficha-resultado" role="status" aria-live="polite"></p>
+              <button id="cerrar-ficha-pie" type="button" class="accion">Cerrar</button>
+              <button id="guardar-ficha" type="button" class="btn-primary">Guardar cambios</button>
+            </footer>
           </dialog>
         </section>
 
@@ -1461,7 +1472,7 @@
     </div>
   </div>
 
-  <script defer src="../assets/js/personal.js?v=20261112c"></script>
+  <script defer src="../assets/js/personal.js?v=20261112h"></script>
 <script src="../assets/js/menu-unificado.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
   const msg = texto => {
     const ficha = $('detalle-personal');
     if (ficha?.open) {
-      $('ficha-mensaje').textContent = texto || '';
+      resultadoFicha(texto, 'error');
       return;
     }
     const box = $('mensaje-personal');
@@ -34,6 +34,13 @@
     close.addEventListener('click', () => box.replaceChildren());
     box.append(close, document.createTextNode(texto));
   };
+
+  function resultadoFicha(texto, tipo = '') {
+    const caja = $('ficha-resultado');
+    if (!caja) return;
+    caja.textContent = texto || '';
+    caja.className = texto ? tipo : '';
+  }
 
   const formData = id => {
     return Object.fromEntries(new FormData($(id)));
@@ -367,10 +374,88 @@
     });
   }
 
+  let fichaOriginal = null;
+
+  function valoresFicha() {
+    const dias = [...document.querySelectorAll('#h-dias input:checked')].map(input => Number(input.value));
+    return {
+      horario: [$('h-entrada').value, $('h-salida').value, dias.join(',')].join('|'),
+      salario: $('s-salario').value,
+      rol: [$('r-usuario').value, $('r-rol').value].join('|')
+    };
+  }
+
+  async function guardarFicha() {
+    if (!fichaOriginal || !selected) return;
+    const actual = valoresFicha();
+    const visible = id => !$(id).classList.contains('hidden');
+    const tareas = [];
+
+    if (visible('ficha-horario') && actual.horario !== fichaOriginal.horario) {
+      tareas.push(['horario', async () => {
+        const dias = [...document.querySelectorAll('#h-dias input:checked')].map(input => Number(input.value));
+        if (!$('h-entrada').value || !$('h-salida').value) throw new Error('indique la hora de entrada y de salida.');
+        if (!dias.length) throw new Error('marque al menos un día laboral.');
+        await api(`/colaboradores/${selected}/horario`, 'PUT', {
+          entrada: $('h-entrada').value, salida: $('h-salida').value, dias
+        });
+      }]);
+    }
+    if (visible('ficha-salario') && actual.salario !== fichaOriginal.salario) {
+      tareas.push(['salario', async () => {
+        const monto = Number($('s-salario').value);
+        if (!monto || monto <= 0) throw new Error('escriba un monto mayor que cero.');
+        const response = await fetch(`/api/horas-extra/colaboradores/${selected}/salario`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session?.csrf || '' },
+          body: JSON.stringify({ salario_mensual: monto })
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(json.error || 'no se pudo guardar.');
+      }]);
+    }
+    if (visible('ficha-rol') && actual.rol !== fichaOriginal.rol) {
+      tareas.push(['cuenta y rol', async () => {
+        if (!$('r-usuario').value || !$('r-rol').value) throw new Error('seleccione la cuenta y el rol.');
+        await api(`/colaboradores/${selected}/rol`, 'PUT', {
+          id_usuario: Number($('r-usuario').value), id_rol: Number($('r-rol').value)
+        });
+      }]);
+    }
+
+    if (!tareas.length) {
+      resultadoFicha('No hay cambios para guardar.');
+      return;
+    }
+
+    resultadoFicha('Guardando…');
+    const guardados = [];
+    const errores = [];
+    for (const [nombre, tarea] of tareas) {
+      try {
+        await tarea();
+        guardados.push(nombre);
+      } catch (error) {
+        errores.push(`No se guardó ${nombre}: ${error.message}`);
+      }
+    }
+
+    if (guardados.length) {
+      if (guardados.includes('cuenta y rol')) await catalog().catch(() => {});
+      await detail(selected);
+      loadPeople().catch(() => {});
+    }
+    const texto = [
+      guardados.length ? `Guardado: ${guardados.join(', ')}.` : '',
+      ...errores
+    ].filter(Boolean).join(' ');
+    resultadoFicha(texto, errores.length ? 'error' : 'ok');
+  }
+
   async function detail(cid, seccion) {
     selected = cid;
     $('editor-personal').classList.add('hidden');
-    if (!$('detalle-personal').open) $('ficha-mensaje').textContent = '';
+    if (!$('detalle-personal').open) resultadoFicha('');
 
     const colaborador = await api(`/colaboradores/${cid}`);
     $('ficha-nombre').textContent = colaborador.nombre_completo;
@@ -409,9 +494,10 @@
       input.checked = dias.includes(input.value);
     });
 
-    if (colaborador.cuenta.length) {
-      $('r-usuario').value = colaborador.cuenta[0].id_usuario;
-    }
+    $('r-usuario').value = colaborador.cuenta.length ? colaborador.cuenta[0].id_usuario : '';
+    const rolActual = colaborador.cuenta.length ? (colaborador.cuenta[0].roles || [])[0] : null;
+    $('r-rol').value = rolActual ? String(rolActual) : '';
+    fichaOriginal = valoresFicha();
 
     $('saldo-equipo').textContent = '';
     if (has('vacaciones.gestionar')) {
@@ -474,12 +560,51 @@
     'estado_asistencia'
   ];
 
-  async function loadAttendance() {
-    const params = new URLSearchParams(
-      formData('asistencia-filtros')
-    );
+  const ESTADOS_ASISTENCIA = {
+    PUNTUAL: 'Puntual',
+    TARDANZA: 'Tardanza',
+    AUSENCIA: 'Ausencia',
+    JUSTIFICADA: 'Justificada'
+  };
 
-    const data = await api('/asistencia?' + params);
+  function accionAsistencia(cell, item) {
+    if (item.estado_asistencia !== 'JUSTIFICADA') {
+      button(cell, 'Justificar', () => openCorrection(item));
+      return;
+    }
+    const nota = element('span', item.observaciones ? `Justificado: ${item.observaciones}` : 'Justificado');
+    nota.className = 'asistencia-motivo';
+    cell.append(nota);
+  }
+
+  async function loadAttendance() {
+    const filtros = formData('asistencia-filtros');
+    const resumen = $('asistencia-resumen');
+    const boton = document.querySelector('#asistencia-filtros button[type="submit"]');
+    const textoBoton = 'Consultar reporte';
+
+    if (!filtros.desde || !filtros.hasta) {
+      resumen.textContent = 'Indique las fechas Desde y Hasta.';
+      return;
+    }
+    if (filtros.hasta < filtros.desde) {
+      resumen.textContent = 'La fecha Hasta debe ser igual o posterior a Desde.';
+      return;
+    }
+
+    resumen.textContent = 'Consultando…';
+    if (boton) boton.textContent = 'Consultando…';
+
+    let data;
+    try {
+      data = await api('/asistencia?' + new URLSearchParams(filtros));
+    } catch (error) {
+      resumen.textContent = 'No se pudo consultar el reporte: ' + error.message;
+      throw error;
+    } finally {
+      if (boton) boton.textContent = textoBoton;
+    }
+
     const corrige = has('asistencia.gestionar');
     $('asistencia-col-acciones').classList.toggle('hidden', !corrige);
 
@@ -487,17 +612,34 @@
       'asistencia-rows',
       data.items,
       attendanceFields,
-      corrige ? (cell, item) => button(cell, 'Corregir', () => openCorrection(item)) : undefined
+      corrige ? (cell, item) => accionAsistencia(cell, item) : undefined
     );
 
-    $('asistencia-resumen').textContent = Object
-      .entries(data.resumen)
-      .map(([estado, cantidad]) => `${estado}: ${cantidad}`)
-      .join(' · ');
+    const hora = new Intl.DateTimeFormat('es-CR', {
+      timeZone: 'America/Costa_Rica', hour: '2-digit', minute: '2-digit'
+    }).format(new Date());
+    const periodo = `${day(filtros.desde)} al ${day(filtros.hasta)}`;
+
     if (!data.items.length) {
-      $('asistencia-resumen').textContent = 'No hay información para el colaborador o periodo seleccionado.';
+      resumen.textContent = `Sin registros del ${periodo} con esos filtros · consultado ${hora}`;
+      return;
+    }
+
+    const conteo = Object.entries(data.resumen || {})
+      .filter(([, cantidad]) => cantidad > 0)
+      .map(([estado, cantidad]) => `${ESTADOS_ASISTENCIA[estado] || estado}: ${cantidad}`)
+      .join(' · ');
+    const total = data.items.length === 1 ? '1 registro' : `${data.items.length} registros`;
+    resumen.textContent = `Del ${periodo}: ${total} · ${conteo} · consultado ${hora}`;
+
+    const tabla = $('asistencia-rows').closest('.tabla-wrap');
+    if (tabla) {
+      tabla.classList.remove('recien-consultado');
+      void tabla.offsetWidth;
+      tabla.classList.add('recien-consultado');
     }
   }
+
 
   // Corrección de un día de asistencia: horas de entrada/salida o justificación, siempre con motivo.
   let correcting = null;
@@ -505,9 +647,12 @@
   function openCorrection(item) {
     correcting = item;
     $('corregir-subtitulo').textContent = `${item.nombre_completo} · ${dateLabel(item.fecha)}`;
-    $('corregir-entrada').value = item.hora_entrada ? hour(item.hora_entrada).slice(0, 5) : '';
-    $('corregir-salida').value = item.hora_salida ? hour(item.hora_salida).slice(0, 5) : '';
-    $('corregir-justificar').checked = item.estado_asistencia === 'JUSTIFICADA';
+    const marcas = [
+      item.hora_entrada ? `Entrada ${hour(item.hora_entrada).slice(0, 5)}` : 'Sin entrada',
+      item.hora_salida ? `salida ${hour(item.hora_salida).slice(0, 5)}` : 'sin salida'
+    ].join(' · ');
+    const estado = ESTADOS_ASISTENCIA[item.estado_asistencia] || item.estado_asistencia;
+    $('corregir-detalle').textContent = `${marcas} · Estado actual: ${estado}. Al justificar, el día queda como Justificado y las horas no cambian.`;
     $('corregir-motivo').value = item.observaciones || '';
     $('corregir-mensaje').textContent = '';
     $('corregir-asistencia').showModal();
@@ -516,14 +661,17 @@
   async function saveCorrection(event) {
     event.preventDefault();
     try {
+      const motivo = $('corregir-motivo').value.trim();
+      if (motivo.length < 5) {
+        $('corregir-mensaje').textContent = 'Escriba el motivo (mínimo 5 caracteres).';
+        return;
+      }
       await api(`/asistencia/${correcting.id_asistencia}`, 'PUT', {
-        entrada: $('corregir-entrada').value || null,
-        salida: $('corregir-salida').value || null,
-        justificar: $('corregir-justificar').checked,
-        observacion: $('corregir-motivo').value
+        justificar: true,
+        observacion: motivo
       });
       $('corregir-asistencia').close();
-      msg('Asistencia actualizada.');
+      msg(`Día justificado: ${correcting.nombre_completo}.`);
       await loadAttendance();
     } catch (error) {
       $('corregir-mensaje').textContent = error.message;
@@ -757,6 +905,12 @@
   }
 
   async function init() {
+    // Las ventanas emergentes van directo en el cuerpo de la página: si quedan dentro de una
+    // pestaña oculta no se ven y bloquean los demás botones.
+    ['corregir-asistencia', 'detalle-personal'].forEach(id => {
+      const ventana = $(id);
+      if (ventana) document.body.append(ventana);
+    });
     session = await api('/sesion');
     const pages = Array.isArray(session.paginas) ? new Set(session.paginas) : null;
     document.querySelectorAll('.menu-navegacion a[href]').forEach(link => {
@@ -890,8 +1044,7 @@
 
     [
       'f-fecha_ingreso',
-      'f-fecha_nacimiento',
-      'm-fecha'
+      'f-fecha_nacimiento'
     ].forEach(id => {
       $(id).max = today();
     });
@@ -973,59 +1126,15 @@
       await loadPeople();
     });
 
-    bind('horario-form', 'submit', async () => {
-      const data = formData('horario-form');
-
-      data.dias = [
-        ...document.querySelectorAll('#h-dias input:checked')
-      ].map(input => Number(input.value));
-
-      await api(
-        `/colaboradores/${selected}/horario`,
-        'PUT',
-        data
-      );
-
-      msg('Horario guardado.');
-      await detail(selected);
-      await loadPeople();
-    });
+    ['horario-form', 'salario-form', 'rol-form'].forEach(id => bind(id, 'submit', guardarFicha));
+    bind('guardar-ficha', 'click', guardarFicha);
+    bind('cerrar-ficha-pie', 'click', () => $('detalle-personal').close());
 
     bind('cerrar-ficha', 'click', () => $('detalle-personal').close());
     bind('corregir-form', 'submit', saveCorrection);
+    $('corregir-motivo').addEventListener('input', () => { $('corregir-mensaje').textContent = ''; });
     bind('corregir-cerrar', 'click', () => $('corregir-asistencia').close());
     bind('corregir-cancelar', 'click', () => $('corregir-asistencia').close());
-
-    bind('salario-form', 'submit', async () => {
-      const monto = Number($('s-salario').value);
-      const response = await fetch(`/api/horas-extra/colaboradores/${selected}/salario`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session?.csrf || '' },
-        body: JSON.stringify({ salario_mensual: monto })
-      });
-      const json = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(json.error || 'No se pudo guardar el salario.');
-      msg('Salario guardado.');
-      await detail(selected, 'ficha-salario');
-      await loadPeople();
-    });
-
-    bind('rol-form', 'submit', async () => {
-      const data = formData('rol-form');
-
-      data.id_usuario = Number(data.id_usuario);
-      data.id_rol = Number(data.id_rol);
-
-      await api(
-        `/colaboradores/${selected}/rol`,
-        'PUT',
-        data
-      );
-
-      msg('Cuenta vinculada y rol agregado.');
-      await catalog();
-      await detail(selected);
-    });
 
     bind(
       'asistencia-filtros',

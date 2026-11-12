@@ -262,3 +262,17 @@ def test_actividad_de_practica(base):
     assert base.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == len(asistencia)
     assert base.execute('SELECT COUNT(*) FROM horas_extra').fetchone()[0] == 2
     assert base.execute('SELECT COUNT(*) FROM fm_donaciones').fetchone()[0] == 5
+
+
+def test_contrasenas_de_visitantes_se_mantienen(base, tmp_path):
+    ruta = tmp_path / 'u.xlsx'
+    reg = carga.cargar(Conexion(base), preguntar=lambda t: 'n', hoy=date(2026, 11, 11), admins=[])
+    carga.escribir_excel(reg, ruta)
+    antes = {f[2]: f[3] for f in reg.usuarios}
+    reg2 = carga.cargar(Conexion(base), reiniciar_solicitudes=True, preguntar=lambda t: 'n', hoy=date(2026, 11, 12),
+                        admins=[], anteriores=carga.filas_anteriores(ruta))
+    despues = {f[2]: f[3] for f in reg2.usuarios}
+    for usuario in ('pquiros', 'vramirez', 'cmurillo'):
+        assert despues[usuario] == antes[usuario]  # el Excel anterior sigue sirviendo
+    clave = base.execute("SELECT contrasena FROM usuarios WHERE nombre_usuario = 'pquiros'").fetchone()[0]
+    assert check_password_hash(clave, antes['pquiros'])

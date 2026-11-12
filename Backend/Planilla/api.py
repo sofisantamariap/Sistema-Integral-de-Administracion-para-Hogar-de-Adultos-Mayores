@@ -222,7 +222,7 @@ def equipo():
         items = [calcular_para(c, inicio, asistencias, extras, feriados, politica) for c in personas]
         resumen = {'colaboradores': len(items), 'sin_salario': sum(1 for i in items if i['montos'] is None)}
         for clave in ('salario_base', 'deduccion_ausencias', 'recargo_feriado', 'recargo_nocturno',
-                      'pago_horas_extra', 'total_bruto'):
+                      'pago_horas_extra', 'total_bruto', 'rebajo_ccss', 'total_neto'):
             resumen[clave] = float(calculo.centimos(sum(
                 calculo.centimos(str(i['montos'][clave])) for i in items if i['montos'])))
         return jsonify(mes=inicio.strftime('%Y-%m'), items=items, resumen=resumen,

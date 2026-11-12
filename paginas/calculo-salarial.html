@@ -134,6 +134,7 @@
       .modal-overlay.show { position: static; background: none; padding: 0; display: block; }
       .modal-card { box-shadow: none; max-height: none; width: 100%; }
     }
+      .conceptos .fila-subtotal td{font-weight:600;border-top:1px solid #d9e2dd}
   </style>
   <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -191,7 +192,7 @@
             <article class="tarjeta destacada">
               <div class="label">Total a pagar del mes</div>
               <div class="valor" id="r-total">—</div>
-              <div class="subvalor">Monto bruto, antes de cargas sociales</div>
+              <div class="subvalor" id="r-neto">Monto bruto, antes del rebajo de la CCSS</div>
             </article>
           </div>
 
@@ -203,7 +204,9 @@
                     <th>Colaborador</th>
                     <th class="num">Ausencias</th>
                     <th class="num">Horas extra</th>
-                    <th class="num">Total a pagar</th>
+                    <th class="num">Bruto</th>
+                    <th class="num">Rebajo CCSS</th>
+                    <th class="num">Neto a recibir</th>
                     <th><span class="sr-only">Acciones</span></th>
                   </tr>
                 </thead>
@@ -218,7 +221,8 @@
               <li>Cada <strong>ausencia sin permiso</strong> descuenta un día. Las ausencias con permiso o vacaciones no se descuentan.</li>
               <li>Trabajar un <strong>feriado</strong> de pago obligatorio suma un día más (se paga doble).</li>
               <li>Se suman las <strong>horas extra aprobadas</strong> y, si la Fundación lo definió, el recargo nocturno.</li>
-              <li>Es un monto <strong>bruto</strong>: no incluye cargas sociales ni impuesto sobre la renta.</li>
+              <li>Al total bruto se le rebaja la <strong>CCSS (10,83 %)</strong>: Seguro de Salud 5,50 %, Pensión IVM 4,33 % y Banco Popular 1,00 %. Lo que queda es el <strong>neto a recibir</strong>.</li>
+              <li>No incluye el impuesto sobre la renta.</li>
             </ul>
           </details>
         </section>
@@ -231,7 +235,10 @@
                 <h2 style="padding:0">Mi pago del mes</h2>
                 <p id="propio-subtitulo"></p>
               </div>
-              <button class="btn secundario pequeno no-imprimir" type="button" id="imprimir-propio">Imprimir</button>
+              <div class="no-imprimir" style="display:flex;gap:8px">
+                <button class="btn secundario pequeno" type="button" id="imprimir-propio">Imprimir</button>
+                <button class="btn pequeno" type="button" id="comprobante-propio">Descargar comprobante</button>
+              </div>
             </div>
             <div id="propio-desglose" style="padding: 0 18px 18px"></div>
           </div>
@@ -290,12 +297,6 @@
                 <p id="politica-actual"></p>
               </div>
             </div>
-            <details class="nota" style="margin: 0 18px 16px">
-              <summary><strong>¿Qué es esto?</strong></summary>
-              <p>Es un pago adicional opcional por trabajar en horario nocturno (19:00 a 5:00). La ley no lo exige, porque la
-              jornada nocturna ya es más corta (6 horas). Si la Fundación decide pagarlo, escriba el porcentaje aquí. Cada cambio
-              rige desde que se guarda y queda en el historial.</p>
-            </details>
             <form id="form-politica" class="form-politica" novalidate>
               <div class="campo">
                 <label for="p-recargo">Nuevo porcentaje (%)</label>
@@ -330,6 +331,7 @@
       <div id="detalle-desglose"></div>
       <div class="modal-actions">
         <button class="btn-cancelar" type="button" id="imprimir-detalle">Imprimir</button>
+        <button class="btn-guardar" type="button" id="comprobante-detalle">Descargar comprobante</button>
         <button class="btn-guardar" type="button" data-close-modal>Cerrar</button>
       </div>
     </div>
@@ -406,9 +408,17 @@
         if (d.nocturno.porcentaje && d.nocturno.horas) ajustes.push(filaConcepto('Recargo nocturno',
           `${formato.horas(d.nocturno.horas)} de noche × ${porcentaje(d.nocturno.porcentaje)}`, m && m.recargo_nocturno, 'positivo'));
         if (!ajustes.length) ajustes.push(crear('tr', {}, crear('td', { colspan: 2, clase: 'puesto-colab', texto: 'Sin descuentos ni pagos adicionales este mes.' })));
-        cuerpo.append(...ajustes, crear('tr', { clase: 'fila-total' },
-          crear('td', { texto: 'Total a pagar' }),
-          crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' })));
+        const ccss = d.ccss || { porcentaje: 10.83, detalle: null };
+        cuerpo.append(...ajustes,
+          crear('tr', { clase: 'fila-subtotal' },
+            crear('td', { texto: 'Salario bruto' }),
+            crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' })),
+          filaConcepto(`Rebajo CCSS (${porcentaje(ccss.porcentaje)})`,
+            ccss.detalle ? ccss.detalle.map(c => `${c.concepto} ${porcentaje(c.porcentaje)}: ${dinero(c.monto)}`).join(' · ') : '',
+            m ? -m.rebajo_ccss : null, 'negativo'),
+          crear('tr', { clase: 'fila-total' },
+            crear('td', { texto: 'Salario neto a recibir' }),
+            crear('td', { clase: 'num', texto: m ? dinero(m.total_neto) : '—' })));
 
         const conceptos = crear('div', { clase: 'tabla-wrap' },
           crear('table', { clase: 'conceptos' },
@@ -423,7 +433,7 @@
         if (d.advertencias.length) {
           partes.push(crear('ul', { clase: 'advertencias' }, d.advertencias.map(t => crear('li', { texto: t }))));
         }
-        partes.push(crear('p', { clase: 'puesto-colab', texto: 'Monto bruto: no incluye cargas sociales ni impuesto sobre la renta. Las tardanzas solo se informan, no se rebajan.' }));
+        partes.push(crear('p', { clase: 'puesto-colab', texto: 'Cargas sociales de la CCSS vigentes desde enero de 2026. No incluye el impuesto sobre la renta. Las tardanzas solo se informan, no se rebajan.' }));
         contenedor.replaceChildren(...partes);
       }
 
@@ -442,10 +452,11 @@
         $('r-adicionales').textContent = dinero(r.pago_horas_extra + r.recargo_feriado + r.recargo_nocturno);
         $('r-deduccion').textContent = r.deduccion_ausencias ? `Descuentos por ausencias: ${dinero(r.deduccion_ausencias)}` : 'Sin descuentos por ausencias';
         $('r-total').textContent = dinero(r.total_bruto);
+        $('r-neto').textContent = `Bruto. Rebajo CCSS: ${dinero(r.rebajo_ccss || 0)} · Neto: ${dinero(r.total_neto || 0)}`;
 
         const tbody = $('filas-equipo');
         if (!data.items.length) {
-          HE.filaVacia(tbody, 5, 'No hay colaboradores activos para este mes.');
+          HE.filaVacia(tbody, 7, 'No hay colaboradores activos para este mes.');
           return;
         }
         tbody.replaceChildren(...data.items.map(d => {
@@ -460,12 +471,116 @@
             nombre,
             crear('td', { clase: `num ${d.asistencia.ausencias ? 'negativo' : ''}`, texto: String(d.asistencia.ausencias) }),
             crear('td', { clase: 'num', texto: formato.horas(d.horas_extra.horas) }),
-            crear('td', { clase: 'num total', texto: m ? dinero(m.total_bruto) : '—' }),
+            crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' }),
+            crear('td', { clase: 'num negativo', texto: m ? dinero(-m.rebajo_ccss) : '—' }),
+            crear('td', { clase: 'num total', texto: m ? dinero(m.total_neto) : '—' }),
             crear('td', {}, boton));
         }));
       }
 
+      // ------------------------------------------------------- comprobante
+
+      const html = texto => String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function comprobante(d) {
+        if (!d) return;
+        const m = d.montos;
+        const a = d.asistencia;
+        const ccss = d.ccss || { porcentaje: 10.83, detalle: [] };
+        const origen = location.origin;
+        const fila = (concepto, detalle, monto, clase = '') => `
+          <tr><td>${html(concepto)}${detalle ? `<small>${html(detalle)}</small>` : ''}</td>
+          <td class="num ${clase}">${m ? html(dinero(monto)) : '—'}</td></tr>`;
+
+        const ingresos = [fila('Salario del mes', d.dias_pagados === 30 ? 'Mes completo' : `${d.dias_pagados} días desde su ingreso`, m && m.salario_base)];
+        if (d.feriados.laborados.length) ingresos.push(fila('Feriado trabajado', `Pago doble: ${fechasCortas(d.feriados.laborados)}`, m && m.recargo_feriado));
+        if (d.horas_extra.registros) ingresos.push(fila('Horas extra', `${formato.horas(d.horas_extra.horas)} aprobadas`, m && m.pago_horas_extra));
+        if (d.nocturno.porcentaje && d.nocturno.horas) ingresos.push(fila('Recargo nocturno', `${formato.horas(d.nocturno.horas)} × ${porcentaje(d.nocturno.porcentaje)}`, m && m.recargo_nocturno));
+
+        const rebajos = [];
+        if (a.ausencias) rebajos.push(fila('Ausencias sin permiso', `${plural(a.ausencias, 'día', 'días')}: ${fechasCortas(a.fechas_ausencia)}`, m && -m.deduccion_ausencias, 'negativo'));
+        (ccss.detalle || []).forEach(c => rebajos.push(fila(`CCSS · ${c.concepto}`, porcentaje(c.porcentaje), -c.monto, 'negativo')));
+
+        const generado = new Intl.DateTimeFormat('es-CR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Costa_Rica' }).format(new Date());
+        const titulo = `Comprobante de pago - ${d.colaborador.nombre} - ${formato.mes(d.mes)}`;
+        const doc = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${html(titulo)}</title>
+<style>
+  @page { size: letter; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef2f5; font-family: "Segoe UI", Arial, sans-serif; color: #2F4156; }
+  .barra { display: flex; justify-content: center; gap: 10px; padding: 14px; }
+  .barra button { border: 0; border-radius: 10px; padding: 10px 18px; font: 600 15px inherit; font-family: inherit; cursor: pointer; background: #2F4156; color: #fff; }
+  .barra button.sec { background: #c8d9e6; color: #2F4156; }
+  .hoja { width: 216mm; max-width: 100%; margin: 0 auto 24px; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(30,45,65,.15); }
+  .portada { position: relative; height: 150px; background: linear-gradient(90deg, rgba(31,48,68,.92), rgba(47,65,86,.55)), url('${origen}/assets/img/fondo-login.jpeg') center/cover; color: #fff; display: flex; align-items: center; gap: 18px; padding: 0 32px; }
+  .portada img { width: 82px; height: 82px; object-fit: contain; background: #fff; border-radius: 50%; padding: 6px; }
+  .portada h1 { margin: 0; font-size: 24px; }
+  .portada p { margin: 4px 0 0; opacity: .9; font-size: 14px; }
+  .contenido { padding: 26px 32px 30px; }
+  .titulo { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2F4156; padding-bottom: 10px; margin-bottom: 18px; }
+  .titulo h2 { margin: 0; font-size: 20px; letter-spacing: .5px; text-transform: uppercase; }
+  .titulo span { font-size: 15px; font-weight: 600; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin-bottom: 20px; font-size: 14px; }
+  .datos div { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px dashed #d7e1e8; padding: 5px 0; }
+  .datos span { text-align: right; }
+  .datos b { white-space: nowrap; }
+  .datos b { color: #567C8D; font-weight: 600; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #567C8D; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 8px 4px; border-bottom: 1px solid #eef2f5; vertical-align: top; }
+  td small { display: block; color: #7a8fa0; font-size: 12px; margin-top: 2px; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .negativo { color: #b42318; }
+  .subtotal td { font-weight: 700; border-top: 1px solid #c8d5df; }
+  .neto { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; background: #2F4156; color: #fff; border-radius: 12px; padding: 16px 20px; }
+  .neto span { font-size: 15px; } .neto strong { font-size: 24px; }
+  .notas { margin-top: 14px; font-size: 12px; color: #7a8fa0; line-height: 1.5; }
+  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 46px; font-size: 13px; text-align: center; color: #567C8D; }
+  .firmas div { border-top: 1px solid #2F4156; padding-top: 6px; }
+  .pie { text-align: center; font-size: 11px; color: #9aaab7; padding: 12px; border-top: 1px solid #eef2f5; }
+  @media print { body { background: #fff; } .barra { display: none; } .hoja { box-shadow: none; border-radius: 0; width: auto; margin: 0; }
+    .portada { height: 110px; } .contenido { padding: 16px 22px 18px; } td { padding: 5px 4px; } h3 { margin: 12px 0 4px; } .firmas { margin-top: 30px; } .datos { margin-bottom: 12px; }
+    .portada, .neto { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">Guardar como PDF / Imprimir</button><button class="sec" onclick="window.close()">Cerrar</button></div>
+<main class="hoja">
+  <header class="portada">
+    <img src="${origen}/assets/img/logo-fundacion.png" alt="Logo de la Fundación María">
+    <div><h1>Fundación María</h1><p>Hogar de adultos mayores · Santo Domingo de Heredia</p></div>
+  </header>
+  <section class="contenido">
+    <div class="titulo"><h2>Comprobante de pago</h2><span>${html(formato.mes(d.mes))}</span></div>
+    <div class="datos">
+      <div><b>Colaborador</b><span>${html(d.colaborador.nombre)}</span></div>
+      <div><b>Puesto</b><span>${html(d.colaborador.puesto || '—')}</span></div>
+      <div><b>Horario</b><span>${html(d.colaborador.horario || 'Sin horario')}</span></div>
+      <div><b>Fecha de ingreso</b><span>${html(d.colaborador.fecha_ingreso ? formato.fecha(d.colaborador.fecha_ingreso) : '—')}</span></div>
+      <div><b>Salario mensual</b><span>${html(dinero(d.salario_mensual))}</span></div>
+      <div><b>Asistencia</b><span>${html(`${plural(a.puntuales, 'día a tiempo', 'días a tiempo')} · ${plural(a.tardanzas, 'tardanza', 'tardanzas')} · ${plural(a.ausencias, 'ausencia', 'ausencias')}`)}</span></div>
+    </div>
+    <h3>Ingresos</h3>
+    <table>${ingresos.join('')}
+      <tr class="subtotal"><td>Salario bruto</td><td class="num">${m ? html(dinero(m.total_bruto)) : '—'}</td></tr></table>
+    <h3>Rebajos</h3>
+    <table>${rebajos.join('') || '<tr><td colspan="2">Sin rebajos</td></tr>'}
+      <tr class="subtotal"><td>Total rebajado</td><td class="num negativo">${m ? html(dinero(-(m.deduccion_ausencias + m.rebajo_ccss))) : '—'}</td></tr></table>
+    <div class="neto"><span>Salario neto a recibir</span><strong>${m ? html(dinero(m.total_neto)) : '—'}</strong></div>
+    <p class="notas">Cargas sociales de la CCSS (${html(porcentaje(ccss.porcentaje))}): Seguro de Salud, Pensión IVM y Banco Popular, vigentes desde enero de 2026. No incluye el impuesto sobre la renta.${d.advertencias.length ? '<br>' + d.advertencias.map(html).join('<br>') : ''}</p>
+    <div class="firmas"><div>Administración</div><div>Recibido conforme</div></div>
+  </section>
+  <footer class="pie">Generado el ${html(generado)} · Sistema Integral de Administración · Fundación María</footer>
+</main></body></html>`;
+
+        const url = URL.createObjectURL(new Blob([doc], { type: 'text/html;charset=utf-8' }));
+        const ventana = window.open(url, '_blank');
+        if (!ventana) {
+          mostrarAviso('El navegador bloqueó la ventana del comprobante. Permita las ventanas emergentes para este sitio.');
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
       function abrirDetalle(d) {
+        estado.detalle = d;
         $('detalle-titulo').textContent = `Cálculo de ${d.colaborador.nombre}`;
         renderDesglose($('detalle-desglose'), d);
         HE.abrirModal($('modal-detalle'));
@@ -476,13 +591,13 @@
         if (!data) return;
         const encabezados = ['Colaborador', 'Puesto', 'Días pagados', 'Ausencias injustificadas', 'Tardanzas',
           'Horas extra', 'Horas nocturnas', 'Salario mensual', 'Salario base', 'Deducción por ausencias',
-          'Recargo feriado', 'Recargo nocturno', 'Pago horas extra', 'Total bruto'];
+          'Recargo feriado', 'Recargo nocturno', 'Pago horas extra', 'Total bruto', 'Rebajo CCSS (10,83 %)', 'Salario neto'];
         const filas = data.items.map(d => {
           const m = d.montos || {};
           return [d.colaborador.nombre, d.colaborador.puesto || '', d.dias_pagados, d.asistencia.ausencias,
             d.asistencia.tardanzas, d.horas_extra.horas, d.nocturno.horas, d.salario_mensual ?? '',
             m.salario_base ?? '', m.deduccion_ausencias ?? '', m.recargo_feriado ?? '', m.recargo_nocturno ?? '',
-            m.pago_horas_extra ?? '', m.total_bruto ?? ''];
+            m.pago_horas_extra ?? '', m.total_bruto ?? '', m.rebajo_ccss ?? '', m.total_neto ?? ''];
         });
         HE.descargarCsv(`calculo-salarial-${data.mes}.csv`, encabezados, filas);
       }
@@ -491,8 +606,9 @@
 
       async function cargarPropio() {
         const d = await api('/propio?mes=' + $('mes').value);
-        $('propio-subtitulo').textContent = `${formato.mes(d.mes)} · total a pagar ${d.montos ? dinero(d.montos.total_bruto) : '(falta que Administración registre su salario)'}`;
+        $('propio-subtitulo').textContent = `${formato.mes(d.mes)} · neto a recibir ${d.montos ? dinero(d.montos.total_neto) : '(falta que Administración registre su salario)'}`;
         renderDesglose($('propio-desglose'), d);
+        estado.propio = d;
       }
 
       // ---------------------------------------------------------- feriados
@@ -680,6 +796,8 @@
         $('form-politica').addEventListener('submit', guardarPolitica);
         $('imprimir-detalle').addEventListener('click', () => imprimir(true));
         $('imprimir-propio').addEventListener('click', () => imprimir(false));
+        $('comprobante-detalle').addEventListener('click', () => comprobante(estado.detalle));
+        $('comprobante-propio').addEventListener('click', () => comprobante(estado.propio));
         document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => HE.cerrarModal($('modal-detalle'))));
         $('modal-detalle').addEventListener('click', e => { if (e.target === e.currentTarget) HE.cerrarModal(e.currentTarget); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') HE.cerrarModal($('modal-detalle')); });

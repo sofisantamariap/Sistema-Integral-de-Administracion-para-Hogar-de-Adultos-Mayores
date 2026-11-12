@@ -160,7 +160,12 @@ def test_calculo_completo_de_un_colaborador(planilla):
         'recargo_nocturno': 0.0,
         'pago_horas_extra': 15000.0,      # solo las aprobadas del mes
         'total_bruto': 615000.0,
+        'rebajo_ccss': 66604.5,           # 10,83 % del bruto (CCSS 2026)
+        'total_neto': 548395.5,
     }
+    assert data['ccss']['porcentaje'] == 10.83
+    assert [(c['clave'], c['porcentaje'], c['monto']) for c in data['ccss']['detalle']] == [
+        ('sem', 5.5, 33825.0), ('ivm', 4.33, 26629.5), ('banco_popular', 1.0, 6150.0)]
 
 
 def test_recargo_nocturno_segun_politica_y_ausencia_en_feriado(planilla):
@@ -191,6 +196,7 @@ def test_equipo_suma_y_advierte_sin_salario(planilla):
     assert any('salario mensual' in a for a in sin_salario['advertencias'])
     assert data['resumen']['sin_salario'] == 1
     assert data['resumen']['total_bruto'] == 615000.0 + 600000.0
+    assert data['resumen']['total_neto'] == round(data['resumen']['total_bruto'] - data['resumen']['rebajo_ccss'], 2)
 
 
 def test_permisos_y_calculo_propio(planilla):

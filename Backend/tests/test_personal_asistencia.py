@@ -149,13 +149,31 @@ def test_mark_requires_authentication_and_csrf(personal):
 
 @pytest.mark.parametrize('changes', [dict(fecha='2026-10-16'), dict(entrada='09:00'),
     dict(salida='07:00'), dict(fecha='2026-10-01'), dict(fecha='2026-10-11')])
-def test_manual_attendance_invalid_dates(personal, changes):
+def test_manual_attendance_sin_restricciones_de_horario(personal, changes):
+    """Administración registra aunque sea otro turno, otro día o una hora posterior."""
     client, path, _ = personal
     admin(client)
     data = dict(id_colaborador=2, fecha='2026-10-15', entrada='08:00') | changes
-    assert send(client, '/asistencia', data).status_code == 400
+    assert send(client, '/asistencia', data).status_code == 201
     with sqlite3.connect(path) as con:
-        assert con.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == 0
+        assert con.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == 1
+
+
+def test_manual_attendance_salida_despues_de_medianoche(personal):
+    client, path, _ = personal
+    admin(client)
+    data = dict(id_colaborador=2, fecha='2026-10-14', entrada='14:00', salida='00:00')
+    assert send(client, '/asistencia', data).status_code == 201
+    with sqlite3.connect(path) as con:
+        salida = con.execute('SELECT hora_salida FROM asistencia').fetchone()[0]
+    assert str(salida).startswith('2026-10-15')
+
+
+def test_manual_attendance_requiere_datos_validos(personal):
+    client, _, _ = personal
+    admin(client)
+    assert send(client, '/asistencia', dict(id_colaborador=2, fecha='', entrada='08:00')).status_code == 400
+    assert send(client, '/asistencia', dict(id_colaborador=2, fecha='2026-10-14')).status_code == 400
 
 
 def test_manual_attendance_and_report(personal):
@@ -308,6 +326,9 @@ def test_corregir_o_justificar_asistencia(personal, monkeypatch):
     with sqlite3.connect(path) as con:
         assert con.execute('SELECT estado_asistencia, observaciones FROM asistencia WHERE id_asistencia=7').fetchone() \
             == ('JUSTIFICADA', 'Cita médica con comprobante.')
+        # Justificar conserva las horas marcadas.
+        entrada, salida = con.execute('SELECT hora_entrada, hora_salida FROM asistencia WHERE id_asistencia=7').fetchone()
+        assert entrada and salida
     with client.session_transaction() as state:
         state['id_usuario'] = 2  # sin permiso de gestionar asistencia
     assert send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Intento sin permiso'}, 'put').status_code == 403

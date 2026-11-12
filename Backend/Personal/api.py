@@ -306,6 +306,9 @@ def get_person(cid):
         permit(actor, 'personal.consultar')
         c = filtered(colleague(cur, cid), actor)
         c['cuenta'] = rows(cur, 'SELECT id_usuario,nombre_usuario FROM usuarios WHERE id_colaborador=:id', id=cid)
+        for cuenta in c['cuenta']:
+            cuenta['roles'] = [r['id_rol'] for r in rows(
+                cur, 'SELECT id_rol FROM usuarios_roles WHERE id_usuario=:id ORDER BY id_rol', id=cuenta['id_usuario'])]
         return jsonify(c)
 
 
@@ -505,25 +508,29 @@ def team_today():
 @bp.post('/asistencia')
 @protected
 def manual_attendance():
+    """Registro manual de Administración: sin restricción de horario ni de hora.
+
+    Sirve para casos como un turno distinto al asignado (trabajó de día aunque le
+    tocaba de noche). Si la salida es menor que la entrada, se toma como del día siguiente.
+    """
     data = body()
     cid = positive(data.get('id_colaborador'), 'Colaborador')
     day = parse_date(data.get('fecha'), 'Fecha')
-    if day > now().date():
-        raise DomainError('No puede registrar asistencia futura.')
     entry = datetime.combine(day, time_value(data.get('entrada')))
     exit_ = datetime.combine(day, time_value(data['salida'])) if data.get('salida') else None
-    if entry > now() or (exit_ and exit_ > now()):
-        raise DomainError('No puede registrar marcaciones futuras.')
     if exit_ and exit_ <= entry:
-        raise DomainError('La salida debe ser posterior a la entrada.')
+        exit_ += timedelta(days=1)  # sale después de medianoche
     with db(True) as (cur, actor):
         permit(actor, 'asistencia.gestionar')
         c = colleague(cur, cid, active=True, lock=True)
-        state = attendance_state(c, entry)
+        try:
+            state = attendance_state(c, entry)
+        except DomainError:
+            state = 'PUNTUAL'  # día o turno fuera del horario asignado: se registra igual
         if rows(cur, 'SELECT id_asistencia FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha', cid=cid, fecha=day):
             raise DomainError('Ya existe asistencia para ese día.', 409)
         cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,hora_salida,estado_asistencia) VALUES (:cid,:fecha,:entrada,:salida,:estado)', cid=cid, fecha=day, entrada=entry, salida=exit_, estado=state)
-        return jsonify(ok=True), 201
+        return jsonify(ok=True, estado=state), 201
 
 
 @bp.put('/asistencia/<int:aid>')
@@ -543,6 +550,14 @@ def edit_attendance(aid):
         before = found[0]
         day = before['fecha'].date() if isinstance(before['fecha'], datetime) else parse_date(str(before['fecha'])[:10], 'Fecha')
         c = colleague(cur, before['id_colaborador'])
+        justify = bool(data.get('justificar'))
+        if justify and not data.get('entrada') and not data.get('salida'):
+            # Justificar no cambia las marcas: se conservan la entrada y la salida registradas.
+            cur.execute('''UPDATE asistencia SET estado_asistencia='JUSTIFICADA', observaciones=:obs
+                WHERE id_asistencia=:aid''', obs=reason, aid=aid)
+            service().audit(cur, actor['id_usuario'], 'ASISTENCIA', aid, 'JUSTIFICAR_ASISTENCIA',
+                            {'estado': before.get('estado_asistencia')}, {'estado': 'JUSTIFICADA'}, reason)
+            return jsonify(ok=True, estado='JUSTIFICADA')
         entry = datetime.combine(day, time_value(data['entrada'])) if data.get('entrada') else None
         exit_ = datetime.combine(day, time_value(data['salida'])) if data.get('salida') else None
         if exit_ and not entry:
