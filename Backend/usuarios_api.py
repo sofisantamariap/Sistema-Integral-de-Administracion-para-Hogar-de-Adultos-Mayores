@@ -1,19 +1,22 @@
 """API JSON para el modulo "Gestion de usuarios" (listar/crear/editar/estado).
 
 Reutiliza la misma conexion Oracle (conexion.py) y el mismo hashing de
-contrasenas que auth.py (werkzeug generate_password_hash). La asignación de rol se administra en el módulo de roles. Los cuatro roles
-permitidos son Administrador, Secretaria, Enfermeria y Funcionario.
+contrasenas que auth.py (werkzeug generate_password_hash). La asignación de rol se administra en el módulo de roles;
+los roles disponibles son los activos de la tabla ROLES (no hay una lista fija en el código).
+También atiende las solicitudes de cuenta que llegan desde la pantalla "Crear cuenta".
 """
 
 import re
 
 import oracledb
 from flask import Blueprint, current_app, jsonify, request
-from flask_login import login_required
+from flask_login import current_user, login_required
 from werkzeug.security import generate_password_hash
 
+import cuentas
 from conexion import obtener_conexion
 from roles.api import actor_id, service
+from roles.navigation import page_labels
 from roles.service import DomainError
 
 def _autorizar_escritura(conexion, permiso):
@@ -73,9 +76,8 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
     estado_texto = (datos.get("estado") or "Activo").strip().lower()
     estado = "INACTIVO" if estado_texto == "inactivo" else "ACTIVO"
     rol = (datos.get("rol") or ROL_PREDETERMINADO).strip()
-    roles_permitidos = {"Administrador", "Secretaria", "Enfermeria", "Funcionario"}
-    if rol not in roles_permitidos:
-        return None, "El rol debe ser Administrador, Secretaria, Enfermeria o Funcionario."
+    if not rol or len(rol) > 60:
+        return None, "Seleccione un rol."
 
     if not nombre_completo:
         return None, "El nombre completo es obligatorio."
@@ -173,8 +175,7 @@ def crear_usuario():
                 )
                 fila_rol = cursor.fetchone()
             if not fila_rol:
-                current_app.logger.error("No existe el rol predeterminado %s", ROL_PREDETERMINADO)
-                return jsonify({"ok": False, "error": "No se pudo asignar un rol al nuevo usuario."}), 500
+                return jsonify({"ok": False, "error": "El rol seleccionado no existe o está inactivo."}), 400
             id_rol = fila_rol[0]
 
             with conexion.cursor() as cursor:
@@ -341,3 +342,231 @@ def cambiar_estado(id_usuario):
         return jsonify({"ok": False, "error": "No se pudo actualizar el estado."}), 500
 
     return jsonify({"ok": True, "estado": "Activo" if nuevo_estado == "ACTIVO" else "Inactivo"})
+
+
+# ----------------------------------------------------------------- roles disponibles
+
+@usuarios_api_bp.route("/roles", methods=["GET"])
+@login_required
+def listar_roles():
+    """Roles activos para los formularios (sin lista fija en el código)."""
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute("SELECT NOMBRE_ROL, DESCRIPCION FROM ROLES WHERE ESTADO = 'ACTIVO' ORDER BY NOMBRE_ROL")
+                roles = [{"nombre": f[0], "descripcion": f[1] or ""} for f in cursor.fetchall()]
+    except oracledb.Error as error:
+        current_app.logger.error("Error al listar roles: %s", error)
+        return jsonify({"ok": False, "error": "No se pudieron cargar los roles."}), 500
+    return jsonify({"ok": True, "roles": roles})
+
+
+# -------------------------------------------------------------- solicitudes de cuenta
+
+def _solicitud_a_dict(fila):
+    id_solicitud, nombre, identificacion, correo, telefono, usuario, rol, fecha = fila
+    return {
+        "id": int(id_solicitud),
+        "nombre_completo": nombre,
+        "identificacion": identificacion,
+        "correo": correo,
+        "telefono": telefono,
+        "nombre_usuario": usuario,
+        "rol_solicitado": rol,
+        "fecha_solicitud": fecha.isoformat() if hasattr(fecha, "isoformat") else fecha,
+    }
+
+
+def _error_tabla_solicitudes(error):
+    codigo = getattr(error.args[0], "code", 0) if error.args else 0
+    if codigo in (904, 942):
+        return jsonify({"ok": False, "error": "Falta preparar las solicitudes de cuenta en Oracle. Reinicie el sistema."}), 503
+    return None
+
+
+# Cuántas solicitudes ya atendidas se muestran como historial.
+MAX_ATENDIDAS = 30
+
+
+def _fecha_iso(valor):
+    return valor.isoformat() if hasattr(valor, "isoformat") else valor
+
+
+def _acceso_de_usuario(cursor, id_usuario):
+    """Roles actuales de la cuenta y las secciones que puede abrir con ellos."""
+    cursor.execute("""SELECT r.NOMBRE_ROL FROM USUARIOS_ROLES ur JOIN ROLES r ON r.ID_ROL = ur.ID_ROL
+        WHERE ur.ID_USUARIO = :u AND r.ESTADO = 'ACTIVO' ORDER BY r.NOMBRE_ROL""", u=id_usuario)
+    roles = [f[0] for f in cursor.fetchall()]
+    cursor.execute("""SELECT DISTINCT p.NOMBRE_PERMISO FROM USUARIOS_ROLES ur
+        JOIN ROLES r ON r.ID_ROL = ur.ID_ROL AND r.ESTADO = 'ACTIVO'
+        JOIN ROLES_PERMISOS rp ON rp.ID_ROL = ur.ID_ROL
+        JOIN PERMISOS p ON p.ID_PERMISO = rp.ID_PERMISO
+        WHERE ur.ID_USUARIO = :u""", u=id_usuario)
+    return roles, page_labels({f[0] for f in cursor.fetchall()})
+
+
+def _solicitudes_atendidas(cursor):
+    cursor.execute(f"""SELECT s.ID_SOLICITUD, s.NOMBRE_COMPLETO, s.IDENTIFICACION, s.CORREO, s.NOMBRE_USUARIO,
+            s.ROL_SOLICITADO, s.ESTADO, s.FECHA_SOLICITUD, s.FECHA_RESOLUCION, s.OBSERVACION,
+            s.ID_USUARIO_CREADO, u.NOMBRE_COMPLETO, c.ESTADO
+        FROM SOLICITUDES_CUENTA s
+        LEFT JOIN USUARIOS u ON u.ID_USUARIO = s.RESUELTO_POR
+        LEFT JOIN USUARIOS c ON c.ID_USUARIO = s.ID_USUARIO_CREADO
+        WHERE s.ESTADO IN ('APROBADA', 'RECHAZADA')
+        ORDER BY s.FECHA_RESOLUCION DESC, s.ID_SOLICITUD DESC
+        FETCH FIRST {MAX_ATENDIDAS} ROWS ONLY""")
+    atendidas = []
+    for (id_sol, nombre, identificacion, correo, usuario, rol, estado, fecha_sol, fecha_res, obs,
+         id_cuenta, resuelto_por, estado_cuenta) in cursor.fetchall():
+        atendidas.append({
+            "id": int(id_sol), "nombre_completo": nombre, "identificacion": identificacion,
+            "correo": correo, "nombre_usuario": usuario, "rol_solicitado": rol, "estado": estado,
+            "fecha_solicitud": _fecha_iso(fecha_sol), "fecha_resolucion": _fecha_iso(fecha_res),
+            "observacion": obs, "resuelto_por": resuelto_por, "estado_cuenta": estado_cuenta,
+            "id_usuario": int(id_cuenta) if id_cuenta else None,
+        })
+    for solicitud in atendidas:
+        roles, secciones = _acceso_de_usuario(cursor, solicitud["id_usuario"]) if solicitud["id_usuario"] else ([], [])
+        solicitud["roles_actuales"] = roles
+        solicitud["secciones"] = secciones
+    return atendidas
+
+
+@usuarios_api_bp.route("/solicitudes", methods=["GET"])
+@login_required
+def listar_solicitudes():
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                service().require(cursor, actor_id(), "usuarios.crear")
+                cursor.execute("""SELECT ID_SOLICITUD, NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
+                        NOMBRE_USUARIO, ROL_SOLICITADO, FECHA_SOLICITUD
+                    FROM SOLICITUDES_CUENTA WHERE ESTADO = 'PENDIENTE' ORDER BY FECHA_SOLICITUD""")
+                solicitudes = [_solicitud_a_dict(f) for f in cursor.fetchall()]
+                cursor.execute("SELECT NOMBRE_ROL FROM ROLES WHERE ESTADO = 'ACTIVO' ORDER BY NOMBRE_ROL")
+                roles = [f[0] for f in cursor.fetchall()]
+                atendidas = _solicitudes_atendidas(cursor)
+    except oracledb.Error as error:
+        respuesta = _error_tabla_solicitudes(error)
+        if respuesta:
+            return respuesta
+        current_app.logger.error("Error al listar solicitudes de cuenta: %s", error)
+        return jsonify({"ok": False, "error": "No se pudieron cargar las solicitudes."}), 500
+    return jsonify({"ok": True, "solicitudes": solicitudes, "roles": roles, "atendidas": atendidas})
+
+
+def _solicitud_pendiente(cursor, id_solicitud):
+    cursor.execute("""SELECT ID_SOLICITUD, NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
+            NOMBRE_USUARIO, CONTRASENA, ROL_SOLICITADO, ESTADO, ID_USUARIO_CREADO
+        FROM SOLICITUDES_CUENTA WHERE ID_SOLICITUD = :id FOR UPDATE""", id=id_solicitud)
+    fila = cursor.fetchone()
+    if not fila:
+        raise DomainError("La solicitud no existe.", 404)
+    if fila[8] != "PENDIENTE":
+        raise DomainError("Esta solicitud ya fue atendida.", 409)
+    return fila
+
+
+@usuarios_api_bp.route("/solicitudes/<int:id_solicitud>/aprobar", methods=["POST"])
+@login_required
+def aprobar_solicitud(id_solicitud):
+    """Asigna el rol confirmado por el administrador (la cuenta ya existe con rol Visitante)."""
+    datos = request.get_json(silent=True) or {}
+    rol = (datos.get("rol") or "").strip()
+    try:
+        with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, "usuarios.crear")
+            with conexion.cursor() as cursor:
+                actor = service().require(cursor, actor_id(), "usuarios.roles")
+                fila = _solicitud_pendiente(cursor, id_solicitud)
+                rol = rol or fila[7]
+                cursor.execute("SELECT ID_ROL, NOMBRE_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = UPPER(:rol) AND ESTADO = 'ACTIVO'", rol=rol)
+                fila_rol = cursor.fetchone()
+                if not fila_rol:
+                    return jsonify({"ok": False, "error": "El rol seleccionado no existe o está inactivo."}), 400
+                id_usuario = fila[9]
+                if id_usuario:
+                    cursor.execute("SELECT ESTADO FROM USUARIOS WHERE ID_USUARIO = :u", u=id_usuario)
+                    cuenta = cursor.fetchone()
+                    if not cuenta:
+                        return jsonify({"ok": False, "error": "La cuenta de esta solicitud ya no existe. Rechácela."}), 409
+                    # Reemplaza el rol básico por el puesto aprobado.
+                    cursor.execute("DELETE FROM USUARIOS_ROLES WHERE ID_USUARIO = :u", u=id_usuario)
+                else:
+                    # Solicitudes antiguas, hechas antes de que la cuenta se creara al registrarse.
+                    for columna, valor, etiqueta in (("NOMBRE_USUARIO", fila[5], "El nombre de usuario"),
+                                                     ("CORREO", fila[3], "El correo"),
+                                                     ("IDENTIFICACION", fila[2], "La identificación")):
+                        if _buscar_duplicado(cursor, columna, valor):
+                            return jsonify({"ok": False, "error": f"{etiqueta} de esta solicitud ya pertenece a otro usuario. Rechácela."}), 409
+                    nuevo_id = cursor.var(int)
+                    cursor.execute("""INSERT INTO USUARIOS (NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
+                            NOMBRE_USUARIO, CONTRASENA, ESTADO)
+                        VALUES (:nombre, :identificacion, :correo, :telefono, :usuario, :contrasena, 'ACTIVO')
+                        RETURNING ID_USUARIO INTO :nuevo_id""",
+                                   nombre=fila[1], identificacion=fila[2], correo=fila[3], telefono=fila[4],
+                                   usuario=fila[5], contrasena=fila[6], nuevo_id=nuevo_id)
+                    id_usuario = nuevo_id.getvalue()[0]
+                cursor.execute("INSERT INTO USUARIOS_ROLES (ID_USUARIO, ID_ROL) VALUES (:u, :r)", u=id_usuario, r=fila_rol[0])
+                cursor.execute("""UPDATE SOLICITUDES_CUENTA SET ESTADO = 'APROBADA', RESUELTO_POR = :actor,
+                        FECHA_RESOLUCION = SYSTIMESTAMP, ID_USUARIO_CREADO = :u WHERE ID_SOLICITUD = :id""",
+                               actor=actor["id_usuario"], u=id_usuario, id=id_solicitud)
+                _, secciones = _acceso_de_usuario(cursor, id_usuario)
+                service().audit(cursor, actor["id_usuario"], "USUARIOS", id_usuario, "APROBAR_SOLICITUD_CUENTA",
+                                None, {"usuario": fila[5], "rol": fila_rol[1]},
+                                f"Solicitud de puesto aprobada con el rol {fila_rol[1]}")
+            conexion.commit()
+    except oracledb.IntegrityError:
+        return jsonify({"ok": False, "error": "El usuario, correo o identificación ya está registrado."}), 409
+    except oracledb.Error as error:
+        respuesta = _error_tabla_solicitudes(error)
+        if respuesta:
+            return respuesta
+        current_app.logger.error("Error al aprobar solicitud %s: %s", id_solicitud, error)
+        return jsonify({"ok": False, "error": "No se pudo aprobar la solicitud."}), 500
+    return jsonify({"ok": True, "id_usuario": int(id_usuario), "rol": fila_rol[1], "secciones": secciones})
+
+
+@usuarios_api_bp.route("/solicitudes/<int:id_solicitud>/rechazar", methods=["POST"])
+@login_required
+def rechazar_solicitud(id_solicitud):
+    datos = request.get_json(silent=True) or {}
+    observacion = (datos.get("observacion") or "").strip()
+    if len(observacion) > 300:
+        return jsonify({"ok": False, "error": "El motivo puede tener máximo 300 caracteres."}), 400
+    try:
+        with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, "usuarios.crear")
+            with conexion.cursor() as cursor:
+                actor = service().require(cursor, actor_id(), "usuarios.crear")
+                _solicitud_pendiente(cursor, id_solicitud)
+                cursor.execute("""UPDATE SOLICITUDES_CUENTA SET ESTADO = 'RECHAZADA', RESUELTO_POR = :actor,
+                        FECHA_RESOLUCION = SYSTIMESTAMP, OBSERVACION = :obs WHERE ID_SOLICITUD = :id""",
+                               actor=actor["id_usuario"], obs=observacion or None, id=id_solicitud)
+            conexion.commit()
+    except oracledb.Error as error:
+        respuesta = _error_tabla_solicitudes(error)
+        if respuesta:
+            return respuesta
+        current_app.logger.error("Error al rechazar solicitud %s: %s", id_solicitud, error)
+        return jsonify({"ok": False, "error": "No se pudo rechazar la solicitud."}), 500
+    return jsonify({"ok": True})
+
+
+@usuarios_api_bp.route("/mi-solicitud", methods=["GET"])
+@login_required
+def mi_solicitud():
+    """Estado de la solicitud de puesto del usuario que inició sesión (para el panel principal)."""
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                solicitud = cuentas.solicitud_de_usuario(cursor, int(current_user.get_id()))
+                if solicitud and solicitud["estado"] == "APROBADA":
+                    _, solicitud["secciones"] = _acceso_de_usuario(cursor, int(current_user.get_id()))
+    except oracledb.Error as error:
+        respuesta = _error_tabla_solicitudes(error)
+        if respuesta:
+            return respuesta
+        current_app.logger.error("Error al consultar la solicitud propia: %s", error)
+        return jsonify({"ok": False, "error": "No se pudo consultar su solicitud."}), 500
+    return jsonify({"ok": True, "solicitud": solicitud})

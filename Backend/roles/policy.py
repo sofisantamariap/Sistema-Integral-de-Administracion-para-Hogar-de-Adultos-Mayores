@@ -90,6 +90,10 @@ module('Página web', [
     ('contenido.donaciones', 'Actualizar información pública para donar', False),
     ('consultas.consultar', 'Consultar mensajes recibidos', False),
 ])
+module('Visitantes', [
+    ('visitas.propias.solicitar', 'Solicitar visitas a residentes', False),
+    ('donaciones.propias.ofrecer', 'Ofrecer donaciones y ver las propias', False),
+])
 CORE = CORE | {'roles.estado', 'roles.delegar'}
 OWN = {'horas.propias.consultar','horas.propias.solicitar','horas.propias.modificar',
        'horas.propias.eliminar','horas.propias.exportar','asistencia.propia.marcar',

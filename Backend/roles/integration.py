@@ -28,6 +28,10 @@ def integrate_roles(app, connection_factory=None):
             'usuarios_api.crear_usuario': 'usuarios.crear',
             'usuarios_api.modificar_usuario': 'usuarios.modificar',
             'usuarios_api.cambiar_estado': 'usuarios.desactivar',
+            'usuarios_api.listar_roles': 'usuarios.consultar',
+            'usuarios_api.listar_solicitudes': 'usuarios.crear',
+            'usuarios_api.aprobar_solicitud': 'usuarios.crear',
+            'usuarios_api.rechazar_solicitud': 'usuarios.crear',
             'roles.screen': 'roles.consultar',
         }
         permission = permissions.get(endpoint)

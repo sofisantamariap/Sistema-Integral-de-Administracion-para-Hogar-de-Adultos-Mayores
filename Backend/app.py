@@ -10,6 +10,8 @@ from Personal import api as personal_api
 from HorasExtra import api as horas_extra_api
 from Donaciones import api as donaciones_api
 from Planilla import api as calculo_salarial_api
+from Visitantes import api as visitantes_api
+from Residentes import api as residentes_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 from roles.navigation import allowed_pages
@@ -38,6 +40,8 @@ personal_api.init_app(app)
 horas_extra_api.init_app(app)
 donaciones_api.init_app(app)
 calculo_salarial_api.init_app(app)
+visitantes_api.init_app(app)
+residentes_api.init_app(app)
 
 
 @app.route("/")
@@ -79,10 +83,14 @@ if __name__ == "__main__":
     from preparar_personal import preparar_personal
     from preparar_horas_extra import preparar_horas_extra
     from preparar_calculo_salarial import preparar_calculo_salarial
+    from preparar_cuentas import preparar_cuentas
+    from preparar_visitantes import preparar_visitantes
     from Personal.cierre import iniciar_cierre
     preparar_personal()
     preparar_horas_extra()
     preparar_calculo_salarial()
+    preparar_cuentas()
+    preparar_visitantes()
     iniciar_cierre(app)
     puerto = int(os.getenv("FLASK_PORT", "5000"))
     depurar = os.getenv("FLASK_ENV") != "production"

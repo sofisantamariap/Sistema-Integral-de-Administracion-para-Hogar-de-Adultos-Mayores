@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitas y donaciones - Fundación María</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156;
+      --azul-acero: #567C8D;
+      --azul-claro: #C8D9E6;
+      --durazno: #FFEDD6;
+      --durazno-borde: #f3cf9f;
+      --blanco: #FFFFFF;
+      --fondo: #F4F8FA;
+      --texto: #2F4156;
+      --texto-2: #567C8D;
+      --sombra: 0 8px 20px rgba(47, 65, 86, 0.08);
+      --verde: #2a7b52;
+      --verde-claro: #e9f8ef;
+      --rojo: #a53b3b;
+      --rojo-claro: #fff1f1;
+      --amarillo: #9b6d00;
+      --amarillo-claro: #fff7df;
+      --sidebar-width: 280px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: 'Work Sans', sans-serif; background: var(--fondo); color: var(--texto); }
+    .vista-dashboard { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar-width) 1fr; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, #243447 0%, #2F4156 54%, #314964 100%); }
+    .contenido { display: grid; grid-template-rows: 76px 1fr; min-height: 100vh; min-width: 0; }
+    .topbar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 28px; background: rgba(244, 248, 250, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(86, 124, 141, 0.15); }
+    .migas { display: flex; gap: 8px; color: var(--texto-2); font-size: 0.88rem; font-weight: 600; }
+    .migas .actual { color: var(--azul-oscuro); }
+    .chip-rol { padding: 8px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul-oscuro); font-size: 0.78rem; font-weight: 700; }
+    .panel { padding: 28px; max-width: 1180px; width: 100%; }
+
+    /* Bienvenida */
+    .bienvenida { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: stretch; margin-bottom: 22px; }
+    .saludo { padding: 28px; border-radius: 22px; color: var(--blanco); background: linear-gradient(135deg, #2F4156 0%, #3f5b77 60%, #567C8D 100%); box-shadow: var(--sombra); position: relative; overflow: hidden; }
+    .saludo::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 237, 214, 0.12); }
+    .saludo h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
+    .saludo p { margin: 0; max-width: 520px; color: rgba(255, 255, 255, 0.86); line-height: 1.6; }
+    .acciones-rapidas { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; position: relative; z-index: 1; }
+    .accion-rapida { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; border: none; font: inherit; font-weight: 700; cursor: pointer; }
+    .accion-rapida.clara { background: var(--durazno); color: var(--azul-oscuro); }
+    .accion-rapida.transparente { background: rgba(255, 255, 255, 0.14); color: var(--blanco); border: 1px solid rgba(255, 255, 255, 0.28); }
+    .accion-rapida svg { width: 18px; height: 18px; }
+    .horario-card { padding: 24px; border-radius: 22px; background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); box-shadow: var(--sombra); }
+    .horario-card h2 { margin: 0 0 14px; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+    .horario-card h2 svg, .icono-linea { width: 20px; height: 20px; color: var(--azul-acero); flex-shrink: 0; }
+    .dato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(86, 124, 141, 0.12); font-size: 0.92rem; }
+    .dato:last-of-type { border-bottom: none; }
+    .dato span { color: var(--texto-2); }
+    .dato strong { text-align: right; }
+    .indicaciones { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--fondo); color: var(--texto-2); font-size: 0.86rem; line-height: 1.55; }
+
+    /* Pestañas y tarjetas */
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab { padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(86, 124, 141, 0.25); background: var(--blanco); color: var(--texto-2); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .tab.activo { background: var(--durazno); color: var(--azul-oscuro); border-color: transparent; }
+    .tab .contador { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--azul-oscuro); color: var(--blanco); font-size: 0.74rem; display: inline-grid; place-items: center; }
+    .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .tarjeta { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: 22px; box-shadow: var(--sombra); padding: 24px; }
+    .tarjeta h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .tarjeta > .sub { margin: 0 0 18px; color: var(--texto-2); font-size: 0.88rem; line-height: 1.5; }
+
+    form { display: grid; gap: 14px; }
+    .fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .campo { display: flex; flex-direction: column; gap: 7px; }
+    .campo label { font-size: 0.82rem; color: var(--texto-2); font-weight: 700; }
+    .campo input, .campo select, .campo textarea { width: 100%; border: 1px solid rgba(86, 124, 141, 0.28); border-radius: 12px; padding: 11px 12px; font: inherit; color: var(--texto); background: #fbfdff; }
+    .campo textarea { min-height: 88px; resize: vertical; }
+    .opcional { font-weight: 500; color: #8a9aa8; }
+    .selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .selector label { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid rgba(86, 124, 141, 0.25); cursor: pointer; font-weight: 700; color: var(--azul-oscuro); background: #fbfdff; }
+    .selector label:has(input:checked) { border-color: #e8b87f; background: #fff8ee; }
+    .selector input { accent-color: var(--azul-oscuro); width: 18px; height: 18px; }
+    .selector svg { width: 20px; height: 20px; color: var(--azul-acero); }
+    .nota-form { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--fondo); color: var(--texto-2); font-size: 0.84rem; line-height: 1.5; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 14px; border: none; background: var(--azul-oscuro); color: var(--blanco); font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--sombra); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn.secundario { background: var(--blanco); color: var(--azul-oscuro); border: 1px solid rgba(86, 124, 141, 0.3); box-shadow: none; }
+    .btn.peligro { background: var(--rojo-claro); color: var(--rojo); border: 1px solid #f0afaf; box-shadow: none; }
+    .btn.pequeno { padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; box-shadow: none; white-space: nowrap; }
+
+    /* Listas */
+    .lista { display: grid; gap: 12px; }
+    .item { padding: 16px; border-radius: 16px; background: var(--fondo); display: grid; gap: 8px; }
+    .item-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .item-titulo { font-weight: 700; }
+    .item-detalle { color: var(--texto-2); font-size: 0.86rem; line-height: 1.5; }
+    .item-respuesta { font-size: 0.84rem; padding: 10px 12px; border-radius: 10px; background: var(--blanco); color: var(--texto-2); }
+    .item-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .item-acciones input { flex: 1; min-width: 180px; border: 1px solid rgba(86, 124, 141, 0.28); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 0.85rem; }
+    .badge { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+    .b-PENDIENTE { background: var(--amarillo-claro); color: var(--amarillo); }
+    .b-CONFIRMADA, .b-RECIBIDA { background: var(--verde-claro); color: var(--verde); }
+    .b-RECHAZADA { background: var(--rojo-claro); color: var(--rojo); }
+    .b-CANCELADA { background: #eef3f7; color: #5d6b78; }
+    .vacio { text-align: center; padding: 28px 16px; color: var(--texto-2); font-size: 0.9rem; }
+    .vacio svg { width: 34px; height: 34px; color: var(--azul-claro); display: block; margin: 0 auto 8px; }
+
+    .autocompletar { position: relative; }
+    .sugerencias { position: absolute; z-index: 20; top: 74px; left: 0; right: 0; margin: 0; padding: 6px; list-style: none; background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.25); border-radius: 14px; box-shadow: 0 14px 30px rgba(47, 65, 86, 0.14); }
+    .sugerencias li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 0.92rem; }
+    .sugerencias li[aria-selected="true"], .sugerencias li:hover { background: var(--durazno); }
+    .sugerencias li svg { width: 16px; height: 16px; color: var(--azul-acero); flex-shrink: 0; }
+    .sugerencias mark { background: none; color: var(--azul-oscuro); font-weight: 700; }
+    .ayuda-campo { color: #8a9aa8; font-size: 0.78rem; }
+    .ayuda-campo.ok { color: var(--verde); font-weight: 600; }
+    .dias { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dias label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(86, 124, 141, 0.25); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .dias label:has(input:checked) { background: var(--durazno); border-color: transparent; }
+
+    .aviso { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; margin-bottom: 18px; border-radius: 14px; font-size: 0.9rem; font-weight: 600; }
+    .aviso-error { background: var(--rojo-claro); color: var(--rojo); border: 1px solid #f0afaf; }
+    .aviso-exito { background: var(--verde-claro); color: var(--verde); border: 1px solid #8dd3a8; }
+    .aviso-info { background: var(--durazno); color: var(--azul-oscuro); border: 1px solid var(--durazno-borde); }
+    .aviso button { border: none; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1000px) {
+      .vista-dashboard { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .bienvenida, .dos-columnas { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .panel { padding: 18px; }
+      .fila, .selector { grid-template-columns: 1fr; }
+      .chip-rol { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="../assets/css/menu-unificado.css">
+</head>
+<body>
+  <div class="vista-dashboard">
+    <aside class="sidebar"><nav class="menu-navegacion" aria-label="Menú principal"></nav></aside>
+    <div class="contenido">
+      <header class="topbar">
+        <div class="migas"><span>Inicio</span><span>/</span><span class="actual">Visitas y donaciones</span></div>
+        <div class="chip-rol"></div>
+      </header>
+
+      <main class="panel">
+        <section class="bienvenida">
+          <div class="saludo">
+            <h1 id="saludo-titulo">Visitas y donaciones</h1>
+            <p id="saludo-texto">Gracias por acompañar a nuestros adultos mayores. Programe su visita o apoye a la Fundación con una donación.</p>
+            <div class="acciones-rapidas" id="acciones-rapidas">
+              <button class="accion-rapida clara" type="button" data-ir="visitas" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+                Programar una visita
+              </button>
+              <button class="accion-rapida transparente" type="button" data-ir="donaciones" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                Hacer una donación
+              </button>
+            </div>
+          </div>
+          <aside class="horario-card" aria-labelledby="titulo-horario">
+            <h2 id="titulo-horario">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+              Horario de visitas
+            </h2>
+            <div class="dato"><span>Días</span><strong id="h-dias">—</strong></div>
+            <div class="dato"><span>Hora</span><strong id="h-horas">—</strong></div>
+            <div class="dato"><span>Personas por visita</span><strong id="h-personas">—</strong></div>
+            <p class="indicaciones" id="h-indicaciones" hidden></p>
+          </aside>
+        </section>
+
+        <div id="aviso" role="status" aria-live="polite" hidden></div>
+
+        <nav class="tabs" id="pestanas" aria-label="Secciones"></nav>
+
+        <!-- VISITAS (visitante) -->
+        <section class="seccion dos-columnas" id="sec-visitas" hidden>
+          <article class="tarjeta">
+            <h2>Programar una visita</h2>
+            <p class="sub">Secretaría revisará su solicitud y le confirmará por este mismo medio.</p>
+            <form id="form-visita" novalidate>
+              <div class="campo autocompletar">
+                <label for="v-residente">Nombre del residente que visitará</label>
+                <input id="v-residente" maxlength="120" autocomplete="off" placeholder="Escriba al menos 3 letras del nombre" required
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="v-sugerencias" />
+                <ul class="sugerencias" id="v-sugerencias" role="listbox" hidden></ul>
+                <small class="ayuda-campo" id="v-ayuda-residente">Le sugeriremos los nombres mientras escribe.</small>
+              </div>
+              <div class="campo">
+                <label for="v-relacion">Su relación con el residente</label>
+                <select id="v-relacion" required></select>
+              </div>
+              <div class="fila">
+                <div class="campo">
+                  <label for="v-fecha">Fecha</label>
+                  <input id="v-fecha" type="date" required />
+                </div>
+                <div class="campo">
+                  <label for="v-hora">Hora</label>
+                  <select id="v-hora" required></select>
+                </div>
+              </div>
+              <div class="campo">
+                <label for="v-personas">¿Cuántas personas vienen? <span class="opcional">(incluyéndose)</span></label>
+                <select id="v-personas" required></select>
+              </div>
+              <div class="campo">
+                <label for="v-nota">Nota para Secretaría <span class="opcional">(opcional)</span></label>
+                <textarea id="v-nota" maxlength="300" placeholder="Ej.: traeremos un pastel por su cumpleaños"></textarea>
+              </div>
+              <button class="btn" type="submit">Solicitar visita</button>
+            </form>
+          </article>
+          <article class="tarjeta">
+            <h2>Mis visitas</h2>
+            <p class="sub">Aquí verá si su visita fue confirmada.</p>
+            <div class="lista" id="lista-mis-visitas"></div>
+          </article>
+        </section>
+
+        <!-- DONACIONES (visitante) -->
+        <section class="seccion dos-columnas" id="sec-donaciones" hidden>
+          <article class="tarjeta">
+            <h2>Hacer una donación</h2>
+            <p class="sub">Cada aporte ayuda a cuidar a nuestros adultos mayores. Administración confirmará cuando la reciba.</p>
+            <form id="form-donacion" novalidate>
+              <fieldset class="selector" style="border:none;padding:0;margin:0">
+                <legend class="sr-only" style="position:absolute;left:-9999px">Tipo de donación</legend>
+                <label>
+                  <input type="radio" name="tipo" value="MONETARIA" checked />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>
+                  Dinero
+                </label>
+                <label>
+                  <input type="radio" name="tipo" value="MATERIAL" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/></svg>
+                  Artículos
+                </label>
+              </fieldset>
+              <div class="fila" id="d-dinero">
+                <div class="campo">
+                  <label for="d-monto">Monto (₡)</label>
+                  <input id="d-monto" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Ej.: 10000" />
+                </div>
+                <div class="campo">
+                  <label for="d-metodo">¿Cómo donará?</label>
+                  <select id="d-metodo"></select>
+                </div>
+              </div>
+              <div class="campo">
+                <label for="d-descripcion" id="d-descripcion-label">Comentario <span class="opcional">(opcional)</span></label>
+                <textarea id="d-descripcion" maxlength="1000" placeholder="Ej.: para la compra de medicamentos"></textarea>
+              </div>
+              <div class="campo">
+                <label for="d-fecha" id="d-fecha-label">¿Cuándo hará la donación?</label>
+                <input id="d-fecha" type="date" required />
+              </div>
+              <div class="nota-form">
+                <svg class="icono-linea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                <span id="d-ayuda">Administración le confirmará cuando la reciba. Si tiene dudas, puede consultar en la recepción de la Fundación.</span>
+              </div>
+              <button class="btn" type="submit">Registrar donación</button>
+            </form>
+          </article>
+          <article class="tarjeta">
+            <h2>Mis donaciones</h2>
+            <p class="sub">El estado cambia a "Recibida" cuando Administración la confirma.</p>
+            <div class="lista" id="lista-mis-donaciones"></div>
+          </article>
+        </section>
+
+        <!-- GESTIÓN: VISITAS POR CONFIRMAR -->
+        <section class="seccion" id="sec-g-visitas" hidden>
+          <article class="tarjeta">
+            <h2>Visitas por confirmar</h2>
+            <p class="sub">Revise cada solicitud. Al rechazar, escriba el motivo: el visitante lo verá.</p>
+            <div class="lista" id="lista-g-visitas"></div>
+          </article>
+        </section>
+
+        <!-- GESTIÓN: PRÓXIMAS VISITAS -->
+        <section class="seccion" id="sec-g-proximas" hidden>
+          <article class="tarjeta">
+            <h2>Próximas visitas confirmadas</h2>
+            <p class="sub">Para que recepción sepa quién viene y a quién visita.</p>
+            <div class="lista" id="lista-g-proximas"></div>
+          </article>
+        </section>
+
+        <!-- GESTIÓN: DONACIONES POR RECIBIR -->
+        <section class="seccion" id="sec-g-donaciones" hidden>
+          <article class="tarjeta">
+            <h2>Donaciones por recibir</h2>
+            <p class="sub">Al marcar una donación como recibida, se registra automáticamente en Control de donaciones.</p>
+            <div class="lista" id="lista-g-donaciones"></div>
+          </article>
+        </section>
+
+        <!-- GESTIÓN: HORARIO -->
+        <section class="seccion" id="sec-g-horario" hidden>
+          <article class="tarjeta" style="max-width:640px">
+            <h2>Horario de visitas</h2>
+            <p class="sub">Lo ven los visitantes al programar su visita.</p>
+            <form id="form-horario" novalidate>
+              <div class="campo">
+                <span style="font-size:.82rem;color:var(--texto-2);font-weight:700">Días de visita</span>
+                <div class="dias" id="hz-dias"></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label for="hz-inicio">Desde</label><input id="hz-inicio" type="time" step="1800" required /></div>
+                <div class="campo"><label for="hz-fin">Hasta</label><input id="hz-fin" type="time" step="1800" required /></div>
+              </div>
+              <div class="campo"><label for="hz-personas">Máximo de personas por visita</label><input id="hz-personas" type="number" min="1" max="20" required /></div>
+              <div class="campo"><label for="hz-indicaciones">Indicaciones para los visitantes <span class="opcional">(opcional)</span></label>
+                <textarea id="hz-indicaciones" maxlength="500" placeholder="Ej.: presentar cédula en recepción"></textarea></div>
+              <button class="btn" type="submit">Guardar horario</button>
+            </form>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const estado = { s: null, csrf: '' };
+      const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+      const ESTADOS = { PENDIENTE: 'En revisión', CONFIRMADA: 'Confirmada', RECHAZADA: 'No aprobada', CANCELADA: 'Cancelada', RECIBIDA: 'Recibida' };
+      const fechaLarga = iso => new Intl.DateTimeFormat('es-CR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+      const colones = n => new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 2 }).format(n);
+      const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+      function crear(tag, opts = {}, ...hijos) {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(opts)) {
+          if (v === undefined || v === null || v === false) continue;
+          if (k === 'clase') n.className = v; else if (k === 'texto') n.textContent = v; else n.setAttribute(k, v);
+        }
+        hijos.flat().forEach(h => h !== null && h !== undefined && n.append(h));
+        return n;
+      }
+
+      function aviso(msg, tipo = 'error') {
+        const c = $('aviso');
+        c.hidden = !msg;
+        c.replaceChildren();
+        if (!msg) return;
+        c.className = `aviso aviso-${tipo}`;
+        const x = crear('button', { type: 'button', 'aria-label': 'Cerrar aviso', texto: '×' });
+        x.addEventListener('click', () => aviso(''));
+        c.append(crear('span', { texto: msg }), x);
+        c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      async function api(ruta, metodo = 'GET', datos) {
+        const r = await fetch('/api/visitantes' + ruta, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': estado.csrf },
+          body: datos === undefined ? undefined : JSON.stringify(datos)
+        });
+        if (!r.headers.get('content-type')?.includes('application/json')) throw new Error('Su sesión terminó. Inicie sesión nuevamente.');
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'No se pudo completar la operación.');
+        return j;
+      }
+
+      function vacio(texto) {
+        const svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg>';
+        const d = crear('div', { clase: 'vacio' });
+        d.innerHTML = svg;
+        d.append(texto);
+        return d;
+      }
+
+      // ------------------------------------------------------- horario
+
+      function pintarHorario(h) {
+        const dias = h.dias.length === 7 ? 'Todos los días' : h.dias.map(d => DIAS[d]).join(', ');
+        $('h-dias').textContent = dias;
+        $('h-horas').textContent = `${h.hora_inicio} a ${h.hora_fin}`;
+        $('h-personas').textContent = `Hasta ${h.max_personas}`;
+        $('h-indicaciones').textContent = h.indicaciones;
+        $('h-indicaciones').hidden = !h.indicaciones;
+        // Opciones del formulario de visita
+        const horas = [];
+        let [hh, mm] = h.hora_inicio.split(':').map(Number);
+        const fin = h.hora_fin;
+        while (`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` < fin) {
+          horas.push(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+          mm += 30; if (mm >= 60) { mm -= 60; hh += 1; }
+        }
+        $('v-hora').replaceChildren(...horas.map(x => new Option(x, x)));
+        $('v-personas').replaceChildren(...Array.from({ length: h.max_personas }, (_, i) => new Option(i === 0 ? '1 persona' : `${i + 1} personas`, String(i + 1))));
+      }
+
+      // ---------------------------------------- sugerencias de residentes
+
+      const sug = { items: [], activo: -1, temporizador: null, consulta: 0 };
+      const iconoPersona = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>';
+
+      function cerrarSugerencias() {
+        $('v-sugerencias').hidden = true;
+        $('v-residente').setAttribute('aria-expanded', 'false');
+        $('v-residente').removeAttribute('aria-activedescendant');
+        sug.activo = -1;
+      }
+
+      function resaltar(nombre, texto) {
+        // Quita tildes letra por letra (mantiene las posiciones para resaltar bien).
+        const quitar = t => [...t].map(c => c.normalize('NFD')[0]).join('').toLowerCase();
+        const i = quitar(nombre).indexOf(quitar(texto));
+        if (i < 0) return [document.createTextNode(nombre)];
+        return [nombre.slice(0, i), crear('mark', { texto: nombre.slice(i, i + texto.length) }), nombre.slice(i + texto.length)];
+      }
+
+      function pintarSugerencias(texto) {
+        const lista = $('v-sugerencias');
+        if (!sug.items.length) { cerrarSugerencias(); return; }
+        lista.replaceChildren(...sug.items.map((nombre, i) => {
+          const li = crear('li', { role: 'option', id: `v-sug-${i}`, 'aria-selected': String(i === sug.activo) });
+          li.innerHTML = iconoPersona;
+          li.append(...resaltar(nombre, texto));
+          li.addEventListener('mousedown', e => { e.preventDefault(); escogerResidente(nombre); });
+          return li;
+        }));
+        lista.hidden = false;
+        $('v-residente').setAttribute('aria-expanded', 'true');
+        if (sug.activo >= 0) $('v-residente').setAttribute('aria-activedescendant', `v-sug-${sug.activo}`);
+      }
+
+      function escogerResidente(nombre) {
+        $('v-residente').value = nombre;
+        cerrarSugerencias();
+        const ayuda = $('v-ayuda-residente');
+        ayuda.textContent = '✓ Residente seleccionado';
+        ayuda.className = 'ayuda-campo ok';
+        $('v-relacion').focus();
+      }
+
+      function buscarResidentes() {
+        const texto = $('v-residente').value.trim();
+        const ayuda = $('v-ayuda-residente');
+        ayuda.className = 'ayuda-campo';
+        clearTimeout(sug.temporizador);
+        if (texto.length < 3) {
+          sug.items = [];
+          cerrarSugerencias();
+          ayuda.textContent = 'Le sugeriremos los nombres mientras escribe.';
+          return;
+        }
+        sug.temporizador = setTimeout(async () => {
+          const numero = ++sug.consulta;
+          try {
+            const { items } = await api('/residentes?q=' + encodeURIComponent(texto));
+            if (numero !== sug.consulta) return;
+            sug.items = items;
+            sug.activo = -1;
+            pintarSugerencias(texto);
+            const exacto = items.some(n => n.toLowerCase() === texto.toLowerCase());
+            ayuda.textContent = exacto ? '✓ Residente seleccionado'
+              : items.length ? 'Escoja el nombre de la lista.'
+              : 'No encontramos ese nombre. Revise cómo se escribe; Secretaría lo verificará.';
+            if (exacto) ayuda.className = 'ayuda-campo ok';
+          } catch (e) { /* si falla, el campo sigue funcionando como texto */ }
+        }, 250);
+      }
+
+      function teclasResidente(e) {
+        const abierta = !$('v-sugerencias').hidden;
+        if (!abierta) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const n = sug.items.length;
+          sug.activo = e.key === 'ArrowDown' ? (sug.activo + 1) % n : (sug.activo - 1 + n) % n;
+          pintarSugerencias($('v-residente').value.trim());
+        } else if (e.key === 'Enter' && sug.activo >= 0) {
+          e.preventDefault();
+          escogerResidente(sug.items[sug.activo]);
+        } else if (e.key === 'Escape') {
+          cerrarSugerencias();
+        }
+      }
+
+      // -------------------------------------------------- visitante
+
+      function itemVisita(v, gestion) {
+        const cab = crear('div', { clase: 'item-cabecera' },
+          crear('div', {}, crear('div', { clase: 'item-titulo', texto: gestion ? `${v.visitante} visitará a ${v.residente}` : `Visita a ${v.residente}` }),
+            crear('div', { clase: 'item-detalle', texto: `${mayus(fechaLarga(v.fecha))} · ${v.hora} · ${v.personas} ${v.personas === 1 ? 'persona' : 'personas'} · ${v.relacion}` })),
+          crear('span', { clase: `badge b-${v.estado}`, texto: ESTADOS[v.estado] }));
+        const item = crear('div', { clase: 'item' }, cab);
+        if (gestion && (v.correo || v.telefono)) item.append(crear('div', { clase: 'item-detalle', texto: `Contacto: ${[v.correo, v.telefono].filter(Boolean).join(' · ')}` }));
+        if (v.nota) item.append(crear('div', { clase: 'item-detalle', texto: `Nota: ${v.nota}` }));
+        if (v.respuesta) item.append(crear('div', { clase: 'item-respuesta', texto: `Respuesta de Secretaría: ${v.respuesta}` }));
+        return item;
+      }
+
+      async function cargarMisVisitas() {
+        const { items } = await api('/visitas');
+        const lista = $('lista-mis-visitas');
+        if (!items.length) { lista.replaceChildren(vacio('Todavía no ha programado visitas.')); return; }
+        lista.replaceChildren(...items.map(v => {
+          const item = itemVisita(v, false);
+          if (['PENDIENTE', 'CONFIRMADA'].includes(v.estado) && v.fecha >= estado.s.hoy) {
+            const b = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Cancelar visita' });
+            b.addEventListener('click', () => accion(b, `/visitas/${v.id_visita}/cancelar`, {}, 'Visita cancelada.', cargarMisVisitas));
+            item.append(crear('div', { clase: 'item-acciones' }, b));
+          }
+          return item;
+        }));
+      }
+
+      function itemDonacion(o, gestion) {
+        const titulo = o.tipo === 'MONETARIA' ? `Donación de ${colones(o.monto)}` : 'Donación de artículos';
+        const cab = crear('div', { clase: 'item-cabecera' },
+          crear('div', {}, crear('div', { clase: 'item-titulo', texto: gestion ? `${o.donante}: ${titulo.toLowerCase()}` : titulo }),
+            crear('div', { clase: 'item-detalle', texto: `${o.metodo} · ${o.estado === 'RECIBIDA' ? 'entregada' : 'para el'} ${fechaLarga(o.fecha_entrega)}` })),
+          crear('span', { clase: `badge b-${o.estado}`, texto: ESTADOS[o.estado] }));
+        const item = crear('div', { clase: 'item' }, cab);
+        if (o.descripcion) item.append(crear('div', { clase: 'item-detalle', texto: o.descripcion }));
+        if (gestion && (o.correo || o.telefono)) item.append(crear('div', { clase: 'item-detalle', texto: `Contacto: ${[o.correo, o.telefono].filter(Boolean).join(' · ')}` }));
+        if (o.respuesta) item.append(crear('div', { clase: 'item-respuesta', texto: `Respuesta de Administración: ${o.respuesta}` }));
+        return item;
+      }
+
+      async function cargarMisDonaciones() {
+        const { items } = await api('/donaciones');
+        const lista = $('lista-mis-donaciones');
+        if (!items.length) { lista.replaceChildren(vacio('Todavía no ha registrado donaciones.')); return; }
+        lista.replaceChildren(...items.map(o => {
+          const item = itemDonacion(o, false);
+          if (o.estado === 'PENDIENTE') {
+            const b = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Cancelar' });
+            b.addEventListener('click', () => accion(b, `/donaciones/${o.id_ofrecimiento}/cancelar`, {}, 'Donación cancelada.', cargarMisDonaciones));
+            item.append(crear('div', { clase: 'item-acciones' }, b));
+          }
+          return item;
+        }));
+      }
+
+      async function accion(boton, ruta, datos, exito, recargar) {
+        boton.disabled = true;
+        try {
+          await api(ruta, 'POST', datos);
+          aviso(exito, 'exito');
+          await recargar();
+          await actualizarContadores();
+        } catch (e) {
+          aviso(e.message);
+          boton.disabled = false;
+        }
+      }
+
+      async function enviarVisita(ev) {
+        ev.preventDefault();
+        const b = ev.submitter || $('form-visita').querySelector('button');
+        const datos = {
+          residente: $('v-residente').value.trim(), relacion: $('v-relacion').value, fecha: $('v-fecha').value,
+          hora: $('v-hora').value, personas: Number($('v-personas').value), nota: $('v-nota').value.trim()
+        };
+        if (datos.residente.length < 3) return aviso('Escriba el nombre del residente que visitará.');
+        if (!datos.fecha) return aviso('Seleccione la fecha de la visita.');
+        b.disabled = true;
+        try {
+          await api('/visitas', 'POST', datos);
+          $('form-visita').reset();
+          $('v-ayuda-residente').textContent = 'Le sugeriremos los nombres mientras escribe.';
+          $('v-ayuda-residente').className = 'ayuda-campo';
+          prepararFechas();
+          aviso('Solicitud enviada. Secretaría le confirmará su visita aquí mismo.', 'exito');
+          await cargarMisVisitas();
+        } catch (e) { aviso(e.message); } finally { b.disabled = false; }
+      }
+
+      function tipoDonacion() {
+        const dinero = document.querySelector('input[name="tipo"]:checked').value === 'MONETARIA';
+        $('d-dinero').hidden = !dinero;
+        $('d-descripcion-label').innerHTML = dinero ? 'Comentario <span class="opcional">(opcional)</span>' : '¿Qué artículos donará?';
+        $('d-descripcion').placeholder = dinero ? 'Ej.: para la compra de medicamentos' : 'Ej.: 2 paquetes de pañales para adulto, 5 kg de arroz';
+        $('d-fecha-label').textContent = dinero ? '¿Cuándo hará la donación?' : '¿Cuándo traerá los artículos?';
+        $('d-ayuda').textContent = dinero
+          ? 'Administración le confirmará cuando la reciba. Si tiene dudas sobre cómo transferir, consulte en la recepción de la Fundación.'
+          : `Traiga los artículos a la recepción de la Fundación en horario de visita. Administración confirmará cuando los reciba.`;
+      }
+
+      async function enviarDonacion(ev) {
+        ev.preventDefault();
+        const b = ev.submitter || $('form-donacion').querySelector('button');
+        const tipo = document.querySelector('input[name="tipo"]:checked').value;
+        const datos = { tipo, descripcion: $('d-descripcion').value.trim(), fecha_entrega: $('d-fecha').value };
+        if (tipo === 'MONETARIA') {
+          datos.monto = Number($('d-monto').value);
+          datos.metodo = $('d-metodo').value;
+          if (!(datos.monto > 0)) return aviso('Escriba el monto de la donación.');
+        } else if (datos.descripcion.length < 3) return aviso('Cuéntenos qué artículos donará.');
+        if (!datos.fecha_entrega) return aviso('Seleccione la fecha.');
+        b.disabled = true;
+        try {
+          await api('/donaciones', 'POST', datos);
+          $('form-donacion').reset();
+          prepararFechas();
+          tipoDonacion();
+          aviso('¡Gracias por su donación! Administración confirmará cuando la reciba.', 'exito');
+          await cargarMisDonaciones();
+        } catch (e) { aviso(e.message); } finally { b.disabled = false; }
+      }
+
+      // ---------------------------------------------------- gestión
+
+      async function cargarGVisitas() {
+        const { items } = await api('/gestion/visitas?estado=PENDIENTE');
+        const lista = $('lista-g-visitas');
+        if (!items.length) { lista.replaceChildren(vacio('No hay visitas esperando confirmación.')); return; }
+        lista.replaceChildren(...items.map(v => {
+          const item = itemVisita(v, true);
+          const msg = crear('input', { placeholder: 'Mensaje para el visitante (obligatorio si rechaza)', maxlength: '300', 'aria-label': 'Mensaje para el visitante' });
+          const ok = crear('button', { type: 'button', clase: 'btn pequeno', texto: 'Confirmar' });
+          const no = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Rechazar' });
+          ok.addEventListener('click', () => accion(ok, `/gestion/visitas/${v.id_visita}`, { estado: 'CONFIRMADA', respuesta: msg.value.trim() }, 'Visita confirmada.', cargarGVisitas));
+          no.addEventListener('click', () => accion(no, `/gestion/visitas/${v.id_visita}`, { estado: 'RECHAZADA', respuesta: msg.value.trim() }, 'Visita rechazada.', cargarGVisitas));
+          item.append(crear('div', { clase: 'item-acciones' }, msg, ok, no));
+          return item;
+        }));
+      }
+
+      async function cargarGProximas() {
+        const { items } = await api('/gestion/visitas?estado=PROXIMAS');
+        const lista = $('lista-g-proximas');
+        lista.replaceChildren(...(items.length ? items.map(v => itemVisita(v, true)) : [vacio('No hay visitas confirmadas próximamente.')]));
+      }
+
+      async function cargarGDonaciones() {
+        const { items } = await api('/gestion/donaciones');
+        const lista = $('lista-g-donaciones');
+        if (!items.length) { lista.replaceChildren(vacio('No hay donaciones por recibir.')); return; }
+        lista.replaceChildren(...items.map(o => {
+          const item = itemDonacion(o, true);
+          const msg = crear('input', { placeholder: 'Mensaje para el donante (obligatorio si rechaza)', maxlength: '300', 'aria-label': 'Mensaje para el donante' });
+          const ok = crear('button', { type: 'button', clase: 'btn pequeno', texto: 'Marcar como recibida' });
+          const no = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Rechazar' });
+          ok.addEventListener('click', () => accion(ok, `/gestion/donaciones/${o.id_ofrecimiento}`, { estado: 'RECIBIDA', respuesta: msg.value.trim() }, 'Donación recibida y registrada en Control de donaciones.', cargarGDonaciones));
+          no.addEventListener('click', () => accion(no, `/gestion/donaciones/${o.id_ofrecimiento}`, { estado: 'RECHAZADA', respuesta: msg.value.trim() }, 'Donación rechazada.', cargarGDonaciones));
+          item.append(crear('div', { clase: 'item-acciones' }, msg, ok, no));
+          return item;
+        }));
+      }
+
+      function cargarFormHorario() {
+        const h = estado.s.horario;
+        $('hz-dias').replaceChildren(...DIAS.map((d, i) => {
+          const input = crear('input', { type: 'checkbox', value: String(i) });
+          input.checked = h.dias.includes(i);
+          return crear('label', {}, input, d);
+        }));
+        $('hz-inicio').value = h.hora_inicio;
+        $('hz-fin').value = h.hora_fin;
+        $('hz-personas').value = h.max_personas;
+        $('hz-indicaciones').value = h.indicaciones;
+      }
+
+      async function guardarHorario(ev) {
+        ev.preventDefault();
+        const b = ev.submitter || $('form-horario').querySelector('button');
+        const datos = {
+          dias: [...$('hz-dias').querySelectorAll('input:checked')].map(i => Number(i.value)),
+          hora_inicio: $('hz-inicio').value, hora_fin: $('hz-fin').value,
+          max_personas: Number($('hz-personas').value), indicaciones: $('hz-indicaciones').value.trim()
+        };
+        b.disabled = true;
+        try {
+          await api('/horario', 'PUT', datos);
+          estado.s.horario = await api('/horario');
+          pintarHorario(estado.s.horario);
+          aviso('Horario de visitas actualizado.', 'exito');
+        } catch (e) { aviso(e.message); } finally { b.disabled = false; }
+      }
+
+      // --------------------------------------------------- pestañas
+
+      const PESTANAS = [
+        { id: 'visitas', texto: 'Visitas', si: s => s.solicita_visitas, cargar: cargarMisVisitas },
+        { id: 'donaciones', texto: 'Donaciones', si: s => s.ofrece_donaciones, cargar: cargarMisDonaciones },
+        { id: 'g-visitas', texto: 'Visitas por confirmar', si: s => s.gestiona_visitas, cargar: cargarGVisitas, contador: '/gestion/visitas?estado=PENDIENTE' },
+        { id: 'g-proximas', texto: 'Próximas visitas', si: s => s.gestiona_visitas, cargar: cargarGProximas },
+        { id: 'g-donaciones', texto: 'Donaciones por recibir', si: s => s.gestiona_donaciones, cargar: cargarGDonaciones, contador: '/gestion/donaciones' },
+        { id: 'g-horario', texto: 'Horario de visitas', si: s => s.gestiona_visitas, cargar: async () => cargarFormHorario() },
+      ];
+
+      async function mostrar(id) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activo', t.dataset.tab === id));
+        document.querySelectorAll('.seccion').forEach(s => { s.hidden = s.id !== 'sec-' + id; });
+        const p = PESTANAS.find(x => x.id === id);
+        try { await p.cargar(); } catch (e) { aviso(e.message); }
+      }
+
+      async function actualizarContadores() {
+        for (const p of PESTANAS.filter(x => x.contador && x.si(estado.s))) {
+          try {
+            const { items } = await api(p.contador);
+            const span = document.querySelector(`.tab[data-tab="${p.id}"] .contador`);
+            span.textContent = String(items.length);
+            span.hidden = !items.length;
+          } catch (e) { /* sin contador */ }
+        }
+      }
+
+      function prepararFechas() {
+        $('v-fecha').min = estado.s.hoy; $('v-fecha').max = estado.s.max_visita;
+        $('d-fecha').min = estado.s.hoy; $('d-fecha').max = estado.s.max_donacion; $('d-fecha').value = estado.s.hoy;
+      }
+
+      async function iniciar() {
+        try {
+          estado.s = await api('/sesion');
+          estado.csrf = estado.s.csrf;
+        } catch (e) { aviso(e.message); return; }
+        const s = estado.s;
+        const nombre = (s.nombre || '').trim().split(/\s+/)[0];
+        const esVisitante = s.solicita_visitas || s.ofrece_donaciones;
+        if (esVisitante && nombre) $('saludo-titulo').textContent = `Hola, ${nombre}`;
+        if (!esVisitante) $('saludo-texto').textContent = 'Atienda las visitas programadas por los visitantes y confirme las donaciones que ofrecen.';
+        document.querySelector('[data-ir="visitas"]').hidden = !s.solicita_visitas;
+        document.querySelector('[data-ir="donaciones"]').hidden = !s.ofrece_donaciones;
+        pintarHorario(s.horario);
+        $('v-relacion').replaceChildren(...s.relaciones.map(r => new Option(r, r)));
+        $('d-metodo').replaceChildren(...s.metodos.map(m => new Option(m, m)));
+        prepararFechas();
+        tipoDonacion();
+
+        const visibles = PESTANAS.filter(p => p.si(s));
+        $('pestanas').replaceChildren(...visibles.map(p => {
+          const t = crear('button', { type: 'button', clase: 'tab', 'data-tab': p.id }, p.texto);
+          if (p.contador) { const c = crear('span', { clase: 'contador' }); c.hidden = true; t.append(c); }
+          t.addEventListener('click', () => mostrar(p.id));
+          return t;
+        }));
+        if (!visibles.length) { aviso('Su cuenta no tiene opciones en esta sección.', 'info'); return; }
+
+        document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
+          mostrar(b.dataset.ir);
+          $('sec-' + b.dataset.ir).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }));
+        $('form-visita').addEventListener('submit', enviarVisita);
+        $('v-residente').addEventListener('input', buscarResidentes);
+        $('v-residente').addEventListener('keydown', teclasResidente);
+        $('v-residente').addEventListener('blur', () => setTimeout(cerrarSugerencias, 120));
+        $('form-donacion').addEventListener('submit', enviarDonacion);
+        document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', tipoDonacion));
+        $('form-horario').addEventListener('submit', guardarHorario);
+
+        const pedida = new URLSearchParams(location.search).get('seccion');
+        mostrar(visibles.some(p => p.id === pedida) ? pedida : visibles[0].id);
+        actualizarContadores();
+      }
+
+      iniciar();
+    })();
+  </script>
+  <script defer src="../assets/js/app.js"></script>
+  <script src="../assets/js/menu-unificado.js"></script>
+</body>
+</html>

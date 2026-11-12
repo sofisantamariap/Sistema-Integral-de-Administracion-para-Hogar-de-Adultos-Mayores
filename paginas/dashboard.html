@@ -129,6 +129,43 @@
       stroke-linejoin: round;
     }
 
+    .aviso-puesto {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      border-radius: 16px;
+      background: #fff7ea;
+      border: 1px solid #f3cf9f;
+    }
+
+    .aviso-puesto.aprobado {
+      background: #ecf8f1;
+      border-color: #a9dcbf;
+    }
+
+    .aviso-puesto.aprobado .icono {
+      background: #d4f0e0;
+      color: #2a7b52;
+    }
+
+    .aviso-puesto .icono {
+      margin-bottom: 0;
+      background: #ffedd6;
+      flex-shrink: 0;
+    }
+
+    .aviso-puesto strong {
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .aviso-puesto span {
+      color: #567C8D;
+      font-size: .9rem;
+    }
+
     a.tarjeta {
       color: inherit;
       text-decoration: none;
@@ -300,6 +337,14 @@
         </p>
       </section>
 
+      <div class="aviso-puesto" id="avisoPuesto" role="status" hidden>
+        <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div>
+        <div>
+          <strong id="avisoPuestoTitulo"></strong>
+          <span id="avisoPuestoTexto"></span>
+        </div>
+      </div>
+
       <h2 class="titulo-seccion" id="tituloResumen" hidden>Resumen de hoy</h2>
 
       <section class="tarjetas" id="resumenHoy">
@@ -332,11 +377,40 @@
           <small id="detalleSolicitudes">Cargando…</small>
         </a>
 
+        <a class="tarjeta" id="tarjetaCuentas" href="/paginas/gestion-usuarios.html" hidden>
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19.5c.7-3.4 3.2-5.3 6.5-5.3 1.4 0 2.6.3 3.6.9"/><path d="M18 14v6M15 17h6"/></svg></div>
+          <h3>Solicitudes de puesto</h3>
+          <p class="numero" id="valorCuentas">—</p>
+          <small id="detalleCuentas">Cargando…</small>
+        </a>
+
       </section>
 
       <h2 class="titulo-seccion">Accesos rápidos</h2>
 
       <section class="accesos" id="accesosRapidos">
+
+        <a class="acceso"
+           href="/paginas/visitas-donaciones.html?seccion=visitas" data-permiso="visitas.propias.solicitar">
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 17.2s-2.8-1.6-2.8-3.4a1.5 1.5 0 0 1 2.8-.8 1.5 1.5 0 0 1 2.8.8c0 1.8-2.8 3.4-2.8 3.4z"/></svg></div>
+          <div>
+            <strong>Programar una visita</strong>
+            <span class="descripcion">
+              Visitar a un residente de la Fundación
+            </span>
+          </div>
+        </a>
+
+        <a class="acceso"
+           href="/paginas/visitas-donaciones.html?seccion=donaciones" data-permiso="donaciones.propias.ofrecer">
+          <div class="icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
+          <div>
+            <strong>Hacer una donación</strong>
+            <span class="descripcion">
+              Apoyar a la Fundación con dinero o artículos
+            </span>
+          </div>
+        </a>
 
         <a class="acceso"
            href="/paginas/mi-asistencia.html">
@@ -460,6 +534,10 @@
 
   async function cargarResumen(permisos) {
     const tiene = (...codigos) => codigos.some(c => permisos.has(c));
+    // Accesos de visitante: solo para quien tiene ese permiso propio.
+    document.querySelectorAll('#accesosRapidos a[data-permiso]').forEach(a => {
+      if (!permisos.has(a.dataset.permiso)) a.hidden = true;
+    });
     const hora = iso => (iso ? iso.slice(11, 16) : '');
     const tareas = [];
 
@@ -500,6 +578,40 @@
         tarjeta('Solicitudes', String(n), n ? 'Esperando su respuesta' : 'Todo está al día');
       }).catch(() => {}));
     }
+
+    if (tiene('usuarios.crear')) {
+      tareas.push(leer('/api/usuarios/solicitudes').then(d => {
+        const n = d.solicitudes.length;
+        if (!n) return; // Solo aparece cuando hay solicitudes esperando.
+        mostrarTarjeta('Cuentas');
+        tarjeta('Cuentas', String(n), n === 1 ? 'Una persona espera aprobación' : `${n} personas esperan aprobación`);
+      }).catch(() => {}));
+    }
+
+    // Aviso para quien creó su cuenta: en revisión, rechazada o recién aprobada.
+    const DIAS_AVISO_APROBADO = 7;
+    tareas.push(leer('/api/usuarios/mi-solicitud').then(d => {
+      const s = d.solicitud;
+      if (!s) return;
+      const caja = document.getElementById('avisoPuesto');
+      if (s.estado === 'APROBADA') {
+        // Se muestra unos días después de la aprobación, para que la persona sepa qué cambió.
+        const dias = s.fecha_resolucion ? (Date.now() - new Date(s.fecha_resolucion)) / 86400000 : Infinity;
+        if (dias > DIAS_AVISO_APROBADO) return;
+        caja.classList.add('aprobado');
+        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} fue aprobada`;
+        document.getElementById('avisoPuestoTexto').textContent = (s.secciones && s.secciones.length)
+          ? `Ya puede usar: ${s.secciones.join(', ')}.`
+          : 'Ya tiene las opciones de su puesto en el menú.';
+      } else if (s.estado === 'PENDIENTE') {
+        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} está en revisión`;
+        document.getElementById('avisoPuestoTexto').textContent = 'Mientras tanto tiene acceso básico. Cuando Administración la apruebe, verá aquí las opciones de su puesto.';
+      } else {
+        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} no fue aprobada`;
+        document.getElementById('avisoPuestoTexto').textContent = (s.observacion ? `Motivo: ${s.observacion}. ` : '') + 'Si cree que es un error, comuníquese con Administración.';
+      }
+      caja.hidden = false;
+    }).catch(() => {}));
 
     await Promise.all(tareas);
   }

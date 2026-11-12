@@ -442,6 +442,7 @@
     .solicitud-card { padding: 20px; border: 1px solid var(--azul-claro); border-radius: 16px; background: var(--blanco); margin: 16px 0; }
     .solicitud-card h3 { margin: 0; }
     .solicitud-card p { overflow-wrap: anywhere; }
+    .ayuda-puesto { color: var(--azul-acero, #567C8D); font-size: .78rem; }
     .solicitud-card .acciones { align-items: end; border-top: 1px solid var(--azul-claro); padding-top: 12px; }
     .solicitud-card select { font: inherit; padding: 10px; border: 1px solid var(--azul-claro); border-radius: 12px; }
     #mensaje-personal:empty { display: none; }
@@ -847,9 +848,14 @@
                     id="f-puesto"
                     name="puesto"
                     type="text"
+                    list="lista-puestos"
+                    autocomplete="off"
                     required
                     maxlength="100"
+                    aria-describedby="ayuda-puesto"
                   >
+                  <datalist id="lista-puestos"></datalist>
+                  <small id="ayuda-puesto" class="ayuda-puesto">Elija un puesto de la lista o escriba uno nuevo.</small>
                 </div>
 
                 <div class="campo">
@@ -1396,7 +1402,7 @@
     </div>
   </div>
 
-  <script defer src="../assets/js/personal.js?v=restaurado-20261030"></script>
+  <script defer src="../assets/js/personal.js?v=puestos-20261111"></script>
 <script src="../assets/js/menu-unificado.js"></script>
 </body>
 </html>

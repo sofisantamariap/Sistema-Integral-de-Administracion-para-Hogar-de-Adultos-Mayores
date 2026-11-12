@@ -272,6 +272,18 @@
     );
   }
 
+  // Puestos ya registrados: se sugieren al escribir para que todos queden escritos igual.
+  async function loadPositions() {
+    const lista = $('lista-puestos');
+    if (!lista) return;
+    try {
+      const data = await api('/puestos');
+      lista.replaceChildren(...data.items.map(puesto => new Option(puesto)));
+    } catch (error) {
+      lista.replaceChildren();
+    }
+  }
+
   async function editor(colaborador = null) {
     editing = colaborador?.id_colaborador || null;
 
@@ -282,6 +294,7 @@
       : 'Registrar colaborador';
 
     $('editor-personal').classList.remove('hidden');
+    loadPositions();
 
     document.querySelectorAll('.cuenta-nueva').forEach(node => {
       node.classList.toggle('hidden', Boolean(editing));

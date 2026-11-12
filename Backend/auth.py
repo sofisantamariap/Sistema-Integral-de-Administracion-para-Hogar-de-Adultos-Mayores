@@ -1,7 +1,7 @@
 """Modulo de autenticacion: login, registro y logout.
 
 Encapsula todo lo relacionado con sesiones de usuario (Flask-Login), hashing
-de contrasenas y las rutas /login, /registro y /logout. La creación de cuentas se realiza únicamente desde el módulo de administración, protegido por permisos.
+de contrasenas y las rutas /login, /registro, /recuperar y /logout.
 """
 
 import os
@@ -10,9 +10,11 @@ import secrets
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 import oracledb
+from dotenv import dotenv_values
 from flask import (
     Blueprint,
     current_app,
@@ -33,6 +35,7 @@ from flask_login import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import cuentas
 from conexion import obtener_conexion
 
 # Unico rol disponible hoy en la tabla ROLES; se asigna a las cuentas nuevas.
@@ -40,6 +43,12 @@ ROL_PREDETERMINADO = "FUNCIONARIO"
 
 # Validacion basica de formato de correo (usuario@dominio.algo, sin espacios).
 _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# Recuperación de contraseña: vigencia y largo del código enviado por correo.
+MINUTOS_CODIGO = 10
+DIGITOS_CODIGO = 6
+
+MENSAJE_CUENTA_INACTIVA = "Tu cuenta ha sido inactivada. Por favor, contacta al administrador."
 
 # Endpoint (fuera de este modulo) al que se redirige tras iniciar sesion.
 DESTINO_TRAS_LOGIN = "paginas_estaticas"
@@ -181,7 +190,21 @@ def login():
     contrasena_valida = fila is not None and check_password_hash(fila[4], contrasena)
     cuenta_activa = fila is not None and (fila[5] or "").upper() == "ACTIVO"
 
-    if not contrasena_valida or not cuenta_activa:
+    if fila is None:
+        cuenta, aviso = _cuenta_desde_solicitud_antigua(identificador, contrasena)
+        if aviso:
+            flash(aviso, "error")
+            return render_template("login.html", next_url=siguiente), 401
+        if cuenta:
+            fila, roles = cuenta, ["Visitante"]
+            contrasena_valida = cuenta_activa = True
+
+    # Solo se avisa que la cuenta está inactiva a quien escribió bien su contraseña.
+    if contrasena_valida and not cuenta_activa:
+        flash(MENSAJE_CUENTA_INACTIVA, "error")
+        return render_template("login.html", next_url=siguiente), 403
+
+    if not contrasena_valida:
         flash("Usuario o contraseña incorrectos.", "error")
         return render_template("login.html", next_url=siguiente), 401
 
@@ -194,12 +217,20 @@ def login():
     return _redirigir_al_destino_tras_login()
 
 
+def _config_correo(nombre, defecto=""):
+    """Lee la configuración del correo de las variables de entorno o de Backend/.env."""
+    if os.environ.get(nombre):
+        return os.environ[nombre].strip()
+    valores = dotenv_values(Path(__file__).resolve().parent / ".env", encoding="utf-8-sig")
+    return (valores.get(nombre) or defecto).strip()
+
+
 def _enviar_codigo_recuperacion(correo, codigo):
     """Envía el código temporal usando la configuración SMTP del archivo .env."""
-    mail_user = os.getenv("MAIL_USER")
-    mail_password = os.getenv("MAIL_PASSWORD")
-    mail_host = os.getenv("MAIL_HOST", "smtp.gmail.com")
-    mail_port = int(os.getenv("MAIL_PORT", "587"))
+    mail_user = _config_correo("MAIL_USER")
+    mail_password = _config_correo("MAIL_PASSWORD").replace(" ", "")
+    mail_host = _config_correo("MAIL_HOST", "smtp.gmail.com")
+    mail_port = int(_config_correo("MAIL_PORT", "587") or "587")
 
     if not mail_user or not mail_password:
         raise RuntimeError("Faltan MAIL_USER y MAIL_PASSWORD en Backend/.env")
@@ -213,7 +244,7 @@ def _enviar_codigo_recuperacion(correo, codigo):
         "Recibimos una solicitud para recuperar la contraseña de tu cuenta en el "
         "sistema de Fundación María.\n\n"
         f"Tu código de recuperación es: {codigo}\n\n"
-        "El código es válido durante 10 minutos. Si no solicitaste este cambio, "
+        f"El código es válido durante {MINUTOS_CODIGO} minutos. Si no solicitaste este cambio, "
         "puedes ignorar este correo.\n\n"
         "Fundación María"
     )
@@ -226,6 +257,18 @@ def _enviar_codigo_recuperacion(correo, codigo):
         servidor.send_message(mensaje)
 
 
+def _pantalla_recuperar(paso="correo", correo="", codigo_http=200):
+    """Muestra la pantalla de recuperación con los datos reales de la regla y del código."""
+    return render_template(
+        "recuperar.html",
+        paso=paso,
+        correo=correo,
+        minutos_codigo=MINUTOS_CODIGO,
+        digitos_codigo=DIGITOS_CODIGO,
+        regla_contrasena=cuentas.REGLA_CONTRASENA,
+    ), codigo_http
+
+
 @auth_bp.route("/recuperar", methods=["GET", "POST"])
 def recuperar():
     """Envía un código temporal al correo y permite cambiar la contraseña."""
@@ -233,12 +276,16 @@ def recuperar():
         if current_user.is_authenticated:
             return _redirigir_al_destino_tras_login()
         recuperacion = session.get("recuperacion_contrasena") or {}
+        if request.args.get("nuevo"):
+            # "Pedir otro código": vuelve al primer paso con el mismo correo.
+            session.pop("recuperacion_contrasena", None)
+            return _pantalla_recuperar(paso="correo", correo=recuperacion.get("correo", ""))
         paso = "codigo" if recuperacion.get("correo") else "correo"
-        return render_template("recuperar.html", paso=paso, correo=recuperacion.get("correo", ""))
+        return _pantalla_recuperar(paso=paso, correo=recuperacion.get("correo", ""))
 
     if not _csrf_valido(request.form.get("csrf_token")):
         flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
-        return render_template("recuperar.html", paso="correo"), 400
+        return _pantalla_recuperar(paso="correo", codigo_http=400)
 
     accion = request.form.get("accion", "correo")
 
@@ -246,10 +293,10 @@ def recuperar():
         correo = (request.form.get("correo") or "").strip()
         if not correo:
             flash("El correo electrónico es obligatorio.", "error")
-            return render_template("recuperar.html", paso="correo", correo=correo), 400
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
         if not _PATRON_CORREO.match(correo):
             flash("El formato del correo electrónico no es válido.", "error")
-            return render_template("recuperar.html", paso="correo", correo=correo), 400
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
 
         try:
             with obtener_conexion() as conexion:
@@ -264,32 +311,35 @@ def recuperar():
                     )
                     fila = cursor.fetchone()
 
-            if not fila or (fila[1] or "").upper() != "ACTIVO":
-                flash("No encontramos una cuenta activa con ese correo.", "error")
-                return render_template("recuperar.html", paso="correo", correo=correo), 404
+            if fila and (fila[1] or "").upper() != "ACTIVO":
+                flash(MENSAJE_CUENTA_INACTIVA, "error")
+                return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=403)
+            if not fila:
+                flash("No encontramos una cuenta con ese correo.", "error")
+                return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=404)
 
-            codigo = f"{secrets.randbelow(1_000_000):06d}"
+            codigo = f"{secrets.randbelow(10 ** DIGITOS_CODIGO):0{DIGITOS_CODIGO}d}"
             session["recuperacion_contrasena"] = {
                 "id_usuario": int(fila[0]),
                 "correo": correo,
                 "codigo": codigo,
-                "expira": (datetime.now(timezone.utc) + timedelta(minutes=10)).timestamp(),
+                "expira": (datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_CODIGO)).timestamp(),
             }
 
             _enviar_codigo_recuperacion(correo, codigo)
             flash("Te enviamos un código de recuperación a tu correo.", "exito")
-            return render_template("recuperar.html", paso="codigo", correo=correo), 200
+            return _pantalla_recuperar(paso="codigo", correo=correo)
 
         except oracledb.Error as error:
             current_app.logger.error("Error al solicitar recuperación: %s", error)
             session.pop("recuperacion_contrasena", None)
             flash("No se pudo procesar la solicitud. Intenta más tarde.", "error")
-            return render_template("recuperar.html", paso="correo", correo=correo), 500
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=500)
         except (smtplib.SMTPException, OSError, RuntimeError) as error:
             current_app.logger.error("Error al enviar código de recuperación: %s", error)
             session.pop("recuperacion_contrasena", None)
             flash("No se pudo enviar el correo. Verifica la configuración del correo del sistema.", "error")
-            return render_template("recuperar.html", paso="correo", correo=correo), 500
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=500)
 
     if accion == "cambiar_contrasena":
         recuperacion = session.get("recuperacion_contrasena") or {}
@@ -300,23 +350,23 @@ def recuperar():
 
         if not recuperacion or not correo:
             flash("Solicita primero un código de recuperación.", "error")
-            return render_template("recuperar.html", paso="correo"), 400
+            return _pantalla_recuperar(paso="correo", codigo_http=400)
 
         if datetime.now(timezone.utc).timestamp() > float(recuperacion.get("expira", 0)):
             session.pop("recuperacion_contrasena", None)
             flash("El código de recuperación expiró. Solicita uno nuevo.", "error")
-            return render_template("recuperar.html", paso="correo"), 400
+            return _pantalla_recuperar(paso="correo", codigo_http=400)
 
         if not secrets.compare_digest(codigo_ingresado, str(recuperacion.get("codigo", ""))):
             flash("El código de recuperación no es válido.", "error")
-            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+            return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=400)
 
-        if len(contrasena) < 6:
-            flash("La contraseña debe tener al menos 6 caracteres.", "error")
-            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+        if cuentas.error_contrasena(contrasena):
+            flash(cuentas.error_contrasena(contrasena), "error")
+            return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=400)
         if contrasena != confirmar_contrasena:
             flash("Las contraseñas no coinciden.", "error")
-            return render_template("recuperar.html", paso="codigo", correo=correo), 400
+            return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=400)
 
         try:
             with obtener_conexion() as conexion:
@@ -332,26 +382,186 @@ def recuperar():
                     )
                     if cursor.rowcount != 1:
                         flash("No se pudo actualizar la contraseña. Intenta nuevamente.", "error")
-                        return render_template("recuperar.html", paso="correo"), 400
+                        return _pantalla_recuperar(paso="correo", codigo_http=400)
                 conexion.commit()
         except oracledb.Error as error:
             current_app.logger.error("Error al actualizar contraseña recuperada: %s", error)
             flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
-            return render_template("recuperar.html", paso="codigo", correo=correo), 500
+            return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=500)
 
         session.pop("recuperacion_contrasena", None)
         flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
         return redirect(url_for("auth.login"))
 
     flash("Solicitud de recuperación no válida.", "error")
-    return render_template("recuperar.html", paso="correo"), 400
+    return _pantalla_recuperar(paso="correo", codigo_http=400)
+
+
+def _cuenta_desde_solicitud_antigua(identificador, contrasena):
+    """Solicitudes hechas antes de que la cuenta se creara al registrarse.
+
+    Si la persona tiene una solicitud pendiente sin cuenta y escribe bien su contraseña,
+    se le crea la cuenta con el rol básico "Visitante" (igual que a las cuentas nuevas) y
+    la solicitud queda enlazada para que Administración apruebe el puesto.
+    Devuelve (fila de usuario, None), (None, aviso) o (None, None).
+    """
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                solicitud = cuentas.solicitud_de(cursor, identificador)
+                # Solo se informa o se actúa si conoce la contraseña de la solicitud.
+                if not solicitud or not check_password_hash(solicitud["contrasena"], contrasena):
+                    return None, None
+                if solicitud["estado"] == "RECHAZADA":
+                    motivo = f" Motivo: {solicitud['observacion']}" if solicitud["observacion"] else ""
+                    return None, f"Su solicitud de cuenta no fue aprobada.{motivo} Comuníquese con Administración."
+                cursor.execute("LOCK TABLE usuarios, solicitudes_cuenta IN EXCLUSIVE MODE WAIT 5")
+                id_basico = cuentas.rol_basico(cursor)
+                ocupado = any(cuentas.dato_en_uso_por_usuario(cursor, columna, solicitud[columna.lower()])
+                              for columna in ("NOMBRE_USUARIO", "CORREO", "IDENTIFICACION"))
+                if id_basico is None or ocupado:
+                    conexion.rollback()
+                    return None, "Su solicitud de cuenta está pendiente. Comuníquese con Administración."
+                nuevo_id = cursor.var(int)
+                cursor.execute(
+                    """
+                    INSERT INTO USUARIOS (
+                        NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
+                        NOMBRE_USUARIO, CONTRASENA, ESTADO
+                    ) VALUES (
+                        :nombre, :identificacion, :correo, :telefono, :usuario, :contrasena, 'ACTIVO'
+                    ) RETURNING ID_USUARIO INTO :nuevo_id
+                    """,
+                    nombre=solicitud["nombre_completo"], identificacion=solicitud["identificacion"],
+                    correo=solicitud["correo"], telefono=solicitud["telefono"],
+                    usuario=solicitud["nombre_usuario"], contrasena=solicitud["contrasena"], nuevo_id=nuevo_id,
+                )
+                id_usuario = nuevo_id.getvalue()[0]
+                cursor.execute("INSERT INTO USUARIOS_ROLES (ID_USUARIO, ID_ROL) VALUES (:u, :r)", u=id_usuario, r=id_basico)
+                cursor.execute("UPDATE SOLICITUDES_CUENTA SET ID_USUARIO_CREADO = :u WHERE ID_SOLICITUD = :id",
+                               u=id_usuario, id=solicitud["id"])
+            conexion.commit()
+    except oracledb.Error as error:
+        current_app.logger.warning("No se pudo activar la solicitud de cuenta: %s", error)
+        return None, None
+    return (id_usuario, solicitud["nombre_completo"], solicitud["nombre_usuario"], solicitud["correo"],
+            solicitud["contrasena"], "ACTIVO"), None
+
+
+def _roles_para_registro():
+    with obtener_conexion() as conexion:
+        with conexion.cursor() as cursor:
+            return cuentas.roles_solicitables(cursor)
 
 
 @auth_bp.route("/registro", methods=["GET", "POST"])
 def registro():
-    """Deshabilita el autorregistro: las cuentas solo las crea Administración."""
-    flash("La creación de cuentas está deshabilitada. Solicite acceso a Administración.", "error")
-    return redirect(url_for("auth.login"))
+    """Pantalla "Crear cuenta".
+
+    La cuenta se crea activa con el rol básico "Visitante" (sin información interna), así la
+    persona entra de una vez. El puesto que pidió queda como solicitud: cuando Administración
+    la aprueba, se le asigna ese rol y ve lo que le corresponde.
+    """
+    if current_user.is_authenticated:
+        return _redirigir_al_destino_tras_login()
+
+    try:
+        roles = _roles_para_registro()
+    except oracledb.Error as error:
+        current_app.logger.error("Error al cargar roles para registro: %s", error)
+        flash("No se pudo abrir el registro en este momento. Intente más tarde.", "error")
+        return redirect(url_for("auth.login"))
+
+    if request.method == "GET":
+        return render_template("registro.html", roles=roles, datos={})
+
+    datos_form = request.form.to_dict()
+    datos_form.pop("contrasena", None)
+    datos_form.pop("confirmacion", None)
+
+    def error(mensaje, codigo=400):
+        flash(mensaje, "error")
+        return render_template("registro.html", roles=roles, datos=datos_form), codigo
+
+    if not _csrf_valido(request.form.get("csrf_token")):
+        return error("Su sesión de formulario expiró, intente nuevamente.")
+    if not roles:
+        return error("Todavía no hay puestos disponibles para solicitar. Comuníquese con Administración.", 409)
+
+    datos, mensaje = cuentas.validar_solicitud(request.form, roles)
+    if mensaje:
+        return error(mensaje)
+
+    contrasena_hash = generate_password_hash(datos["contrasena"])
+    try:
+        with obtener_conexion() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute("LOCK TABLE usuarios, solicitudes_cuenta IN EXCLUSIVE MODE WAIT 5")
+                for columna, etiqueta in (("NOMBRE_USUARIO", "Ese nombre de usuario"),
+                                          ("CORREO", "Ese correo"),
+                                          ("IDENTIFICACION", "Esa identificación")):
+                    if cuentas.dato_en_uso(cursor, columna, datos[columna.lower()]):
+                        conexion.rollback()
+                        return error(f"{etiqueta} ya está registrado.", 409)
+                id_basico = cuentas.rol_basico(cursor)
+                if id_basico is None:
+                    conexion.rollback()
+                    return error("El registro no está disponible: falta el rol Visitante. Avise a Administración.", 503)
+                nuevo_id = cursor.var(int)
+                cursor.execute(
+                    """
+                    INSERT INTO USUARIOS (
+                        NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO,
+                        NOMBRE_USUARIO, CONTRASENA, ESTADO
+                    ) VALUES (
+                        :nombre_completo, :identificacion, :correo, :telefono,
+                        :nombre_usuario, :contrasena, 'ACTIVO'
+                    ) RETURNING ID_USUARIO INTO :nuevo_id
+                    """,
+                    nombre_completo=datos["nombre_completo"],
+                    identificacion=datos["identificacion"],
+                    correo=datos["correo"],
+                    telefono=datos["telefono"],
+                    nombre_usuario=datos["nombre_usuario"],
+                    contrasena=contrasena_hash,
+                    nuevo_id=nuevo_id,
+                )
+                id_usuario = nuevo_id.getvalue()[0]
+                cursor.execute(
+                    "INSERT INTO USUARIOS_ROLES (ID_USUARIO, ID_ROL) VALUES (:u, :r)",
+                    u=id_usuario, r=id_basico,
+                )
+                if datos["rol"].upper() != cuentas.ROL_BASICO:
+                    cursor.execute(
+                        """
+                        INSERT INTO SOLICITUDES_CUENTA (
+                            NOMBRE_COMPLETO, IDENTIFICACION, CORREO, TELEFONO, NOMBRE_USUARIO,
+                            CONTRASENA, ROL_SOLICITADO, ESTADO, ID_USUARIO_CREADO
+                        ) VALUES (
+                            :nombre_completo, :identificacion, :correo, :telefono, :nombre_usuario,
+                            :contrasena, :rol, 'PENDIENTE', :id_usuario
+                        )
+                        """,
+                        nombre_completo=datos["nombre_completo"],
+                        identificacion=datos["identificacion"],
+                        correo=datos["correo"],
+                        telefono=datos["telefono"],
+                        nombre_usuario=datos["nombre_usuario"],
+                        contrasena=contrasena_hash,
+                        rol=datos["rol"],
+                        id_usuario=id_usuario,
+                    )
+            conexion.commit()
+    except oracledb.IntegrityError:
+        return error("El usuario, correo o identificación ya está registrado.", 409)
+    except oracledb.Error as error_oracle:
+        current_app.logger.error("Error al crear cuenta: %s", error_oracle)
+        return error("No se pudo crear la cuenta. Intente más tarde.", 500)
+
+    # Entra de una vez con acceso básico.
+    session.clear()
+    login_user(Usuario(id_usuario, datos["nombre_completo"], datos["nombre_usuario"], datos["correo"], ["Visitante"]))
+    return _redirigir_al_destino_tras_login()
 
 
 @auth_bp.route("/logout")

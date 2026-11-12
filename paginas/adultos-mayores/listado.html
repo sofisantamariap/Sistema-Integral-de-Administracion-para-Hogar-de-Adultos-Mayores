@@ -92,6 +92,10 @@
     .activo { background: rgba(47,158,114,0.14); color: var(--verde); }
     .observacion { background: rgba(216,154,21,0.16); color: var(--amarillo); }
     .egresado { background: rgba(138,148,163,0.18); color: var(--gris); }
+    .avatar-iniciales { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(145deg, #edf5f9, #dce8f0); color: var(--azul-oscuro); font-weight: 700; font-size: 0.85rem; }
+    .celda-mensaje { padding: 28px 16px; text-align: center; color: var(--texto-secundario); }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: #f7fafc; }
     @media (max-width: 1180px) { .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 920px) { .vista-dashboard { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; } .encabezado { flex-direction: column; align-items: flex-start; } .barra-filtros { grid-template-columns: 1fr; } }
   </style>
@@ -151,46 +155,143 @@
         <section class="encabezado">
           <div class="saludo">
             <h1>Listado de residentes</h1>
-            <p>Revisa el estado de los adultos mayores y gestiona altas, observaciones y egresos.</p>
+            <p>Consulte los adultos mayores registrados, su estado y sus datos de contacto.</p>
           </div>
           <a class="btn-registrar" href="index.html">Registrar residente</a>
         </section>
 
-        <section class="resumen-grid" aria-label="Tarjetas de resumen">
-          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.4c2.4-.3 4.3 1.2 4.9 4"/></svg></div><h3>Total registrados</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/></svg></div><h3>Activos</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/></svg></div><h3>En observación</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
-          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-3"/><path d="M7 13v-2.5A1.5 1.5 0 0 1 8.5 9h3a1.5 1.5 0 0 1 1.5 1.5V13"/></svg></div><h3>Habitaciones libres</h3><p class="numero">—</p><p class="subtexto">Sin datos consultados.</p></article>
+        <section class="resumen-grid" aria-label="Resumen de residentes">
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.4c2.4-.3 4.3 1.2 4.9 4"/></svg></div><h3>Total registrados</h3><p class="numero" id="r-total">—</p><p class="subtexto" id="r-total-texto">Cargando…</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/></svg></div><h3>Activos</h3><p class="numero" id="r-activos">—</p><p class="subtexto">Viven actualmente en el hogar</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/></svg></div><h3>En observación</h3><p class="numero" id="r-observacion">—</p><p class="subtexto">Requieren seguimiento</p></article>
+          <article class="tarjeta"><div class="icono-tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><h3>Edad promedio</h3><p class="numero" id="r-edad">—</p><p class="subtexto">Años, según fecha de nacimiento</p></article>
         </section>
-
         <section class="panel-filtros">
           <div class="barra-filtros">
             <div class="campo">
               <label for="buscar">Buscar residente</label>
-              <input id="buscar" type="text" placeholder="Nombre, cédula o familiar" />
+              <input id="buscar" type="search" placeholder="Nombre o cédula" autocomplete="off" />
             </div>
             <div class="campo">
               <label for="estado">Estado</label>
-              <select id="estado"><option>Todos</option><option>Activo</option><option>En observación</option><option>Egresado</option></select>
+              <select id="estado"><option value="">Todos</option></select>
             </div>
             <div class="campo">
-              <label for="habitacion">Habitación</label>
-              <select id="habitacion"><option>Todas</option></select>
+              <label for="genero">Género</label>
+              <select id="genero"><option value="">Todos</option></select>
             </div>
           </div>
         </section>
-
         <section class="tabla-wrap">
           <table>
             <thead>
-              <tr><th>Residente</th><th>Edad</th><th>Habitación</th><th>Estado</th><th>Familiar</th><th>Fecha de ingreso</th></tr>
+              <tr><th>Residente</th><th>Edad</th><th>Género</th><th>Tipo de sangre</th><th>Estado civil</th><th>Teléfono</th><th>Estado</th></tr>
             </thead>
-            <tbody><tr><td colspan="6">No hay registros cargados desde la base de datos.</td></tr></tbody>
+            <tbody id="filas-residentes"><tr><td colspan="7" class="celda-mensaje">Cargando residentes…</td></tr></tbody>
           </table>
         </section>
       </main>
     </div>
   </div>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    let residentes = [];
+    const normal = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const titulo = t => (t || '').charAt(0).toUpperCase() + (t || '').slice(1).toLowerCase();
+
+    function nodo(etiqueta, clase, texto) {
+      const n = document.createElement(etiqueta);
+      if (clase) n.className = clase;
+      if (texto !== undefined && texto !== null) n.textContent = texto;
+      return n;
+    }
+
+    function claseEstado(estado) {
+      if (estado.startsWith('ACTIV')) return 'activo';
+      if (estado.includes('OBSERV')) return 'observacion';
+      return 'egresado';
+    }
+
+    function llenarFiltro(select, valores) {
+      const unicos = [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+      select.append(...unicos.map(v => new Option(titulo(v), v)));
+    }
+
+    function fila(r) {
+      const tr = document.createElement('tr');
+      const celda = nodo('td');
+      const caja = nodo('div', 'residente-cell');
+      const iniciales = r.nombre_completo.split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+      const texto = nodo('div', 'residente-texto');
+      texto.append(nodo('strong', '', r.nombre_completo), nodo('span', '', r.identificacion ? `Cédula ${r.identificacion}` : 'Sin cédula registrada'));
+      caja.append(nodo('div', 'avatar-iniciales', iniciales), texto);
+      celda.append(caja);
+      const estado = nodo('td');
+      estado.append(nodo('span', `badge ${claseEstado(r.estado)}`, titulo(r.estado)));
+      tr.append(celda,
+        nodo('td', '', r.edad !== null ? `${r.edad} años` : '—'),
+        nodo('td', '', r.genero || '—'),
+        nodo('td', '', r.tipo_sangre || '—'),
+        nodo('td', '', r.estado_civil || '—'),
+        nodo('td', '', r.telefono || '—'),
+        estado);
+      return tr;
+    }
+
+    function pintar() {
+      const texto = normal($('buscar').value.trim());
+      const estado = $('estado').value;
+      const genero = $('genero').value;
+      const lista = residentes.filter(r =>
+        (!texto || normal(r.nombre_completo).includes(texto) || (r.identificacion || '').includes(texto)) &&
+        (!estado || r.estado === estado) &&
+        (!genero || r.genero === genero));
+      const cuerpo = $('filas-residentes');
+      if (!lista.length) {
+        const tr = nodo('tr');
+        const td = nodo('td', 'celda-mensaje', residentes.length ? 'Ningún residente coincide con la búsqueda.' : 'Todavía no hay residentes registrados.');
+        td.colSpan = 7;
+        tr.append(td);
+        cuerpo.replaceChildren(tr);
+        return;
+      }
+      cuerpo.replaceChildren(...lista.map(fila));
+    }
+
+    async function cargar() {
+      try {
+        const respuesta = await fetch('/api/residentes', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(datos.error || 'No se pudieron cargar los residentes.');
+        residentes = datos.items;
+        const r = datos.resumen;
+        $('r-total').textContent = r.total;
+        $('r-total-texto').textContent = r.total === 1 ? 'Residente en el sistema' : 'Residentes en el sistema';
+        $('r-activos').textContent = r.activos;
+        $('r-observacion').textContent = r.observacion;
+        $('r-edad').textContent = r.edad_promedio ?? '—';
+        llenarFiltro($('estado'), residentes.map(x => x.estado));
+        llenarFiltro($('genero'), residentes.map(x => x.genero));
+        pintar();
+      } catch (error) {
+        $('r-total-texto').textContent = 'Sin conexión con los datos.';
+        const tr = nodo('tr');
+        const td = nodo('td', 'celda-mensaje', error.message);
+        td.colSpan = 7;
+        tr.append(td);
+        $('filas-residentes').replaceChildren(tr);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('buscar').addEventListener('input', pintar);
+      $('estado').addEventListener('change', pintar);
+      $('genero').addEventListener('change', pintar);
+      cargar();
+    });
+  })();
+  </script>
   <script src="../../assets/js/app.js"></script>
 <script src="../../assets/js/menu-unificado.js"></script>
 </body>

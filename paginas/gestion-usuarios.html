@@ -381,6 +381,181 @@
             background: #fbfdff;
         }
 
+        /*SOLICITUDES DE CUENTA*/
+
+        .solicitudes {
+            background: white;
+            border: 1px solid rgba(86,124,141,.16);
+            border-left: 4px solid #e8b87f;
+            border-radius: 18px;
+            padding: 18px 18px 6px;
+            margin-bottom: 22px;
+        }
+
+        .solicitudes h2 {
+            margin: 0 0 4px;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .solicitudes > p {
+            margin: 0 0 14px;
+            color: var(--azul-acero);
+            font-size: .86rem;
+        }
+
+        .contador {
+            display: inline-grid;
+            place-items: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 7px;
+            border-radius: 999px;
+            background: var(--durazno-claro);
+            color: var(--azul-oscuro);
+            font-size: .78rem;
+        }
+
+        .tabla-solicitudes {
+            overflow-x: auto;
+        }
+
+        .tabla-solicitudes table {
+            min-width: 860px;
+        }
+
+        .tabla-solicitudes select,
+        .tabla-solicitudes input {
+            width: 100%;
+            min-width: 140px;
+            padding: 8px 10px;
+            border: 1px solid var(--azul-claro);
+            border-radius: 10px;
+            background: #fbfdff;
+            color: var(--azul-oscuro);
+            font: inherit;
+            font-size: .85rem;
+        }
+
+        .acciones-solicitud {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-aprobar,
+        .btn-rechazar,
+        .btn-cancelar-mini {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            font: inherit;
+            font-size: .8rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-aprobar { background: var(--azul-oscuro); color: white; }
+        .btn-rechazar { background: #fff1f1; color: #a53b3b; border-color: #f0afaf; }
+        .btn-cancelar-mini { background: white; color: var(--azul-acero); border-color: var(--azul-claro); }
+        .btn-aprobar:disabled, .btn-rechazar:disabled { opacity: .6; cursor: wait; }
+
+        .pestanas-solicitudes {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px;
+            margin: 0 0 14px;
+            border-radius: 12px;
+            background: #eef4f8;
+        }
+
+        .pestanas-solicitudes button {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--azul-acero);
+            font: inherit;
+            font-size: .84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .pestanas-solicitudes button[aria-selected="true"] {
+            background: white;
+            color: var(--azul-oscuro);
+            box-shadow: 0 2px 8px rgba(47,65,86,.1);
+        }
+
+        .estado-solicitud {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: .75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .estado-solicitud::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .estado-solicitud.aprobada { background: #e9f8ef; color: #2a7b52; }
+        .estado-solicitud.rechazada { background: #fff1f1; color: #a53b3b; }
+
+        .detalle-solicitud {
+            color: var(--azul-acero);
+            font-size: .82rem;
+            line-height: 1.5;
+        }
+
+        .detalle-solicitud strong { color: var(--azul-oscuro); }
+
+        .secciones-rol {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .secciones-rol span {
+            padding: 3px 8px;
+            border-radius: 7px;
+            background: #eef4f8;
+            color: var(--azul-oscuro);
+            font-size: .74rem;
+            font-weight: 600;
+        }
+
+        .vacio-solicitudes {
+            padding: 18px 4px 14px;
+            color: var(--azul-acero);
+            font-size: .88rem;
+        }
+
+        .aviso-solicitudes {
+            margin-bottom: 12px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: .86rem;
+            font-weight: 600;
+        }
+
+        .aviso-solicitudes.exito { background: #e9f8ef; color: #2a7b52; border: 1px solid #8dd3a8; }
+        .aviso-solicitudes.error { background: #fff1f1; color: #a53b3b; border: 1px solid #f0afaf; }
+
         /*TABLA*/
 
         .tabla-wrap {
@@ -829,6 +1004,54 @@
             </section>
 
 
+            <!-- SOLICITUDES DE PUESTO (pantalla "Crear cuenta" del login) -->
+            <section id="seccion-solicitudes" class="solicitudes hidden" aria-labelledby="titulo-solicitudes">
+                <h2 id="titulo-solicitudes">Solicitudes de puesto</h2>
+                <p>Personas que crearon su cuenta y pidieron un puesto. Mientras se revisa, entran con acceso básico (Visitante).</p>
+                <div class="pestanas-solicitudes" role="tablist" aria-label="Solicitudes de puesto">
+                    <button type="button" role="tab" id="tab-pendientes" aria-selected="true" aria-controls="panel-pendientes">Por revisar <span id="contador-solicitudes" class="contador"></span></button>
+                    <button type="button" role="tab" id="tab-atendidas" aria-selected="false" aria-controls="panel-atendidas">Atendidas <span id="contador-atendidas" class="contador"></span></button>
+                </div>
+                <div id="aviso-solicitudes" class="aviso-solicitudes hidden" role="status" aria-live="polite"></div>
+
+                <div id="panel-pendientes" role="tabpanel" aria-labelledby="tab-pendientes">
+                    <p id="vacio-pendientes" class="vacio-solicitudes hidden">No hay solicitudes por revisar.</p>
+                    <div class="tabla-solicitudes" id="tabla-pendientes">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Persona</th>
+                                    <th>Identificación</th>
+                                    <th>Puesto solicitado</th>
+                                    <th>Fecha</th>
+                                    <th>Rol a asignar</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="filas-solicitudes"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="panel-atendidas" role="tabpanel" aria-labelledby="tab-atendidas" hidden>
+                    <p id="vacio-atendidas" class="vacio-solicitudes hidden">Todavía no se ha atendido ninguna solicitud.</p>
+                    <div class="tabla-solicitudes" id="tabla-atendidas">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Persona</th>
+                                    <th>Puesto solicitado</th>
+                                    <th>Resultado</th>
+                                    <th>Detalle</th>
+                                    <th>Atendida</th>
+                                </tr>
+                            </thead>
+                            <tbody id="filas-atendidas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <!-- TABLA -->
 
             <section class="tabla-wrap">
@@ -1001,10 +1224,7 @@
                     </label>
 
                     <select id="rol">
-                        <option value="Administrador">Administrador</option>
-                        <option value="Secretaria">Secretaria</option>
-                        <option value="Enfermeria">Enfermeria</option>
-                        <option value="Funcionario" selected>Funcionario</option>
+                        <option value="">Cargando roles…</option>
                     </select>
 
                 </div>
@@ -1131,6 +1351,203 @@
 
 <!-- JS NUEVO -->
 <script src="../assets/js/usuarios.js"></script>
+<script>
+/* Roles reales desde Oracle y solicitudes de cuenta pendientes. */
+(() => {
+    const $ = id => document.getElementById(id);
+    const fechaCorta = iso => iso ? new Date(iso).toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    let rolesActivos = [];
+
+    function nodo(etiqueta, clase, texto) {
+        const n = document.createElement(etiqueta);
+        if (clase) n.className = clase;
+        if (texto !== undefined) n.textContent = texto;
+        return n;
+    }
+
+    function opcionesRol(select, seleccionado) {
+        select.replaceChildren(...rolesActivos.map(nombre => {
+            const op = new Option(nombre, nombre);
+            if (nombre.toUpperCase() === (seleccionado || '').toUpperCase()) {
+                op.selected = true;
+                op.defaultSelected = true;
+            }
+            return op;
+        }));
+    }
+
+    async function cargarRolesFormulario() {
+        const select = $('rol');
+        if (!select) return;
+        try {
+            const datos = await apiUsuarios('/roles');
+            rolesActivos = datos.roles.map(r => r.nombre);
+            opcionesRol(select, rolesActivos.includes('Funcionario') ? 'Funcionario' : rolesActivos[0]);
+        } catch (error) {
+            select.replaceChildren(new Option('No se pudieron cargar los roles', ''));
+        }
+    }
+
+    function aviso(texto, tipo) {
+        const caja = $('aviso-solicitudes');
+        caja.textContent = texto;
+        caja.className = `aviso-solicitudes ${tipo}`;
+        caja.classList.toggle('hidden', !texto);
+    }
+
+    async function cargarSolicitudes() {
+        let datos;
+        try {
+            datos = await apiUsuarios('/solicitudes');
+        } catch (error) {
+            return; // Sin permiso o sin tabla: la sección queda oculta.
+        }
+        const lista = datos.solicitudes;
+        const atendidas = datos.atendidas || [];
+        const rolesFormulario = rolesActivos;
+        rolesActivos = datos.roles;
+        $('seccion-solicitudes').classList.toggle('hidden', !lista.length && !atendidas.length);
+        $('contador-solicitudes').textContent = lista.length ? String(lista.length) : '';
+        $('contador-atendidas').textContent = atendidas.length ? String(atendidas.length) : '';
+        $('filas-solicitudes').replaceChildren(...lista.map(fila));
+        $('filas-atendidas').replaceChildren(...atendidas.map(filaAtendida));
+        $('vacio-pendientes').classList.toggle('hidden', lista.length > 0);
+        $('tabla-pendientes').classList.toggle('hidden', !lista.length);
+        $('vacio-atendidas').classList.toggle('hidden', atendidas.length > 0);
+        $('tabla-atendidas').classList.toggle('hidden', !atendidas.length);
+        rolesActivos = rolesFormulario.length ? rolesFormulario : datos.roles;
+    }
+
+    function mostrarPestana(cual) {
+        for (const nombre of ['pendientes', 'atendidas']) {
+            const activa = nombre === cual;
+            $(`tab-${nombre}`).setAttribute('aria-selected', String(activa));
+            $(`panel-${nombre}`).hidden = !activa;
+        }
+    }
+
+    function filaAtendida(s) {
+        const tr = document.createElement('tr');
+        const persona = nodo('td');
+        const textos = nodo('div');
+        textos.append(nodo('div', 'nombre-usuario', s.nombre_completo),
+                      nodo('div', 'correo-usuario', `${s.identificacion} · usuario: ${s.nombre_usuario}`));
+        persona.append(textos);
+
+        const aprobada = s.estado === 'APROBADA';
+        const resultado = nodo('td');
+        resultado.append(nodo('span', `estado-solicitud ${aprobada ? 'aprobada' : 'rechazada'}`, aprobada ? 'Aprobada' : 'Rechazada'));
+
+        const detalle = nodo('td', 'detalle-solicitud');
+        if (aprobada) {
+            const roles = s.roles_actuales.length ? s.roles_actuales.join(', ') : 'Sin rol activo';
+            const linea = nodo('div');
+            linea.append('Rol actual: ', nodo('strong', '', roles));
+            detalle.append(linea);
+            if (s.secciones.length) {
+                const chips = nodo('div', 'secciones-rol');
+                chips.append(...s.secciones.map(nombre => nodo('span', '', nombre)));
+                detalle.append(nodo('div', '', 'Puede usar:'), chips);
+            } else {
+                detalle.append(nodo('div', '', 'Solo ve el panel principal.'));
+            }
+        } else {
+            detalle.append(nodo('div', '', s.observacion ? `Motivo: ${s.observacion}` : 'Sin motivo indicado.'),
+                           nodo('div', '', 'Sigue con acceso básico (Visitante).'));
+        }
+        if (s.estado_cuenta && s.estado_cuenta !== 'ACTIVO') {
+            detalle.append(nodo('div', '', 'La cuenta está inactiva.'));
+        }
+
+        const atendida = nodo('td');
+        atendida.append(nodo('div', '', fechaCorta(s.fecha_resolucion)),
+                        nodo('div', 'correo-usuario', s.resuelto_por ? `por ${s.resuelto_por}` : ''));
+
+        tr.append(persona, nodo('td', '', s.rol_solicitado), resultado, detalle, atendida);
+        return tr;
+    }
+
+    function fila(s) {
+        const tr = document.createElement('tr');
+        const persona = nodo('td');
+        const textos = nodo('div');
+        textos.append(nodo('div', 'nombre-usuario', s.nombre_completo),
+                      nodo('div', 'correo-usuario', `${s.correo} · usuario: ${s.nombre_usuario}`));
+        persona.append(textos);
+
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `Rol para ${s.nombre_completo}`);
+        opcionesRol(select, s.rol_solicitado);
+        const celdaRol = nodo('td');
+        celdaRol.append(select);
+
+        const acciones = nodo('td');
+        acciones.append(botonesNormales(s, select, acciones));
+
+        tr.append(persona, nodo('td', '', s.identificacion), nodo('td', '', s.rol_solicitado),
+                  nodo('td', '', fechaCorta(s.fecha_solicitud)), celdaRol, acciones);
+        return tr;
+    }
+
+    function botonesNormales(s, select, celda) {
+        const grupo = nodo('div', 'acciones-solicitud');
+        const aprobar = nodo('button', 'btn-aprobar', 'Aprobar');
+        const rechazar = nodo('button', 'btn-rechazar', 'Rechazar');
+        aprobar.type = 'button';
+        rechazar.type = 'button';
+        aprobar.addEventListener('click', async () => {
+            aprobar.disabled = true;
+            rechazar.disabled = true;
+            try {
+                const r = await apiUsuarios(`/solicitudes/${s.id}/aprobar`, { method: 'POST', body: JSON.stringify({ rol: select.value }) });
+                const puede = r.secciones && r.secciones.length ? ` Puede usar: ${r.secciones.join(', ')}.` : '';
+                aviso(`Solicitud de ${s.nombre_completo} aprobada con el rol ${r.rol}.${puede}`, 'exito');
+                await Promise.all([cargarSolicitudes(), typeof cargarUsuarios === 'function' ? cargarUsuarios() : null]);
+            } catch (error) {
+                aviso(error.message, 'error');
+                aprobar.disabled = false;
+                rechazar.disabled = false;
+            }
+        });
+        rechazar.addEventListener('click', () => celda.replaceChildren(formularioRechazo(s, select, celda)));
+        grupo.append(aprobar, rechazar);
+        return grupo;
+    }
+
+    function formularioRechazo(s, select, celda) {
+        const grupo = nodo('div', 'acciones-solicitud');
+        const motivo = document.createElement('input');
+        motivo.placeholder = 'Motivo (opcional)';
+        motivo.maxLength = 300;
+        motivo.setAttribute('aria-label', 'Motivo del rechazo');
+        const confirmar = nodo('button', 'btn-rechazar', 'Confirmar rechazo');
+        const cancelar = nodo('button', 'btn-cancelar-mini', 'Cancelar');
+        confirmar.type = 'button';
+        cancelar.type = 'button';
+        confirmar.addEventListener('click', async () => {
+            confirmar.disabled = true;
+            try {
+                await apiUsuarios(`/solicitudes/${s.id}/rechazar`, { method: 'POST', body: JSON.stringify({ observacion: motivo.value.trim() }) });
+                aviso(`Solicitud de ${s.nombre_completo} rechazada. Sigue con acceso básico (Visitante). La encuentra en "Atendidas".`, 'exito');
+                await cargarSolicitudes();
+            } catch (error) {
+                aviso(error.message, 'error');
+                confirmar.disabled = false;
+            }
+        });
+        cancelar.addEventListener('click', () => celda.replaceChildren(botonesNormales(s, select, celda)));
+        grupo.append(motivo, confirmar, cancelar);
+        setTimeout(() => motivo.focus(), 0);
+        return grupo;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        $('tab-pendientes').addEventListener('click', () => mostrarPestana('pendientes'));
+        $('tab-atendidas').addEventListener('click', () => mostrarPestana('atendidas'));
+        cargarRolesFormulario().then(cargarSolicitudes);
+    });
+})();
+</script>
 
 <script src="../assets/js/menu-unificado.js"></script>
 </body>

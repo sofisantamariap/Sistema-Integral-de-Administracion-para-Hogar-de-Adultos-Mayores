@@ -13,6 +13,8 @@ PAGES = {
     'index.html': frozenset(),
     'gestion-usuarios.html': frozenset({'usuarios.consultar'}),
     'gestion-personal.html': PERSONAL,
+    'visitas-donaciones.html': frozenset({'visitas.propias.solicitar', 'donaciones.propias.ofrecer',
+                                          'residentes.visitas.gestionar', 'donaciones.crear'}),
     'mi-asistencia.html': frozenset({'asistencia.propia.marcar', 'reportes.asistencia', 'asistencia.gestionar'}),
     'dashboard/index.html': frozenset({'residentes.consultar'}),
     'adultos-mayores/listado.html': frozenset({'residentes.consultar'}),
@@ -31,6 +33,33 @@ PAGES = {
         'galeria.crear', 'galeria.modificar', 'galeria.desactivar',
     }),
 }
+
+
+# Nombre que ve la persona para cada página (el mismo del menú).
+PAGE_LABELS = {
+    'mi-asistencia.html': 'Mi asistencia',
+    'visitas-donaciones.html': 'Visitas y donaciones',
+    'gestion-usuarios.html': 'Gestión de usuarios',
+    'gestion-personal.html': 'Gestión del personal',
+    'dashboard/index.html': 'Panel de residentes',
+    'adultos-mayores/listado.html': 'Listado de residentes',
+    'adultos-mayores/index.html': 'Registrar residente',
+    'horas-extra.html': 'Aprobar horas extra',
+    'horas-extra-registro.html': 'Mis horas extra',
+    'horas-extra-comprobante.html': 'Comprobante de horas extra',
+    'calculo-salarial.html': 'Cálculo salarial',
+    'control-donaciones.html': 'Donaciones',
+    'reportes-estadisticas.html': 'Reportes y estadísticas',
+    'contenido-institucional.html': 'Página institucional',
+}
+
+
+def page_labels(permissions):
+    """Nombres de las secciones que abre un conjunto de permisos (sin el panel principal)."""
+    labels = [label for name, label in PAGE_LABELS.items() if PAGES.get(name) and can_open(name, permissions)]
+    if 'roles.consultar' in permissions:
+        labels.append('Roles y permisos')
+    return labels
 
 
 def page_name(filename):

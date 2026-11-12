@@ -1,0 +1,402 @@
+{# Estilos compartidos por las pantallas de acceso (iniciar sesión y recuperar contraseña). #}
+  <style>
+    :root {
+      color-scheme: dark;
+      --texto: #ffffff;
+      --texto-suave: #e0e8f1;
+      --campo: #354359;
+      --beige: #ffedd6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 32px 20px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      isolation: isolate;
+      background: #243447;
+      color: var(--texto);
+      font-family: "Work Sans", sans-serif;
+    }
+
+    /* Fotografía de fondo */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20px;
+      z-index: -2;
+      background:
+        url("{{ url_for('static', filename='img/fondo-login.jpeg') }}")
+        center / cover no-repeat;
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 30, 51, 0.38),
+        rgba(28, 35, 65, 0.48)
+      );
+      pointer-events: none;
+    }
+
+    .login-shell {
+      width: min(430px, 100%);
+      animation: aparecer 0.55s ease;
+    }
+
+    /* Tarjeta translúcida sin borde blanco */
+    .login-card {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 26px;
+      background: rgba(38, 52, 76, 0.22);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Logo en lugar del encabezado anterior */
+    .brand-bar {
+      padding: 30px 32px 8px;
+      display: flex;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .logo-fundacion {
+      display: block;
+      width: 240px;
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    .form-panel {
+      padding: 24px 32px 32px;
+      background: transparent;
+    }
+
+    form {
+      display: grid;
+      gap: 19px;
+    }
+
+    .form-header {
+      margin-bottom: 3px;
+      text-align: center;
+    }
+
+    .form-header h1 {
+      margin: 0 0 9px;
+      color: #ffffff;
+      font-size: clamp(1.8rem, 5vw, 2.1rem);
+      font-weight: 500;
+      letter-spacing: -0.045em;
+    }
+
+    .form-header p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .campo label {
+      color: #f0f4fa;
+      font-size: 0.76rem;
+      font-weight: 500;
+    }
+
+    /* Color uniforme en todo el campo */
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 49px;
+      padding: 0 13px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      background: var(--campo);
+      transition: border-color 0.2s ease;
+    }
+
+    .input-wrap:focus-within {
+      border-color: rgba(220, 233, 255, 0.8);
+      background: var(--campo);
+      box-shadow: none;
+    }
+
+    .input-wrap svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      color: #dce6f2;
+    }
+
+    .input-wrap input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      padding: 14px 0;
+      border: none;
+      border-radius: 0;
+      background: var(--campo);
+      color: #ffffff;
+      caret-color: #ffffff;
+      box-shadow: none;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+
+    .input-wrap input::placeholder {
+      color: #c4cfdd;
+      opacity: 1;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+    }
+
+    /* Evita franjas de otro color al autocompletar */
+    .input-wrap input:-webkit-autofill,
+    .input-wrap input:-webkit-autofill:hover,
+    .input-wrap input:-webkit-autofill:focus,
+    .input-wrap input:-webkit-autofill:active {
+      -webkit-text-fill-color: #ffffff !important;
+      -webkit-box-shadow:
+        0 0 0 1000px #354359 inset !important;
+      box-shadow:
+        0 0 0 1000px #354359 inset !important;
+      caret-color: #ffffff;
+      transition: none;
+    }
+
+    .password-wrap {
+      padding-right: 5px;
+    }
+
+    .toggle-password {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #e0e8f1;
+      box-shadow: none;
+      font: inherit;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .toggle-password:hover {
+      background: transparent;
+      color: var(--beige);
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -5px;
+    }
+
+    .link-secundario {
+      color: #edf3fb;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+      text-decoration: none;
+    }
+
+    .link-secundario:hover {
+      color: var(--beige);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Botón beige */
+    .btn-entrar {
+      width: 100%;
+      min-height: 48px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--beige);
+      color: #2f4156;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 7px 20px rgba(0, 0, 0, 0.15);
+      transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .btn-entrar:hover {
+      background: #f0d9bb;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-entrar:active {
+      transform: translateY(0);
+    }
+
+    .btn-entrar:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--beige);
+      outline-offset: 4px;
+    }
+
+    .mensaje {
+      display: none;
+      padding: 12px;
+      border: 1px solid rgba(255, 190, 190, 0.45);
+      border-radius: 12px;
+      background: #532d3b;
+      color: #ffe5e5;
+      font-size: 0.8rem;
+      font-weight: 500;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .mensaje.visible {
+      display: block;
+    }
+
+    .mensaje.exito {
+      border-color: rgba(170, 235, 205, 0.45);
+      background: #23483f;
+      color: #d9ffec;
+    }
+
+    .crear-cuenta {
+      margin: -4px 0 0;
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 0.78rem;
+    }
+    /* Recuperar contraseña: mismos colores del inicio de sesión */
+    .input-codigo input {
+      letter-spacing: 0.45em;
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .correo-destino {
+      color: #ffffff;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .ayuda-campo {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+
+    .pie-acceso {
+      margin: -4px 0 0;
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+
+    .pasos {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 4px;
+    }
+
+    .pasos span {
+      width: 26px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .pasos span.activo {
+      background: var(--beige);
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 22px 16px;
+      }
+
+      .login-card {
+        border-radius: 23px;
+      }
+
+      .brand-bar {
+        padding: 27px 23px 8px;
+      }
+
+      .logo-fundacion {
+        width: 220px;
+      }
+
+      .form-panel {
+        padding: 23px 23px 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-shell {
+        animation: none;
+      }
+
+      .input-wrap,
+      .btn-entrar {
+        transition: none;
+      }
+    }
+  </style>

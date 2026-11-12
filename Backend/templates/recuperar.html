@@ -1,420 +1,117 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Recuperar contraseña - Fundación María</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --azul-oscuro: #2F4156;
-      --azul-acero: #567C8D;
-      --azul-claro: #C8D9E6;
-      --durazno-claro: #FFEDD6;
-      --blanco: #FFFFFF;
-      --fondo-general: #F4F8FA;
-      --texto-principal: #2F4156;
-      --texto-secundario: #567C8D;
-      --sombra-suave: 0 12px 30px rgba(47, 65, 86, 0.09);
-      --sombra-fuerte: 0 22px 52px rgba(47, 65, 86, 0.12);
-      --radio-card: 26px;
-      --error: #b94a48;
-      --error-fondo: rgba(185, 74, 72, 0.08);
-      --exito: #2f9e72;
-      --exito-fondo: rgba(47, 158, 114, 0.1);
-      --linea: rgba(86, 124, 141, 0.18);
-    }
 
-    * { box-sizing: border-box; }
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 28px;
-      font-family: 'Work Sans', sans-serif;
-      background: linear-gradient(180deg, #edf4f8 0%, #f9fbfd 35%, #fffaf4 100%);
-      color: var(--texto-principal);
-    }
-
-    .login-shell {
-      width: min(430px, 100%);
-      animation: fadeIn 0.55s ease;
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .login-card {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid var(--linea);
-      border-radius: 24px;
-      box-shadow: 0 22px 46px rgba(47, 65, 86, 0.12);
-      overflow: hidden;
-    }
-
-    .brand-bar {
-      position: relative;
-      padding: 22px 22px 18px;
-      background: linear-gradient(135deg, #243447 0%, #2F4156 55%, #314b64 100%);
-      color: var(--blanco);
-    }
-
-    .brand-bar::after {
-      content: "";
-      position: absolute;
-      right: 18px;
-      bottom: -25px;
-      width: 120px;
-      height: 120px;
-      border-radius: 50%;
-      background: rgba(255, 237, 214, 0.06);
-      pointer-events: none;
-    }
-
-    .brand-wrap {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--durazno-claro);
-      color: var(--azul-oscuro);
-      display: grid;
-      place-items: center;
-      font-family: 'Work Sans', sans-serif;
-      font-weight: 700;
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    .brand-text {
-      min-width: 0;
-    }
-
-    .brand-mini {
-      font-size: 0.68rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.68);
-      margin-bottom: 2px;
-    }
-
-    .brand-name {
-      font-family: 'Work Sans', sans-serif;
-      font-size: 1.08rem;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .brand-subtitle {
-      position: relative;
-      z-index: 1;
-      margin-top: 18px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: rgba(255,255,255,0.8);
-      font-size: 0.76rem;
-      line-height: 1.5;
-    }
-
-    .form-panel {
-      padding: 24px 22px 22px;
-      background: rgba(255,255,255,0.97);
-    }
-
-    .form-header {
-      margin-bottom: 16px;
-    }
-
-    .form-header h1 {
-      margin: 0 0 6px;
-      font-size: clamp(1.8rem, 2vw, 2.05rem);
-      font-family: 'Work Sans', sans-serif;
-      color: var(--azul-oscuro);
-      letter-spacing: -0.04em;
-    }
-
-    .form-header p {
-      margin: 0;
-      font-size: 0.91rem;
-      color: var(--texto-secundario);
-      line-height: 1.5;
-    }
-
-    form {
-      display: grid;
-      gap: 14px;
-    }
-
-    .campo {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .campo label {
-      font-size: 0.78rem;
-      color: var(--texto-secundario);
-      font-weight: 700;
-    }
-
-    .input-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border: 1.5px solid var(--azul-claro);
-      border-radius: 12px;
-      background: #fbfdff;
-      padding: 0 10px 0 12px;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-    }
-
-    .input-wrap:focus-within {
-      border-color: var(--azul-oscuro);
-      box-shadow: 0 0 0 4px rgba(47, 65, 86, 0.09);
-      transform: translateY(-1px);
-    }
-
-    .input-wrap svg {
-      width: 17px;
-      height: 17px;
-      color: var(--texto-secundario);
-      flex-shrink: 0;
-    }
-
-    .input-wrap input {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: transparent;
-      color: var(--texto-principal);
-      font: inherit;
-      padding: 13px 0;
-    }
-
-    .input-wrap input::placeholder {
-      color: rgba(86, 124, 141, 0.72);
-    }
-
-    .input-wrap input:focus {
-      outline: none;
-    }
-
-    .password-wrap {
-      padding-right: 6px;
-    }
-
-    .toggle-password {
-      border: none;
-      background: transparent;
-      border-radius: 9px;
-      color: var(--texto-secundario);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 7px 6px;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .toggle-password:hover {
-      background: rgba(86,124,141,0.06);
-      color: var(--azul-oscuro);
-    }
-
-    .form-row {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: -2px;
-    }
-
-    .link-secundario {
-      text-decoration: none;
-      color: var(--azul-acero);
-      font-size: 0.8rem;
-      line-height: 1.4;
-      font-weight: 700;
-      transition: color 0.15s ease;
-    }
-
-    .link-secundario:hover {
-      color: var(--azul-oscuro);
-    }
-
-    .link-cta {
-      display: block;
-      margin-top: 14px;
-      text-align: center;
-      text-decoration: none;
-      color: var(--texto-secundario);
-      font-size: 0.83rem;
-      line-height: 1.5;
-      font-weight: 600;
-    }
-
-    .link-cta strong {
-      color: var(--azul-oscuro);
-      font-weight: 800;
-    }
-
-    .btn-entrar {
-      border: none;
-      width: 100%;
-      border-radius: 12px;
-      background: linear-gradient(180deg, var(--azul-oscuro) 0%, #1f2f3e 100%);
-      color: var(--blanco);
-      font: inherit;
-      font-weight: 700;
-      padding: 14px 16px;
-      cursor: pointer;
-      box-shadow: 0 12px 20px rgba(47, 65, 86, 0.18);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
-    }
-
-    .btn-entrar:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 24px rgba(47, 65, 86, 0.2);
-    }
-
-    .btn-entrar:active {
-      transform: translateY(0);
-    }
-
-    .btn-entrar:disabled {
-      opacity: 0.85;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .mensaje {
-      display: none;
-      margin-top: 2px;
-      border-radius: 10px;
-      background: var(--error-fondo);
-      color: var(--error);
-      border: 1px solid rgba(185, 74, 72, 0.12);
-      padding: 10px 11px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      line-height: 1.45;
-    }
-
-    .mensaje.visible {
-      display: block;
-      animation: shakeIn 0.2s ease;
-    }
-
-    .mensaje.exito {
-      background: var(--exito-fondo);
-      color: var(--exito);
-      border-color: rgba(47, 158, 114, 0.18);
-    }
-
-    @keyframes shakeIn {
-      0% { transform: translateX(0); }
-      25% { transform: translateX(-2px); }
-      50% { transform: translateX(2px); }
-      100% { transform: translateX(0); }
-    }
-
-    @media (max-width: 520px) {
-      body { padding: 18px; }
-      .brand-bar { padding: 20px 18px 16px; }
-      .form-panel { padding: 20px 18px 20px; }
-      .brand-name { white-space: normal; }
-      .login-card { border-radius: 22px; }
-    }
-  </style>
+  {% include '_acceso_estilos.html' %}
 </head>
+
 <body>
   <main class="login-shell">
     <div class="login-card">
       <header class="brand-bar">
-        <div class="brand-wrap">
-          <div class="brand-badge">FM</div>
-          <div class="brand-text">
-            <div class="brand-mini">Fundación María</div>
-            <div class="brand-name">Sistema institucional</div>
-          </div>
-        </div>
-        <div class="brand-subtitle">Recuperación segura de acceso al sistema institucional.</div>
+        <img
+          class="logo-fundacion"
+          src="{{ url_for('static', filename='img/logo-fundacion.png') }}"
+          alt="Fundación María, El Hogar del Adulto Mayor"
+        >
       </header>
 
-      <section class="form-panel">
-        {% if paso|default('correo') == 'correo' %}
+      <section class="form-panel" aria-labelledby="titulo-recuperar">
+        {% set paso_actual = paso|default('correo') %}
+
+        {% if paso_actual == 'correo' %}
           <form id="recovery-form" method="POST" action="{{ url_for('auth.recuperar') }}" novalidate>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <input type="hidden" name="accion" value="enviar_codigo" />
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="accion" value="enviar_codigo">
+
+            <div class="pasos" aria-hidden="true"><span class="activo"></span><span></span></div>
 
             <div class="form-header">
-              <h1>Recuperar contraseña</h1>
-              <p>Ingresá tu correo y te enviaremos un código para recuperar tu acceso.</p>
+              <h1 id="titulo-recuperar">Recuperar contraseña</h1>
+              <p>Escribí el correo de tu cuenta y te enviaremos un código de verificación.</p>
             </div>
 
             <div class="campo">
               <label for="correo">Correo electrónico</label>
               <div class="input-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2"/>
-                  <path d="m3 7 9 6 9-6"/>
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
                 </svg>
-                <input id="correo" name="correo" type="email" value="{{ correo|default('') }}" placeholder="correo@ejemplo.com" autocomplete="email" required />
+                <input
+                  id="correo"
+                  name="correo"
+                  type="email"
+                  value="{{ correo|default('') }}"
+                  placeholder="Ingresá tu correo"
+                  autocomplete="email"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                >
               </div>
             </div>
 
             <button class="btn-entrar" type="submit">Enviar código</button>
-            <a class="link-cta" href="{{ url_for('auth.login') }}">Volver al <strong>inicio de sesión</strong></a>
+
+            <p class="pie-acceso">
+              ¿La recordaste?
+              <a class="link-secundario" href="{{ url_for('auth.login') }}">Volver a iniciar sesión</a>
+            </p>
 
             {% with mensajes = get_flashed_messages(with_categories=true) %}
               {% if mensajes %}
-                <div class="mensaje visible {{ 'exito' if mensajes[0][0] == 'exito' else '' }}" id="mensaje-recovery" aria-live="polite">
+                <div class="mensaje visible {{ 'exito' if mensajes[0][0] == 'exito' else '' }}" aria-live="polite">
                   {% for categoria, texto in mensajes %}<div>{{ texto }}</div>{% endfor %}
                 </div>
               {% endif %}
             {% endwith %}
           </form>
+
         {% else %}
           <form id="recovery-code-form" method="POST" action="{{ url_for('auth.recuperar') }}" novalidate>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <input type="hidden" name="accion" value="cambiar_contrasena" />
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="accion" value="cambiar_contrasena">
+
+            <div class="pasos" aria-hidden="true"><span class="activo"></span><span class="activo"></span></div>
 
             <div class="form-header">
-              <h1>Verificar código</h1>
-              <p>Enviamos un código de 6 dígitos a <strong>{{ correo }}</strong>. Es válido durante 10 minutos.</p>
+              <h1 id="titulo-recuperar">Verificar código</h1>
+              <p>
+                Enviamos un código de {{ digitos_codigo }} dígitos a
+                <span class="correo-destino">{{ correo }}</span>.
+                Vence en {{ minutos_codigo }} minutos.
+              </p>
             </div>
 
             <div class="campo">
-              <label for="codigo">Código de recuperación</label>
-              <div class="input-wrap">
+              <label for="codigo">Código de verificación</label>
+              <div class="input-wrap input-codigo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M4 7h16M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
-                  <path d="M8 12h2M14 12h2M8 16h2M14 16h2"/>
+                  <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+                  <path d="m9 12 2 2 4-4" />
                 </svg>
-                <input id="codigo" name="codigo" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required />
+                <input
+                  id="codigo"
+                  name="codigo"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="{{ digitos_codigo }}"
+                  pattern="[0-9]{{ '{' }}{{ digitos_codigo }}{{ '}' }}"
+                  placeholder="{{ '0' * digitos_codigo }}"
+                  autocomplete="one-time-code"
+                  required
+                >
               </div>
             </div>
 
@@ -422,32 +119,54 @@
               <label for="contrasena">Nueva contraseña</label>
               <div class="input-wrap password-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="10" rx="2"/>
-                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4" />
                 </svg>
-                <input id="contrasena" name="contrasena" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required />
-                <button class="toggle-password" type="button">Mostrar</button>
+                <input
+                  id="contrasena"
+                  name="contrasena"
+                  type="password"
+                  placeholder="Ingresá tu nueva contraseña"
+                  autocomplete="new-password"
+                  aria-describedby="regla-contrasena"
+                  required
+                >
+                <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
               </div>
+              <p class="ayuda-campo" id="regla-contrasena">{{ regla_contrasena }}</p>
             </div>
 
             <div class="campo">
               <label for="confirmar_contrasena">Confirmar contraseña</label>
               <div class="input-wrap password-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="10" rx="2"/>
-                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4" />
                 </svg>
-                <input id="confirmar_contrasena" name="confirmar_contrasena" type="password" placeholder="Repite la contraseña" autocomplete="new-password" required />
-                <button class="toggle-password" type="button">Mostrar</button>
+                <input
+                  id="confirmar_contrasena"
+                  name="confirmar_contrasena"
+                  type="password"
+                  placeholder="Repetí la contraseña"
+                  autocomplete="new-password"
+                  required
+                >
+                <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
               </div>
             </div>
 
             <button class="btn-entrar" type="submit">Cambiar contraseña</button>
-            <a class="link-cta" href="{{ url_for('auth.recuperar') }}">Solicitar un <strong>nuevo código</strong></a>
+
+            <p class="pie-acceso">
+              ¿No te llegó?
+              <a class="link-secundario" href="{{ url_for('auth.recuperar', nuevo=1) }}">Pedir otro código</a>
+              ·
+              <a class="link-secundario" href="{{ url_for('auth.login') }}">Volver a iniciar sesión</a>
+            </p>
 
             {% with mensajes = get_flashed_messages(with_categories=true) %}
               {% if mensajes %}
-                <div class="mensaje visible {{ 'exito' if mensajes[0][0] == 'exito' else '' }}" id="mensaje-recovery" aria-live="polite">
+                <div class="mensaje visible {{ 'exito' if mensajes[0][0] == 'exito' else '' }}" aria-live="polite">
                   {% for categoria, texto in mensajes %}<div>{{ texto }}</div>{% endfor %}
                 </div>
               {% endif %}
@@ -459,19 +178,30 @@
   </main>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.toggle-password').forEach((toggleButton) => {
-        const wrap = toggleButton.closest('.input-wrap');
-        const input = wrap ? wrap.querySelector('input') : null;
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".toggle-password").forEach((boton) => {
+        const contenedor = boton.closest(".input-wrap");
+        const input = contenedor ? contenedor.querySelector("input") : null;
         if (!input) return;
-        toggleButton.addEventListener('click', () => {
-          const hidden = input.type === 'password';
-          input.type = hidden ? 'text' : 'password';
-          toggleButton.textContent = hidden ? 'Ocultar' : 'Mostrar';
-          toggleButton.setAttribute('aria-label', hidden ? 'Ocultar contraseña' : 'Mostrar contraseña');
+
+        boton.addEventListener("click", () => {
+          const mostrar = input.type === "password";
+          input.type = mostrar ? "text" : "password";
+          boton.textContent = mostrar ? "Ocultar" : "Mostrar";
+          boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+          boton.setAttribute("aria-pressed", String(mostrar));
           input.focus();
         });
       });
+
+      // El código solo admite números.
+      const codigo = document.getElementById("codigo");
+      if (codigo) {
+        codigo.addEventListener("input", () => {
+          codigo.value = codigo.value.replace(/\D/g, "");
+        });
+        codigo.focus();
+      }
     });
   </script>
 </body>

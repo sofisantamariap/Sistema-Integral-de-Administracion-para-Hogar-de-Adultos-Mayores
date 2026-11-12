@@ -127,6 +127,10 @@ def main():
     preparar_horas_extra(obtener_conexion)
     from preparar_calculo_salarial import preparar_calculo_salarial
     preparar_calculo_salarial(obtener_conexion)
+    from preparar_cuentas import preparar_cuentas
+    preparar_cuentas(obtener_conexion)
+    from preparar_visitantes import preparar_visitantes
+    preparar_visitantes(obtener_conexion)
     from app import app
     from Personal.cierre import iniciar_cierre
     iniciar_cierre(app)

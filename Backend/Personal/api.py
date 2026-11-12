@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from functools import wraps
 import re
 import secrets
+import unicodedata
 from zoneinfo import ZoneInfo
 
 import oracledb
@@ -141,6 +142,21 @@ def validate_person(data):
     return result
 
 
+def _clave_puesto(texto):
+    sin_tildes = ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn')
+    return ' '.join(sin_tildes.lower().split())
+
+
+def puesto_registrado(cur, puesto):
+    """Si el puesto ya existe escrito de otra forma ("enfermera", "Enfermera "), usa el mismo nombre."""
+    puesto = ' '.join(puesto.split())
+    clave = _clave_puesto(puesto)
+    for fila in rows(cur, 'SELECT DISTINCT puesto FROM colaboradores WHERE puesto IS NOT NULL'):
+        if _clave_puesto(fila['puesto']) == clave:
+            return fila['puesto']
+    return puesto[:1].upper() + puesto[1:]
+
+
 def link_role(cur, actor, cid, data):
     permit(actor, 'usuarios.roles')
     uid = positive(data.get('id_usuario'), 'Cuenta de usuario')
@@ -273,6 +289,16 @@ def list_people():
         return jsonify(items=[filtered(c, actor) for c in result])
 
 
+@bp.get('/puestos')
+@protected
+def list_positions():
+    """Puestos ya registrados, para sugerirlos al escribir y que se escriban igual."""
+    with db() as (cur, actor):
+        permit(actor, 'personal.consultar')
+        filas = rows(cur, "SELECT DISTINCT puesto FROM colaboradores WHERE puesto IS NOT NULL ORDER BY puesto")
+        return jsonify(items=[f['puesto'] for f in filas])
+
+
 @bp.get('/colaboradores/<int:cid>')
 @protected
 def get_person(cid):
@@ -292,6 +318,7 @@ def create_person():
         permit(actor, 'personal.crear')
         permit(actor, 'personal.sensible')
         permit(actor, 'usuarios.roles')
+        values['puesto'] = puesto_registrado(cur, values['puesto'])
         out = cur.var(oracledb.NUMBER)
         cols = ','.join(FIELDS)
         cur.execute(f'INSERT INTO colaboradores ({cols},estado) VALUES ({",".join(":"+k for k in FIELDS)},\'ACTIVO\') RETURNING id_colaborador INTO :new_id', **values, new_id=out)
@@ -308,6 +335,7 @@ def edit_person(cid):
         permit(actor, 'personal.modificar')
         permit(actor, 'personal.sensible')
         colleague(cur, cid, lock=True)
+        values['puesto'] = puesto_registrado(cur, values['puesto'])
         cur.execute('UPDATE colaboradores SET '+','.join(k+'=:'+k for k in FIELDS)+' WHERE id_colaborador=:cid', **values, cid=cid)
         return jsonify(ok=True)
 

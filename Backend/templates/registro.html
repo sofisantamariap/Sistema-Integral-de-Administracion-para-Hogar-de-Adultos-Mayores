@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta - Fundación María</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --texto: #ffffff;
+      --texto-suave: #e0e8f1;
+      --campo: #354359;
+      --beige: #ffedd6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 32px 20px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      isolation: isolate;
+      background: #243447;
+      color: var(--texto);
+      font-family: "Work Sans", sans-serif;
+    }
+
+    /* Fotografía de fondo */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20px;
+      z-index: -2;
+      background:
+        url("{{ url_for('static', filename='img/fondo-login.jpeg') }}")
+        center / cover no-repeat;
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 30, 51, 0.38),
+        rgba(28, 35, 65, 0.48)
+      );
+      pointer-events: none;
+    }
+
+    .login-shell {
+      width: min(620px, 100%);
+      animation: aparecer 0.55s ease;
+    }
+
+    /* Tarjeta translúcida sin borde blanco */
+    .login-card {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 26px;
+      background: rgba(38, 52, 76, 0.22);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Logo en lugar del encabezado anterior */
+    .brand-bar {
+      padding: 30px 32px 8px;
+      display: flex;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .logo-fundacion {
+      display: block;
+      width: 240px;
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    .form-panel {
+      padding: 24px 32px 32px;
+      background: transparent;
+    }
+
+    form {
+      display: grid;
+      gap: 19px;
+    }
+
+    .form-header {
+      margin-bottom: 3px;
+      text-align: center;
+    }
+
+    .form-header h1 {
+      margin: 0 0 9px;
+      color: #ffffff;
+      font-size: clamp(1.8rem, 5vw, 2.1rem);
+      font-weight: 500;
+      letter-spacing: -0.045em;
+    }
+
+    .form-header p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .campo label {
+      color: #f0f4fa;
+      font-size: 0.76rem;
+      font-weight: 500;
+    }
+
+    /* Color uniforme en todo el campo */
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 49px;
+      padding: 0 13px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      background: var(--campo);
+      transition: border-color 0.2s ease;
+    }
+
+    .input-wrap:focus-within {
+      border-color: rgba(220, 233, 255, 0.8);
+      background: var(--campo);
+      box-shadow: none;
+    }
+
+    .input-wrap svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      color: #dce6f2;
+    }
+
+    .input-wrap input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      padding: 14px 0;
+      border: none;
+      border-radius: 0;
+      background: var(--campo);
+      color: #ffffff;
+      caret-color: #ffffff;
+      box-shadow: none;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+
+    .input-wrap input::placeholder {
+      color: #c4cfdd;
+      opacity: 1;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+    }
+
+    /* Evita franjas de otro color al autocompletar */
+    .input-wrap input:-webkit-autofill,
+    .input-wrap input:-webkit-autofill:hover,
+    .input-wrap input:-webkit-autofill:focus,
+    .input-wrap input:-webkit-autofill:active {
+      -webkit-text-fill-color: #ffffff !important;
+      -webkit-box-shadow:
+        0 0 0 1000px #354359 inset !important;
+      box-shadow:
+        0 0 0 1000px #354359 inset !important;
+      caret-color: #ffffff;
+      transition: none;
+    }
+
+    .password-wrap {
+      padding-right: 5px;
+    }
+
+    .toggle-password {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #e0e8f1;
+      box-shadow: none;
+      font: inherit;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .toggle-password:hover {
+      background: transparent;
+      color: var(--beige);
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -5px;
+    }
+
+    .link-secundario {
+      color: #edf3fb;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+      text-decoration: none;
+    }
+
+    .link-secundario:hover {
+      color: var(--beige);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Botón beige */
+    .btn-entrar {
+      width: 100%;
+      min-height: 48px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--beige);
+      color: #2f4156;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 7px 20px rgba(0, 0, 0, 0.15);
+      transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .btn-entrar:hover {
+      background: #f0d9bb;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-entrar:active {
+      transform: translateY(0);
+    }
+
+    .btn-entrar:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--beige);
+      outline-offset: 4px;
+    }
+
+    .mensaje {
+      display: none;
+      padding: 12px;
+      border: 1px solid rgba(255, 190, 190, 0.45);
+      border-radius: 12px;
+      background: #532d3b;
+      color: #ffe5e5;
+      font-size: 0.8rem;
+      font-weight: 500;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .mensaje.visible {
+      display: block;
+    }
+
+    .mensaje.exito {
+      border-color: rgba(170, 235, 205, 0.45);
+      background: #23483f;
+      color: #d9ffec;
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 22px 16px;
+      }
+
+      .login-card {
+        border-radius: 23px;
+      }
+
+      .brand-bar {
+        padding: 27px 23px 8px;
+      }
+
+      .logo-fundacion {
+        width: 220px;
+      }
+
+      .form-panel {
+        padding: 23px 23px 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-shell {
+        animation: none;
+      }
+
+      .input-wrap,
+      .btn-entrar {
+        transition: none;
+      }
+    }
+  
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .opcional {
+      color: #c4cfdd;
+      font-weight: 400;
+    }
+    .ayuda {
+      margin: -2px 0 0;
+      color: #c4cfdd;
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+    fieldset.puestos {
+      margin: 0;
+      padding: 0;
+      border: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    fieldset.puestos legend,
+    fieldset.puestos .ayuda {
+      grid-column: 1 / -1;
+    }
+    fieldset.puestos legend {
+      margin-bottom: 8px;
+      padding: 0;
+      color: #f0f4fa;
+      font-size: 0.76rem;
+      font-weight: 500;
+    }
+    .puesto {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      background: rgba(53, 67, 89, 0.75);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .puesto:hover {
+      border-color: rgba(220, 233, 255, 0.55);
+    }
+    .puesto:has(input:checked) {
+      border-color: var(--beige);
+      background: rgba(255, 237, 214, 0.12);
+    }
+    .puesto input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: #ffedd6;
+    }
+    .puesto strong {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .puesto span {
+      display: block;
+      margin-top: 3px;
+      color: #d2dce8;
+      font-size: 0.74rem;
+      line-height: 1.5;
+    }
+    .aviso-revision {
+      display: flex;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 237, 214, 0.1);
+      color: #f3e6d4;
+      font-size: 0.76rem;
+      line-height: 1.55;
+    }
+    .aviso-revision svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .volver {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--texto-suave);
+    }
+    @media (max-width: 560px) {
+      .grid-2,
+      fieldset.puestos {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <div class="login-card">
+      <header class="brand-bar">
+        <img class="logo-fundacion" src="{{ url_for('static', filename='img/logo-fundacion.png') }}" alt="Fundación María, El Hogar del Adulto Mayor">
+      </header>
+
+      <section class="form-panel" aria-labelledby="titulo-registro">
+        <form id="registro-form" method="POST" action="{{ url_for('auth.registro') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-header">
+            <h1 id="titulo-registro">Crear cuenta</h1>
+            <p>Complete sus datos y entre de una vez al sistema.</p>
+          </div>
+
+          {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+              <div class="mensaje visible {{ 'exito' if mensajes[0][0] == 'exito' else '' }}" role="alert">
+                {% for categoria, texto in mensajes %}<div>{{ texto }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          <div class="campo">
+            <label for="nombre">Nombre completo</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="7" r="4" /></svg>
+              <input id="nombre" name="nombre_completo" type="text" placeholder="Su nombre y apellidos" autocomplete="name" value="{{ datos.get('nombre_completo', '') }}" maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="grid-2">
+          <div class="campo">
+            <label for="identificacion">Identificación</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M6 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M15 10h3M15 14h3" /></svg>
+              <input id="identificacion" name="identificacion" type="text" placeholder="Número de cédula" autocomplete="off" value="{{ datos.get('identificacion', '') }}" maxlength="30" required>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="telefono">Teléfono <span class="opcional">(opcional)</span></label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>
+              <input id="telefono" name="telefono" type="tel" placeholder="8888-8888" autocomplete="tel" value="{{ datos.get('telefono', '') }}" maxlength="20">
+            </div>
+          </div>
+          </div>
+
+          <div class="campo">
+            <label for="correo">Correo electrónico</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+              <input id="correo" name="correo" type="email" placeholder="nombre@correo.com" autocomplete="email" value="{{ datos.get('correo', '') }}" maxlength="150" autocapitalize="none" spellcheck="false" required>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="usuario">Nombre de usuario</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></svg>
+              <input id="usuario" name="nombre_usuario" type="text" placeholder="Ej.: maria.solano" autocomplete="username" value="{{ datos.get('nombre_usuario', '') }}" maxlength="40" autocapitalize="none" spellcheck="false" required>
+            </div>
+          </div>
+
+          <div class="grid-2">
+          <div class="campo">
+            <label for="contrasena">Contraseña</label>
+            <div class="input-wrap password-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 1 1 8 0v4" /></svg>
+              <input id="contrasena" name="contrasena" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password"  minlength="8" maxlength="128" required>
+              <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-controls="contrasena" aria-pressed="false">Mostrar</button>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="confirmacion">Repita la contraseña</label>
+            <div class="input-wrap password-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 1 1 8 0v4" /></svg>
+              <input id="confirmacion" name="confirmacion" type="password" placeholder="Escríbala de nuevo" autocomplete="new-password"  minlength="8" maxlength="128" required>
+              <button class="toggle-password" type="button" aria-label="Mostrar contraseña" aria-controls="confirmacion" aria-pressed="false">Mostrar</button>
+            </div>
+          </div>
+          </div>
+          <p class="ayuda">Use al menos 8 caracteres, con letras y números.</p>
+
+          <fieldset class="puestos">
+            <legend>¿Cuál es su puesto en la Fundación?</legend>
+            {% for rol in roles %}
+              <label class="puesto">
+                <input type="radio" name="rol" value="{{ rol.nombre }}" {{ 'checked' if datos.get('rol') == rol.nombre else '' }} required>
+                <strong>{{ rol.nombre }}</strong>
+              </label>
+            {% else %}
+              <p class="ayuda">Todavía no hay puestos disponibles. Comuníquese con Administración.</p>
+            {% endfor %}
+          </fieldset>
+
+          <div class="aviso-revision">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></svg>
+            <div>Entrará de una vez con acceso básico. Administración revisará el puesto que eligió y, al aprobarlo, verá las opciones de ese puesto.</div>
+          </div>
+
+          <button class="btn-entrar" type="submit">
+            <span class="btn-label">Crear cuenta</span>
+          </button>
+
+          <p class="volver">¿Ya tiene cuenta? <a class="link-secundario" href="{{ url_for('auth.login') }}">Iniciar sesión</a></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".toggle-password").forEach((boton) => {
+        const input = boton.closest(".input-wrap")?.querySelector("input");
+        if (!input) return;
+        boton.addEventListener("click", () => {
+          const mostrar = input.type === "password";
+          input.type = mostrar ? "text" : "password";
+          boton.textContent = mostrar ? "Ocultar" : "Mostrar";
+          boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+          boton.setAttribute("aria-pressed", String(mostrar));
+          input.focus();
+        });
+      });
+      const form = document.getElementById("registro-form");
+      form.addEventListener("submit", () => {
+        const boton = form.querySelector(".btn-entrar");
+        boton.disabled = true;
+        boton.querySelector(".btn-label").textContent = "Creando cuenta…";
+      });
+    });
+  </script>
+</body>
+</html>
