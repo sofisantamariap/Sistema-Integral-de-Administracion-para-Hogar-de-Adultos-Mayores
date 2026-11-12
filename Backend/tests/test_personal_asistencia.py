@@ -113,7 +113,7 @@ def admin(client):
 
 
 def leave(client, **changes):
-    data = dict(clase_solicitud='PERMISO', fecha_inicio='2026-10-16',
+    data = dict(clase_solicitud='PERMISO', tipo_permiso='PERSONAL', fecha_inicio='2026-10-16',
                 fecha_fin='2026-10-16', motivo='Cita personal')
     return send(client, '/solicitudes', data | changes)
 
@@ -196,6 +196,15 @@ def test_overlapping_requests_are_not_duplicated(personal):
     assert leave(client).status_code == 409
     with sqlite3.connect(path) as con:
         assert con.execute('SELECT COUNT(*) FROM permisos_vacaciones').fetchone()[0] == 1
+
+
+def test_permiso_exige_tipo_al_solicitar(personal):
+    client, path, _ = personal
+    assert leave(client, tipo_permiso=None).status_code == 400
+    assert leave(client, tipo_permiso='VACACIONES').status_code == 400
+    assert leave(client, tipo_permiso='MEDICO').status_code == 201
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT tipo_permiso FROM permisos_vacaciones').fetchone()[0] == 'MEDICO'
 
 
 def test_approval_type_notification_and_resolved_lock(personal):

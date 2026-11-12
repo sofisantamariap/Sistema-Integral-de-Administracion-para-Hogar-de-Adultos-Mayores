@@ -676,10 +676,13 @@ def get_balance():
 def request_leave():
     data = body()
     motive = text(data, 'motivo', 500)
+    leave_type = data.get('tipo_permiso')
     with db(True) as (cur, actor):
         cid, kind, start, end, days, _ = request_details(cur, actor, data, lock=True)
+        if kind == 'PERMISO' and leave_type not in ('MEDICO', 'PERSONAL', 'OTRO'):
+            raise DomainError('Seleccione el tipo de permiso.')
         cur.execute('''INSERT INTO permisos_vacaciones (id_colaborador,clase_solicitud,tipo_permiso,fecha_inicio,fecha_fin,motivo,estado_aprobacion,dias_solicitados)
-            VALUES (:cid,:clase,:tipo,:inicio,:fin,:motivo,'PENDIENTE',:dias)''', cid=cid, clase=kind, tipo='VACACIONES' if kind=='VACACIONES' else None, inicio=start, fin=end, motivo=motive, dias=days)
+            VALUES (:cid,:clase,:tipo,:inicio,:fin,:motivo,'PENDIENTE',:dias)''', cid=cid, clase=kind, tipo='VACACIONES' if kind=='VACACIONES' else leave_type, inicio=start, fin=end, motivo=motive, dias=days)
         return jsonify(ok=True, dias_solicitados=days), 201
 
 

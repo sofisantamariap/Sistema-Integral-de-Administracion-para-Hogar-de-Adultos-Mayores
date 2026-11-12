@@ -493,6 +493,11 @@
             select.append(option);
           });
 
+          // Se muestra el tipo que escogió el colaborador; Administración puede cambiarlo.
+          if (['MEDICO', 'PERSONAL', 'OTRO'].includes(solicitud.tipo_permiso)) {
+            select.value = solicitud.tipo_permiso;
+          }
+
           field.append(label, select);
           cell.append(field);
         }
@@ -805,6 +810,16 @@
       !clases.length
     );
 
+    // El tipo de permiso solo aplica a permisos; en vacaciones se oculta y no se envía.
+    const syncLeaveType = () => {
+      const esPermiso = $('s-clase').value === 'PERMISO';
+      $('campo-tipo-permiso').classList.toggle('hidden', !esPermiso);
+      $('s-tipo').disabled = !esPermiso;
+      $('s-tipo').required = esPermiso;
+    };
+    syncLeaveType();
+    bind('s-clase', 'change', syncLeaveType);
+
     bind('buscar-btn', 'click', loadPeople);
 
     bind('nuevo-personal', 'click', async () => {
@@ -969,6 +984,9 @@
       if ($('s-fin').value < $('s-inicio').value) {
         throw new Error('La fecha final no puede ser anterior a la inicial.');
       }
+      if ($('s-clase').value === 'PERMISO' && !$('s-tipo').value) {
+        throw new Error('Seleccione el tipo de permiso.');
+      }
       const data = await api(
         '/solicitudes',
         'POST',
@@ -979,6 +997,7 @@
         `Solicitud enviada: ${data.dias_solicitados} días.`
       );
       $('s-motivo').value = '';
+      $('s-tipo').value = '';
       $('solicitud-resumen').textContent = '';
       await loadMine();
     });

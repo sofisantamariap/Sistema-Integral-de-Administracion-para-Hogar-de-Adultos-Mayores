@@ -12,3 +12,7 @@ Backend/.env
 *.local.json
 # Variables de entorno y contraseñas
 .env
+# Scripts locales con contraseñas y cédulas (no subir)
+Crear-Usuarios.bat
+Backend/crear_admins.py
+Backend/crear_datos_prueba.py
