@@ -312,7 +312,7 @@
       if (has('personal.desactivar')) {
         const activo = colaborador.estado === 'ACTIVO';
         button(acciones, activo ? 'Desactivar' : 'Activar', async () => {
-          if (!confirm(`¿Desea ${activo ? 'desactivar' : 'activar'} a ${colaborador.nombre_completo}?`)) return;
+          if (!(await fmConfirmar(`¿Desea ${activo ? 'desactivar' : 'activar'} a ${colaborador.nombre_completo}?`, { titulo: activo ? 'Desactivar colaborador' : 'Activar colaborador', aceptar: activo ? 'Sí, desactivar' : 'Sí, activar', peligro: activo }))) return;
           await api(`/colaboradores/${colaborador.id_colaborador}/estado`, 'PUT', { estado: activo ? 'INACTIVO' : 'ACTIVO' });
           msg('Estado actualizado.');
           await loadPeople();
@@ -773,7 +773,8 @@
             if (estado === 'APROBADO' && select && !select.value) {
               throw new Error('Seleccione el tipo de permiso antes de aprobar.');
             }
-            if (!confirm(`¿${label} la solicitud de ${solicitud.nombre_completo} del ${day(solicitud.fecha_inicio)} al ${day(solicitud.fecha_fin)}?`)) {
+            if (!(await fmConfirmar(`¿${label} la solicitud de ${solicitud.nombre_completo} del ${day(solicitud.fecha_inicio)} al ${day(solicitud.fecha_fin)}?`,
+              { titulo: `${label} solicitud`, aceptar: `Sí, ${label.toLowerCase()}`, peligro: estado !== 'APROBADO' }))) {
               return;
             }
 
@@ -1154,7 +1155,7 @@
     });
     bind('solicitudes-estado', 'change', renderRequests);
     bind('politica-form', 'submit', async () => {
-      if (!confirm('¿Guardar esta política para los próximos períodos?')) return;
+      if (!(await fmConfirmar('¿Guardar esta política? Se aplicará a los próximos períodos.', { titulo: 'Guardar política', aceptar: 'Sí, guardar', peligro: false }))) return;
       await api('/vacaciones/politica', 'PUT', {
         dias_por_periodo: Number($('politica-dias').value),
         motivo: $('politica-motivo').value,

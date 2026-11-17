@@ -38,38 +38,31 @@
     .chip-rol { padding: 8px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul-oscuro); font-size: 0.78rem; font-weight: 700; }
     .panel { padding: 28px; max-width: 1180px; width: 100%; }
 
-    /* Bienvenida */
-    .bienvenida { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: stretch; margin-bottom: 22px; }
-    .saludo { padding: 28px; border-radius: 22px; color: var(--blanco); background: linear-gradient(135deg, #2F4156 0%, #3f5b77 60%, #567C8D 100%); box-shadow: var(--sombra); position: relative; overflow: hidden; }
-    .saludo::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 237, 214, 0.12); }
-    .saludo h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
-    .saludo p, main .saludo h1 + p { margin: 0; max-width: 520px; color: rgba(255, 255, 255, 0.86) !important; line-height: 1.6; }
-    .saludo { display: flex; flex-direction: column; justify-content: center; }
-    .bienvenida.compacta .saludo { padding: 22px 26px; }
-    .bienvenida.compacta .saludo::after { width: 140px; height: 140px; right: -40px; bottom: -50px; }
-    .tarjeta > h2 { margin-bottom: 16px; }
-    .acciones-rapidas { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; position: relative; z-index: 1; }
-    .accion-rapida { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; border: none; font: inherit; font-weight: 700; cursor: pointer; }
-    .accion-rapida.clara { background: var(--durazno); color: var(--azul-oscuro); }
-    .accion-rapida.transparente { background: rgba(255, 255, 255, 0.14); color: var(--blanco); border: 1px solid rgba(255, 255, 255, 0.28); }
-    .accion-rapida svg { width: 18px; height: 18px; }
-    .horario-card { padding: 24px; border-radius: 22px; background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); box-shadow: var(--sombra); }
-    .horario-card h2 { margin: 0 0 14px; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
-    .horario-card h2 svg, .icono-linea { width: 20px; height: 20px; color: var(--azul-acero); flex-shrink: 0; }
-    .dato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(86, 124, 141, 0.12); font-size: 0.92rem; }
-    .dato:last-of-type { border-bottom: none; }
+    /* Encabezado: igual que las demás páginas (título y descripción sobre el fondo) */
+    .bienvenida { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+    .saludo h1 { margin: 0 0 6px; }
+    .saludo p { margin: 0; }
+    .acciones-rapidas { display: flex; gap: 10px; flex-wrap: wrap; }
+    .acciones-rapidas .btn { box-shadow: none; }
+    /* Horario de visitas: una franja compacta */
+    .horario-card { display: flex; align-items: center; gap: 10px 28px; flex-wrap: wrap; padding: 14px 20px; margin-bottom: 18px; border-radius: 16px; background: var(--blanco); border: 1px solid #e3eaf0; }
+    .horario-card h2 { margin: 0; font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+    .horario-card h2 svg, .icono-linea { width: 18px; height: 18px; color: var(--azul-acero); flex-shrink: 0; }
+    .dato { display: flex; gap: 6px; font-size: 0.92rem; }
     .dato span { color: var(--texto-2); }
-    .dato strong { text-align: right; }
-    .indicaciones { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--fondo); color: var(--texto-2); font-size: 0.86rem; line-height: 1.55; }
+    .dato span::after { content: ':'; }
+    .indicaciones { flex-basis: 100%; margin: 0; color: var(--texto-2); font-size: 0.86rem; line-height: 1.5; }
 
     /* Pestañas y tarjetas */
     .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-    .tab { padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(86, 124, 141, 0.25); background: var(--blanco); color: var(--texto-2); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-    .tab.activo { background: var(--durazno); color: var(--azul-oscuro); border-color: transparent; }
-    .tab .contador { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--azul-oscuro); color: var(--blanco); font-size: 0.74rem; display: inline-grid; place-items: center; }
+    .tabs { padding: 6px; border-radius: 16px; background: var(--blanco); border: 1px solid #e3eaf0; gap: 6px; }
+    .tab { padding: 10px 16px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--azul-oscuro); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .tab:hover { background: var(--fondo); }
+    .tab.activo { background: var(--azul-oscuro); color: var(--blanco); }
+    .tab .contador { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #f3cf9f; color: var(--azul-oscuro); font-size: 0.74rem; display: inline-grid; place-items: center; }
     .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-    .tarjeta { background: var(--blanco); border: 1px solid rgba(86, 124, 141, 0.16); border-radius: 22px; box-shadow: var(--sombra); padding: 24px; }
-    .tarjeta h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .tarjeta { background: var(--blanco); border: 1px solid #e3eaf0; border-radius: 16px; box-shadow: none; padding: 22px 24px; }
+    .tarjeta h2 { margin: 0 0 14px; font-size: 1.1rem; }
     .nota-form { display: none !important; }
     .ayuda-campo:empty { display: none; }
     .tarjeta > .sub { margin: 0 0 18px; color: var(--texto-2); font-size: 0.88rem; line-height: 1.5; }
@@ -95,7 +88,7 @@
 
     /* Listas */
     .lista { display: grid; gap: 12px; }
-    .item { padding: 16px; border-radius: 16px; background: var(--fondo); display: grid; gap: 8px; }
+    .item { padding: 16px 18px; border-radius: 14px; background: var(--blanco); border: 1px solid #e3eaf0; display: grid; gap: 8px; }
     .item-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
     .item-titulo { font-weight: 700; }
     .item-detalle { color: var(--texto-2); font-size: 0.86rem; line-height: 1.5; }
@@ -140,12 +133,30 @@
       .chip-rol { display: none; }
     }
     .avisos-publicados { display: grid; gap: 10px; margin: 0 0 18px; }
-    .aviso-publicado { padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #e3ebf1; border-left: 4px solid #e8b87f; }
+    .aviso-publicado { padding: 14px 18px; border-radius: 14px; background: #fff8ee; border: 1px solid #f3cf9f; }
     .aviso-publicado strong { display: block; margin-bottom: 4px; }
     .aviso-publicado p { margin: 0; color: var(--texto-2, #567C8D); font-size: .9rem; white-space: pre-line; }
     .aviso-publicado small { display: block; margin-top: 6px; color: var(--texto-2, #567C8D); font-size: .78rem; }
     .recibido { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #f3f8f5; color: #23744c; font-size: .9rem; }
     .recibido strong { font-size: 1.05rem; }
+    /* Tablas y formularios con el mismo estilo de las demás páginas */
+    .apilada { display: grid; gap: 20px; }
+    #form-visita, #form-donacion { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 16px; }
+    #form-visita .fila, #form-donacion .fila { display: contents; }
+    #form-visita .campo:has(textarea), #form-donacion .campo:has(textarea), #form-donacion .selector,
+    #form-visita > .btn, #form-donacion > .btn { grid-column: 1 / -1; }
+    #form-visita > .btn, #form-donacion > .btn { justify-self: end; min-width: 200px; }
+    .tabla-scroll { overflow-x: auto; margin: 0 -4px; }
+    .tabla-vd { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .tabla-vd th { text-align: left; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-2); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid #e3eaf0; white-space: nowrap; }
+    .tabla-vd td { padding: 14px 12px; border-bottom: 1px solid #eef3f7; vertical-align: middle; }
+    .tabla-vd tr:last-child td { border-bottom: none; }
+    .tabla-vd tbody tr:hover { background: #f8fbfd; }
+    .celda-doble { display: grid; gap: 3px; }
+    .celda-doble small { color: var(--texto-2); font-size: .8rem; line-height: 1.4; }
+    .acciones-celda { display: flex; gap: 8px; }
+    .tabla-vd td.corta { white-space: nowrap; }
+    .celda-doble .badge { justify-self: start; }
   </style>
   <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -163,27 +174,22 @@
           <div class="saludo">
             <h1 id="saludo-titulo">Visitas y donaciones</h1>
             <p id="saludo-texto">Programe su visita o haga una donación.</p>
-            <div class="acciones-rapidas" id="acciones-rapidas">
-              <button class="accion-rapida clara" type="button" data-ir="visitas" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
-                Programar una visita
-              </button>
-              <button class="accion-rapida transparente" type="button" data-ir="donaciones" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
-                Hacer una donación
-              </button>
-            </div>
           </div>
-          <aside class="horario-card" aria-labelledby="titulo-horario">
-            <h2 id="titulo-horario">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-              Horario de visitas
-            </h2>
-            <div class="dato"><span>Días</span><strong id="h-dias">—</strong></div>
-            <div class="dato"><span>Hora</span><strong id="h-horas">—</strong></div>
-            <div class="dato"><span>Personas por visita</span><strong id="h-personas">—</strong></div>
-            <p class="indicaciones" id="h-indicaciones" hidden></p>
-          </aside>
+          <div class="acciones-rapidas" id="acciones-rapidas">
+            <button class="btn" type="button" data-ir="visitas" hidden>Programar una visita</button>
+            <button class="btn secundario" type="button" data-ir="donaciones" hidden>Hacer una donación</button>
+          </div>
+        </section>
+
+        <section class="horario-card" aria-labelledby="titulo-horario">
+          <h2 id="titulo-horario">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            Horario de visitas
+          </h2>
+          <div class="dato"><span>Días</span><strong id="h-dias">—</strong></div>
+          <div class="dato"><span>Hora</span><strong id="h-horas">—</strong></div>
+          <div class="dato"><span>Personas por visita</span><strong id="h-personas">—</strong></div>
+          <p class="indicaciones" id="h-indicaciones" hidden></p>
         </section>
 
         <section class="avisos-publicados" id="avisos-publicados" aria-label="Avisos de la Fundación" hidden></section>
@@ -193,7 +199,7 @@
         <nav class="tabs" id="pestanas" aria-label="Secciones"></nav>
 
         <!-- VISITAS (visitante) -->
-        <section class="seccion dos-columnas" id="sec-visitas" hidden>
+        <section class="seccion apilada" id="sec-visitas" hidden>
           <article class="tarjeta">
             <h2>Programar una visita</h2>
             <form id="form-visita" novalidate>
@@ -236,7 +242,7 @@
         </section>
 
         <!-- DONACIONES (visitante) -->
-        <section class="seccion dos-columnas" id="sec-donaciones" hidden>
+        <section class="seccion apilada" id="sec-donaciones" hidden>
           <article class="tarjeta">
             <h2>Hacer una donación</h2>
             <form id="form-donacion" novalidate>
@@ -519,62 +525,60 @@
 
       // -------------------------------------------------- visitante
 
-      function itemVisita(v, gestion) {
-        const cab = crear('div', { clase: 'item-cabecera' },
-          crear('div', {}, crear('div', { clase: 'item-titulo', texto: gestion ? `${v.visitante} visitará a ${v.residente}` : `Visita a ${v.residente}` }),
-            crear('div', { clase: 'item-detalle', texto: `${mayus(fechaLarga(v.fecha))} · ${v.hora} · ${v.personas} ${v.personas === 1 ? 'persona' : 'personas'} · ${v.relacion}` })),
-          crear('span', { clase: `badge b-${v.estado}`, texto: ESTADOS[v.estado] }));
-        const item = crear('div', { clase: 'item' }, cab);
-        if (gestion && (v.correo || v.telefono)) item.append(crear('div', { clase: 'item-detalle', texto: `Contacto: ${[v.correo, v.telefono].filter(Boolean).join(' · ')}` }));
-        if (v.nota) item.append(crear('div', { clase: 'item-detalle', texto: `Nota: ${v.nota}` }));
-        if (v.respuesta) item.append(crear('div', { clase: 'item-respuesta', texto: `Respuesta de Secretaría: ${v.respuesta}` }));
-        return item;
+      // ---------- Tablas (mismo estilo que el resto del sistema)
+      function tabla(contenedor, columnas, filas, textoVacio) {
+        if (!filas.length) { contenedor.replaceChildren(vacio(textoVacio)); return; }
+        const thead = crear('thead', {}, crear('tr', {}, ...columnas.map(c => crear('th', { texto: c }))));
+        const tbody = crear('tbody', {}, ...filas.map(celdas => crear('tr', {}, ...celdas.map(c =>
+          c instanceof Node ? crear('td', {}, c) : crear('td', { texto: c ?? '—', clase: String(c ?? '').length <= 22 ? 'corta' : null })))));
+        contenedor.replaceChildren(crear('div', { clase: 'tabla-scroll' }, crear('table', { clase: 'tabla-vd' }, thead, tbody)));
+      }
+      const doble = (principal, secundario) => crear('div', { clase: 'celda-doble' },
+        crear('strong', { texto: principal }), secundario ? crear('small', { texto: secundario }) : '');
+      const insignia = e => crear('span', { clase: `badge b-${e}`, texto: ESTADOS[e] });
+      const cuando = (fecha, hora) => `${mayus(fechaCorta(fecha))}${hora ? ' · ' + hora : ''}`;
+      const contacto = x => [x.correo, x.telefono].filter(Boolean).join(' · ');
+      const personas = v => `${v.personas} ${v.personas === 1 ? 'persona' : 'personas'}`;
+      const donacionTexto = o => o.tipo === 'MONETARIA' ? `Dinero: ${colones(o.monto)}` : 'Artículos';
+      function botones(...lista) { return crear('div', { clase: 'acciones-celda' }, ...lista); }
+      function boton(texto, clase, alHacerClic) {
+        const b = crear('button', { type: 'button', clase: `btn pequeno ${clase || ''}`, texto });
+        b.addEventListener('click', () => alHacerClic(b));
+        return b;
+      }
+      function estadoConRespuesta(x) {
+        return x.respuesta ? crear('div', { clase: 'celda-doble' }, insignia(x.estado), crear('small', { texto: x.respuesta })) : insignia(x.estado);
       }
 
       async function cargarMisVisitas() {
         const { items } = await api('/visitas');
-        const lista = $('lista-mis-visitas');
-        if (!items.length) { lista.replaceChildren(vacio('Todavía no ha programado visitas.')); return; }
-        lista.replaceChildren(...items.map(v => {
-          const item = itemVisita(v, false);
-          if (['PENDIENTE', 'CONFIRMADA'].includes(v.estado) && v.fecha >= estado.s.hoy) {
-            const b = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Cancelar visita' });
-            b.addEventListener('click', () => accion(b, `/visitas/${v.id_visita}/cancelar`, {}, 'Visita cancelada.', cargarMisVisitas));
-            item.append(crear('div', { clase: 'item-acciones' }, b));
-          }
-          return item;
-        }));
-      }
-
-      function itemDonacion(o, gestion) {
-        const titulo = o.tipo === 'MONETARIA' ? `Donación de ${colones(o.monto)}` : 'Donación de artículos';
-        const cab = crear('div', { clase: 'item-cabecera' },
-          crear('div', {}, crear('div', { clase: 'item-titulo', texto: gestion ? `${o.donante}: ${titulo.toLowerCase()}` : titulo }),
-            crear('div', { clase: 'item-detalle', texto: `${o.metodo} · ${o.estado === 'RECIBIDA' ? 'entregada' : 'para el'} ${fechaLarga(o.fecha_entrega)}` })),
-          crear('span', { clase: `badge b-${o.estado}`, texto: ESTADOS[o.estado] }));
-        const item = crear('div', { clase: 'item' }, cab);
-        if (o.descripcion) item.append(crear('div', { clase: 'item-detalle', texto: o.descripcion }));
-        if (gestion && (o.correo || o.telefono)) item.append(crear('div', { clase: 'item-detalle', texto: `Contacto: ${[o.correo, o.telefono].filter(Boolean).join(' · ')}` }));
-        if (o.respuesta) item.append(crear('div', { clase: 'item-respuesta', texto: `Respuesta de Administración: ${o.respuesta}` }));
-        return item;
+        tabla($('lista-mis-visitas'), ['Residente', 'Fecha y hora', 'Personas', 'Estado', ''], items.map(v => [
+          doble(v.residente, v.relacion),
+          cuando(v.fecha, v.hora),
+          personas(v),
+          estadoConRespuesta(v),
+          ['PENDIENTE', 'CONFIRMADA'].includes(v.estado) && v.fecha >= estado.s.hoy
+            ? boton('Cancelar', 'peligro', b => accion(b, `/visitas/${v.id_visita}/cancelar`, {}, 'Visita cancelada.', cargarMisVisitas,
+                { titulo: 'Cancelar visita', texto: `¿Cancelar la visita a ${v.residente} del ${fechaCorta(v.fecha)}?`, aceptar: 'Sí, cancelar visita' }))
+            : ''
+        ]), 'Todavía no ha programado visitas.');
       }
 
       async function cargarMisDonaciones() {
         const { items } = await api('/donaciones');
-        const lista = $('lista-mis-donaciones');
-        if (!items.length) { lista.replaceChildren(vacio('Todavía no ha registrado donaciones.')); return; }
-        lista.replaceChildren(...items.map(o => {
-          const item = itemDonacion(o, false);
-          if (o.estado === 'PENDIENTE') {
-            const b = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Cancelar' });
-            b.addEventListener('click', () => accion(b, `/donaciones/${o.id_ofrecimiento}/cancelar`, {}, 'Donación cancelada.', cargarMisDonaciones));
-            item.append(crear('div', { clase: 'item-acciones' }, b));
-          }
-          return item;
-        }));
+        tabla($('lista-mis-donaciones'), ['Donación', 'Fecha', 'Estado', ''], items.map(o => [
+          doble(donacionTexto(o), [o.metodo, o.descripcion].filter(Boolean).join(' · ')),
+          mayus(fechaCorta(o.fecha_entrega)),
+          estadoConRespuesta(o),
+          o.estado === 'PENDIENTE'
+            ? boton('Cancelar', 'peligro', b => accion(b, `/donaciones/${o.id_ofrecimiento}/cancelar`, {}, 'Donación cancelada.', cargarMisDonaciones,
+                { titulo: 'Cancelar donación', texto: '¿Cancelar esta donación? La Fundación ya no la esperará.', aceptar: 'Sí, cancelar donación' }))
+            : ''
+        ]), 'Todavía no ha registrado donaciones.');
       }
 
-      async function accion(boton, ruta, datos, exito, recargar) {
+      async function accion(boton, ruta, datos, exito, recargar, pregunta) {
+        if (pregunta && !(await fmConfirmar(pregunta.texto, pregunta))) return;
         boton.disabled = true;
         try {
           await api(ruta, 'POST', datos);
@@ -642,42 +646,51 @@
 
       // ---------------------------------------------------- gestión
 
+      async function rechazar(boton, ruta, quien, recargar, exito) {
+        const motivo = await fmPedirMotivo(`Escriba el motivo; ${quien} lo verá en su cuenta.`,
+          { titulo: 'Rechazar', etiqueta: 'Motivo del rechazo', aceptar: 'Rechazar', minimo: 5, maximo: 300 });
+        if (motivo === null) return;
+        await accion(boton, ruta, { estado: 'RECHAZADA', respuesta: motivo }, exito, recargar);
+      }
+
       async function cargarGVisitas() {
         const { items } = await api('/gestion/visitas?estado=PENDIENTE');
-        const lista = $('lista-g-visitas');
-        if (!items.length) { lista.replaceChildren(vacio('No hay visitas esperando confirmación.')); return; }
-        lista.replaceChildren(...items.map(v => {
-          const item = itemVisita(v, true);
-          const msg = crear('input', { placeholder: 'Mensaje para el visitante (obligatorio si rechaza)', maxlength: '300', 'aria-label': 'Mensaje para el visitante' });
-          const ok = crear('button', { type: 'button', clase: 'btn pequeno', texto: 'Confirmar' });
-          const no = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Rechazar' });
-          ok.addEventListener('click', () => accion(ok, `/gestion/visitas/${v.id_visita}`, { estado: 'CONFIRMADA', respuesta: msg.value.trim() }, 'Visita confirmada.', cargarGVisitas));
-          no.addEventListener('click', () => accion(no, `/gestion/visitas/${v.id_visita}`, { estado: 'RECHAZADA', respuesta: msg.value.trim() }, 'Visita rechazada.', cargarGVisitas));
-          item.append(crear('div', { clase: 'item-acciones' }, msg, ok, no));
-          return item;
-        }));
+        tabla($('lista-g-visitas'), ['Visitante', 'Residente', 'Fecha y hora', 'Personas', 'Nota', 'Acciones'], items.map(v => [
+          doble(v.visitante, contacto(v)),
+          doble(v.residente, v.relacion),
+          cuando(v.fecha, v.hora),
+          personas(v),
+          v.nota || '—',
+          botones(
+            boton('Confirmar', '', b => accion(b, `/gestion/visitas/${v.id_visita}`, { estado: 'CONFIRMADA', respuesta: '' }, 'Visita confirmada.', cargarGVisitas,
+              { titulo: 'Confirmar visita', texto: `¿Confirmar la visita de ${v.visitante} el ${fechaCorta(v.fecha)} a las ${v.hora}?`, aceptar: 'Sí, confirmar', peligro: false })),
+            boton('Rechazar', 'peligro', b => rechazar(b, `/gestion/visitas/${v.id_visita}`, 'el visitante', cargarGVisitas, 'Visita rechazada.')))
+        ]), 'No hay visitas esperando confirmación.');
       }
 
       async function cargarGProximas() {
         const { items } = await api('/gestion/visitas?estado=PROXIMAS');
-        const lista = $('lista-g-proximas');
-        lista.replaceChildren(...(items.length ? items.map(v => itemVisita(v, true)) : [vacio('No hay visitas confirmadas próximamente.')]));
+        tabla($('lista-g-proximas'), ['Visitante', 'Residente', 'Fecha y hora', 'Personas', 'Estado'], items.map(v => [
+          doble(v.visitante, contacto(v)),
+          doble(v.residente, v.relacion),
+          cuando(v.fecha, v.hora),
+          personas(v),
+          insignia(v.estado)
+        ]), 'No hay visitas confirmadas próximamente.');
       }
 
       async function cargarGDonaciones() {
         const { items } = await api('/gestion/donaciones');
-        const lista = $('lista-g-donaciones');
-        if (!items.length) { lista.replaceChildren(vacio('No hay donaciones por recibir.')); return; }
-        lista.replaceChildren(...items.map(o => {
-          const item = itemDonacion(o, true);
-          const msg = crear('input', { placeholder: 'Mensaje para el donante (obligatorio si rechaza)', maxlength: '300', 'aria-label': 'Mensaje para el donante' });
-          const ok = crear('button', { type: 'button', clase: 'btn pequeno', texto: 'Marcar como recibida' });
-          const no = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Rechazar' });
-          ok.addEventListener('click', () => accion(ok, `/gestion/donaciones/${o.id_ofrecimiento}`, { estado: 'RECIBIDA', respuesta: msg.value.trim() }, 'Donación recibida y registrada en Control de donaciones.', cargarGDonaciones));
-          no.addEventListener('click', () => accion(no, `/gestion/donaciones/${o.id_ofrecimiento}`, { estado: 'RECHAZADA', respuesta: msg.value.trim() }, 'Donación rechazada.', cargarGDonaciones));
-          item.append(crear('div', { clase: 'item-acciones' }, msg, ok, no));
-          return item;
-        }));
+        tabla($('lista-g-donaciones'), ['Donante', 'Donación', 'Detalle', 'Fecha', 'Acciones'], items.map(o => [
+          doble(o.donante, contacto(o)),
+          doble(donacionTexto(o), o.metodo),
+          o.descripcion || '—',
+          mayus(fechaCorta(o.fecha_entrega)),
+          botones(
+            boton('Recibida', '', b => accion(b, `/gestion/donaciones/${o.id_ofrecimiento}`, { estado: 'RECIBIDA', respuesta: '' }, 'Donación recibida y registrada en Control de donaciones.', cargarGDonaciones,
+              { titulo: 'Marcar como recibida', texto: `¿Confirmar que se recibió la donación de ${o.donante}? Quedará registrada en Control de donaciones.`, aceptar: 'Sí, se recibió', peligro: false })),
+            boton('Rechazar', 'peligro', b => rechazar(b, `/gestion/donaciones/${o.id_ofrecimiento}`, 'el donante', cargarGDonaciones, 'Donación rechazada.')))
+        ]), 'No hay donaciones por recibir.');
       }
 
       function cargarFormHorario() {
@@ -739,7 +752,8 @@
             crear('small', { texto: `${rangoAviso(a)} · ${a.estado === 'RETIRADO' ? 'Retirado' : (vigente ? 'Publicado' : 'Finalizado')} · ${a.autor || ''}` }));
           if (vigente) {
             const quitar = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Retirar' });
-            quitar.addEventListener('click', () => accion(quitar, `/gestion/avisos/${a.id}/retirar`, {}, 'Aviso retirado.', async () => { await cargarGAvisos(); await cargarAvisosVigentes(); }));
+            quitar.addEventListener('click', () => accion(quitar, `/gestion/avisos/${a.id}/retirar`, {}, 'Aviso retirado.', async () => { await cargarGAvisos(); await cargarAvisosVigentes(); },
+              { titulo: 'Retirar aviso', texto: `¿Retirar el aviso "${a.titulo}"? Los visitantes dejarán de verlo.`, aceptar: 'Sí, retirar' }));
             item.append(crear('div', { clase: 'item-acciones' }, quitar));
           }
           return item;
@@ -820,7 +834,6 @@
         if (esVisitante && nombre) $('saludo-titulo').textContent = `Hola, ${nombre}`;
         if (!esVisitante) {
           $('saludo-texto').textContent = 'Confirme las visitas y donaciones de los visitantes.';
-          document.querySelector('.bienvenida').classList.add('compacta');
         }
         document.querySelector('[data-ir="visitas"]').hidden = !s.solicita_visitas;
         document.querySelector('[data-ir="donaciones"]').hidden = !s.ofrece_donaciones;

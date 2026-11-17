@@ -85,3 +85,68 @@ def test_editar_residente_valida_y_guarda(cliente, monkeypatch):
     assert client.put('/api/residentes/1', json=datos).status_code == 403  # sin token CSRF
     r = client.put('/api/residentes/1', json=dict(datos, estado='OTRO'), headers={'X-CSRF-Token': 'token'})
     assert r.status_code == 400
+
+
+def test_resumen_de_habitaciones(cliente, monkeypatch):
+    client, _ = cliente
+    filas = [dict(FILAS[0], habitacion='101'), dict(FILAS[1], habitacion='102'),
+             dict(FILAS[0], codigo_paciente=3, nombre_completo='Egresado', habitacion='103', estado='EGRESADO')]
+    monkeypatch.setattr(api, 'rows', lambda cur, sql: filas)
+    datos = client.get('/api/residentes').json
+    assert datos['resumen']['habitaciones_total'] == 20
+    assert datos['resumen']['habitaciones_libres'] == 18  # quien egresó deja libre la 103
+    ocupadas = {h['numero']: h['ocupada_por'] for h in datos['habitaciones']}
+    assert ocupadas['101'] == 'María Eugenia Solano Rojas' and ocupadas['103'] is None
+
+
+def test_validar_habitacion():
+    hoy = date(2026, 11, 16)
+    base = {'nombre_completo': 'Ana Lucía Mora Solís', 'identificacion': '105550333', 'estado': 'ACTIVO'}
+    assert api.validar(dict(base, habitacion='205'), hoy)['habitacion'] == '205'
+    with pytest.raises(DomainError):
+        api.validar(dict(base, habitacion='999'), hoy)
+    assert api.validar(dict(base, habitacion='205', estado='EGRESADO'), hoy)['habitacion'] is None
+
+
+def _cliente_registro(cliente, monkeypatch, respuestas):
+    client, permisos = cliente
+    guardado = {'sql': []}
+
+    class Cur:
+        connection = type('C', (), {'commit': lambda self: guardado.setdefault('commit', True)})()
+
+        def execute(self, sql, **params):
+            guardado['sql'].append(sql)
+            guardado.update(params)
+
+    @contextmanager
+    def db():
+        yield Cur(), {'id_usuario': 1, 'permisos': permisos}
+
+    consultas = iter(respuestas)
+    monkeypatch.setattr(api, 'db', db)
+    monkeypatch.setattr(api, 'rows', lambda cur, sql, **p: next(consultas))
+    monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
+    with client.session_transaction() as sesion:
+        sesion['roles_csrf'] = 'token'
+    return client, permisos, guardado
+
+
+NUEVO = {'nombre_completo': 'Ana Lucía Mora Solís', 'identificacion': '105550333', 'fecha_nacimiento': '1945-03-02',
+         'genero': 'Femenino', 'estado': 'ACTIVO', 'habitacion': '205'}
+
+
+def test_registrar_residente_con_habitacion(cliente, monkeypatch):
+    client, permisos, guardado = _cliente_registro(cliente, monkeypatch, [[], [], [{'siguiente': 17}]])
+    assert client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'}).status_code == 403
+    permisos.add('residentes.crear')
+    r = client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'})
+    assert r.status_code == 201 and r.json['codigo'] == 17
+    assert guardado['habitacion'] == '205' and guardado['codigo_paciente'] == 17 and guardado['commit']
+
+
+def test_no_registra_en_habitacion_ocupada(cliente, monkeypatch):
+    client, permisos, _ = _cliente_registro(cliente, monkeypatch, [[], [{'nombre_completo': 'Otra persona'}]])
+    permisos.add('residentes.crear')
+    r = client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'})
+    assert r.status_code == 409 and 'ocupada' in r.json['error']

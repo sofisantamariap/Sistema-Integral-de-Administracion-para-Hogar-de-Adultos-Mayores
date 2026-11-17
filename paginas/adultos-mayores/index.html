@@ -295,6 +295,15 @@
     .topbar{ padding: 16px 20px; }
     main{ padding: 28px 20px 40px; }
   }
+  .layout-form { grid-template-columns: minmax(0, 1fr) !important; max-width: 920px; }
+  .mensaje-registro { max-width: 920px; margin: 0 0 18px; padding: 13px 16px; border-radius: 12px; font-weight: 600; }
+  .mensaje-registro.error { background: #fff1f1; color: #a53b3b; border: 1px solid #f0afaf; }
+  .mensaje-registro.exito { background: #e9f8ef; color: #2a7b52; border: 1px solid #8dd3a8; }
+  .ayuda { color: #6b8291; font-size: .8rem; }
+  .btn-primario:disabled { opacity: .6; cursor: wait; }
+  .encabezado-main .btn-secundario { white-space: nowrap; }
+  .encabezado-main .btn-secundario svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .boton-icono { display: none !important; }
 </style>
 <link rel="stylesheet" href="../../assets/css/menu-unificado.css">
 </head>
@@ -325,7 +334,7 @@
         </button>
         <div class="subitems">
           <a class="subitem activo" href="../adultos-mayores/index.html">Registrar residente</a>
-          <a class="subitem" href="../dashboard/index.html">Listado y expedientes</a>
+          <a class="subitem" href="listado.html">Listado y expedientes</a>
         </div>
       </div>
 
@@ -407,151 +416,182 @@
     <main>
       <div class="encabezado-main">
         <div>
-          <div class="eyebrow">Módulo 1</div>
-          <h1>Registrar adulto mayor</h1>
-          <p>Completá la información del nuevo residente</p>
+          <h1>Registrar residente</h1>
+          <p>Complete los datos del nuevo adulto mayor y asígnele una habitación.</p>
         </div>
-        <a class="btn-secundario" href="../dashboard/index.html">
+        <a class="btn-secundario" href="listado.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
           Volver al listado
         </a>
       </div>
 
-      <form id="formResidente">
+      <div id="mensaje-registro" class="mensaje-registro" role="status" aria-live="polite" hidden></div>
+
+      <form id="formResidente" novalidate>
         <div class="layout-form">
           <div>
-            <!-- Sección 1: Información personal -->
             <div class="tarjeta-form">
               <h2><span class="num-seccion">1</span> Información personal</h2>
-              <p class="desc-seccion">Datos básicos de identificación del residente</p>
               <div class="grid-campos">
-                <div class="campo">
+                <div class="campo full">
                   <label for="nombre">Nombre completo</label>
-                  <input type="text" id="nombre" required>
+                  <input type="text" id="nombre" name="nombre_completo" maxlength="150" required>
                 </div>
                 <div class="campo">
                   <label for="cedula">Cédula</label>
-                  <input type="text" id="cedula" required>
+                  <input type="text" id="cedula" name="identificacion" maxlength="30" required>
                 </div>
                 <div class="campo">
                   <label for="nacimiento">Fecha de nacimiento</label>
-                  <input type="date" id="nacimiento" required>
+                  <input type="date" id="nacimiento" name="fecha_nacimiento" required>
                 </div>
                 <div class="campo">
-                  <label for="sexo">Sexo</label>
-                  <select id="sexo">
-                    <option value="">Seleccionar...</option>
+                  <label for="sexo">Género</label>
+                  <select id="sexo" name="genero">
+                    <option value="">Seleccione…</option>
                     <option>Femenino</option>
                     <option>Masculino</option>
                   </select>
                 </div>
-                <div class="campo full">
-                  <label for="condiciones">Condiciones de salud relevantes <span class="opcional">(opcional)</span></label>
-                  <textarea id="condiciones"></textarea>
+                <div class="campo">
+                  <label for="civil">Estado civil <span class="opcional">(opcional)</span></label>
+                  <select id="civil" name="estado_civil">
+                    <option value=""></option><option>Soltera</option><option>Soltero</option><option>Casada</option><option>Casado</option>
+                    <option>Divorciada</option><option>Divorciado</option><option>Viuda</option><option>Viudo</option><option>Unión libre</option>
+                  </select>
+                </div>
+                <div class="campo">
+                  <label for="sangre">Tipo de sangre <span class="opcional">(opcional)</span></label>
+                  <select id="sangre" name="tipo_sangre">
+                    <option value=""></option><option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+                    <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+                  </select>
+                </div>
+                <div class="campo">
+                  <label for="nacionalidad">Nacionalidad</label>
+                  <input type="text" id="nacionalidad" name="nacionalidad" maxlength="60" value="Costarricense">
                 </div>
               </div>
             </div>
 
-            <!-- Sección 2: Ingreso y habitación -->
             <div class="tarjeta-form">
-              <h2><span class="num-seccion">2</span> Ingreso y habitación</h2>
-              <p class="desc-seccion">Fecha de ingreso y ubicación dentro de la fundación</p>
+              <h2><span class="num-seccion">2</span> Habitación y estado</h2>
               <div class="grid-campos">
                 <div class="campo">
-                  <label for="ingreso">Fecha de ingreso</label>
-                  <input type="date" id="ingreso" required>
+                  <label for="habitacion">Habitación</label>
+                  <select id="habitacion" name="habitacion">
+                    <option value="">Cargando habitaciones…</option>
+                  </select>
+                  <small class="ayuda" id="ayuda-habitacion"></small>
                 </div>
                 <div class="campo">
-                  <label for="habitacion">Habitación asignada</label>
-                  <select id="habitacion" required>
-                    <option value="">Habitaciones disponibles no configuradas</option>
-                  </select>
-                </div>
-                <div class="campo full">
-                  <label>Estado actual</label>
+                  <label>Estado</label>
                   <div class="chips-estado">
-                    <label class="chip-opcion sel-activo">
-                      <input type="radio" name="estado" checked> Activo
-                    </label>
-                    <label class="chip-opcion sel-observacion">
-                      <input type="radio" name="estado"> En observación
-                    </label>
-                    <label class="chip-opcion sel-egresado">
-                      <input type="radio" name="estado"> Egresado
-                    </label>
+                    <label class="chip-opcion sel-activo"><input type="radio" name="estado" value="ACTIVO" checked> Activo</label>
+                    <label class="chip-opcion sel-observacion"><input type="radio" name="estado" value="EN OBSERVACIÓN"> En observación</label>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Sección 3: Familiar de contacto -->
             <div class="tarjeta-form">
-              <h2><span class="num-seccion">3</span> Contacto de familiares</h2>
-              <p class="desc-seccion">Persona a quien contactar en caso de emergencia</p>
+              <h2><span class="num-seccion">3</span> Contacto</h2>
               <div class="grid-campos">
                 <div class="campo">
-                  <label for="familiar-nombre">Nombre del familiar</label>
-                  <input type="text" id="familiar-nombre">
+                  <label for="telefono">Teléfono de contacto <span class="opcional">(opcional)</span></label>
+                  <input type="tel" id="telefono" name="telefono" maxlength="20">
                 </div>
                 <div class="campo">
-                  <label for="parentesco">Parentesco</label>
-                  <input type="text" id="parentesco">
+                  <label for="correo">Correo <span class="opcional">(opcional)</span></label>
+                  <input type="email" id="correo" name="correo" maxlength="120">
                 </div>
-                <div class="campo">
-                  <label for="telefono-familiar">Teléfono</label>
-                  <input type="tel" id="telefono-familiar">
-                </div>
-                <div class="campo">
-                  <label for="correo-familiar">Correo <span class="opcional">(opcional)</span></label>
-                  <input type="email" id="correo-familiar">
+                <div class="campo full">
+                  <label for="direccion">Dirección <span class="opcional">(opcional)</span></label>
+                  <input type="text" id="direccion" name="direccion" maxlength="250">
                 </div>
               </div>
             </div>
 
             <div class="barra-acciones">
-              <a class="btn-secundario" href="../dashboard/index.html">Cancelar</a>
-              <button type="submit" class="btn-primario">
+              <a class="btn-secundario" href="listado.html">Cancelar</a>
+              <button type="submit" class="btn-primario" id="guardar-residente">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
                 Guardar residente
               </button>
-            </div>
-          </div>
-
-          <!-- Panel lateral -->
-          <div class="panel-lateral-form">
-            <div class="tarjeta-foto">
-              <div class="subir-foto">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>
-                <span class="distintivo">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
-                </span>
-              </div>
-              <p style="font-weight:600;color:var(--texto);margin-bottom:2px;">Foto del residente</p>
-              <p style="margin-top:0;">JPG o PNG, máx. 5MB</p>
-              <button type="button" class="btn-subir">Subir fotografía</button>
-            </div>
-
-            <div class="tarjeta-tip">
-              <div class="icono-tip">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-              </div>
-              <p>Verificá que la cédula y el nombre coincidan con el documento de identidad antes de guardar. Esta información se usará para generar el expediente del residente.</p>
             </div>
           </div>
         </div>
       </form>
     </main>
   </div>
-
   <script defer src="../../assets/js/app.js"></script>
   <script>
-    document.getElementById('formResidente').addEventListener('submit', function(e){
-      e.preventDefault();
-      // Aquí se conecta después con el backend (Python) vía fetch/POST.
-      alert('El formulario todavía no está conectado a un endpoint de adultos mayores. No se guardó ningún dato.');
-    });
-  </script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    let csrf = '';
 
+    function mensaje(texto, tipo) {
+      const caja = $('mensaje-registro');
+      caja.textContent = texto;
+      caja.className = 'mensaje-registro ' + (tipo || 'error');
+      caja.hidden = !texto;
+      if (texto) caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function cargarHabitaciones() {
+      const select = $('habitacion');
+      try {
+        const r = await fetch('/api/residentes/habitaciones', { headers: { Accept: 'application/json' } });
+        const datos = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(datos.error || 'No se pudieron cargar las habitaciones.');
+        csrf = datos.csrf || '';
+        const libres = datos.habitaciones.filter(h => !h.ocupada_por);
+        select.replaceChildren(new Option('Sin habitación por ahora', ''),
+          ...libres.map(h => new Option(`Habitación ${h.numero}`, h.numero)));
+        if (libres.length) select.value = libres[0].numero;
+        $('ayuda-habitacion').textContent = libres.length
+          ? `${libres.length} de ${datos.habitaciones.length} habitaciones libres.`
+          : 'No hay habitaciones libres en este momento.';
+      } catch (error) {
+        select.replaceChildren(new Option('Sin habitación por ahora', ''));
+        mensaje(error.message);
+      }
+    }
+
+    async function guardar(evento) {
+      evento.preventDefault();
+      const form = $('formResidente');
+      const datos = Object.fromEntries(new FormData(form));
+      if (!datos.nombre_completo.trim()) return mensaje('Escriba el nombre completo.');
+      if (!datos.identificacion.trim()) return mensaje('Escriba la cédula.');
+      if (!datos.fecha_nacimiento) return mensaje('Indique la fecha de nacimiento.');
+      const boton = $('guardar-residente');
+      boton.disabled = true;
+      try {
+        const r = await fetch('/api/residentes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify(datos)
+        });
+        const resultado = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(resultado.error || 'No se pudo guardar el residente.');
+        const habitacion = datos.habitacion ? ` en la habitación ${datos.habitacion}` : '';
+        mensaje(`Se registró a ${datos.nombre_completo}${habitacion}.`, 'exito');
+        form.reset();
+        await cargarHabitaciones();
+      } catch (error) {
+        mensaje(error.message);
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('formResidente').addEventListener('submit', guardar);
+      cargarHabitaciones();
+    });
+  })();
+  </script>
 <script src="../../assets/js/menu-unificado.js"></script>
 </body>
 </html>

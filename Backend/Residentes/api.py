@@ -22,7 +22,12 @@ bp = Blueprint('residentes', __name__, url_prefix='/api/residentes')
 TZ = ZoneInfo('America/Costa_Rica')
 CONSULTAR = 'residentes.consultar'
 MODIFICAR = 'residentes.modificar'
+CREAR = 'residentes.crear'
 MAX_RESULTADOS = 500
+
+# Habitaciones de la Fundación: 10 en el primer piso (101-110) y 10 en el segundo (201-210),
+# una persona por habitación. Quien egresa deja libre su habitación.
+HABITACIONES = tuple(f'{piso}{numero:02d}' for piso in (1, 2) for numero in range(1, 11))
 
 
 @contextmanager
@@ -79,7 +84,7 @@ def listar():
         if CONSULTAR not in actor['permisos']:
             raise DomainError('No tiene permiso para ver los residentes.', 403)
         filas = rows(cur, f'''SELECT codigo_paciente, nombre_completo, identificacion, fecha_nacimiento, edad,
-                genero, nacionalidad, direccion, telefono, correo, estado_civil, tipo_sangre, estado
+                genero, nacionalidad, direccion, telefono, correo, estado_civil, tipo_sangre, estado, habitacion
             FROM adultos_mayores ORDER BY nombre_completo FETCH FIRST {MAX_RESULTADOS} ROWS ONLY''')
     puede_editar = MODIFICAR in actor['permisos']
     items = []
@@ -99,6 +104,7 @@ def listar():
             'estado_civil': f['estado_civil'],
             'tipo_sangre': f['tipo_sangre'],
             'estado': estado_legible(f['estado']),
+            'habitacion': f.get('habitacion'),
         })
     edades = [i['edad'] for i in items if i['edad'] is not None]
     resumen = {
@@ -107,8 +113,34 @@ def listar():
         'observacion': sum(1 for i in items if 'OBSERV' in i['estado']),
         'edad_promedio': round(sum(edades) / len(edades)) if edades else None,
     }
+    habitaciones = ocupacion(items)
+    resumen['habitaciones_total'] = len(HABITACIONES)
+    resumen['habitaciones_libres'] = sum(1 for h in habitaciones if not h['ocupada_por'])
     session.setdefault('roles_csrf', secrets.token_urlsafe(32))
-    return jsonify(items=items, resumen=resumen, puede_editar=puede_editar, csrf=session['roles_csrf'])
+    return jsonify(items=items, resumen=resumen, habitaciones=habitaciones, puede_editar=puede_editar,
+                   puede_registrar=CREAR in actor['permisos'], csrf=session['roles_csrf'])
+
+
+def ocupacion(items):
+    """Cada habitación con el nombre de quien la ocupa (None si está libre)."""
+    ocupadas = {i['habitacion']: i['nombre_completo'] for i in items
+                if i.get('habitacion') and i['estado'] != 'EGRESADO'}
+    return [{'numero': h, 'ocupada_por': ocupadas.get(h)} for h in HABITACIONES]
+
+
+@bp.get('/habitaciones')
+@protected
+def habitaciones_libres():
+    """Habitaciones para el formulario "Registrar residente"."""
+    with db() as (cur, actor):
+        if CREAR not in actor['permisos'] and MODIFICAR not in actor['permisos']:
+            raise DomainError('No tiene permiso para asignar habitaciones.', 403)
+        filas = rows(cur, """SELECT nombre_completo, habitacion, estado FROM adultos_mayores
+            WHERE habitacion IS NOT NULL""")
+    items = [{'nombre_completo': f['nombre_completo'], 'habitacion': f['habitacion'],
+              'estado': estado_legible(f['estado'])} for f in filas]
+    session.setdefault('roles_csrf', secrets.token_urlsafe(32))
+    return jsonify(habitaciones=ocupacion(items), csrf=session['roles_csrf'])
 
 
 # Datos que se pueden corregir desde el listado: (campo, etiqueta, largo máximo, obligatorio).
@@ -116,7 +148,8 @@ CAMPOS = [('nombre_completo', 'Nombre completo', 150, True), ('identificacion', 
           ('genero', 'Género', 20, False), ('nacionalidad', 'Nacionalidad', 60, False),
           ('direccion', 'Dirección', 250, False), ('telefono', 'Teléfono', 20, False),
           ('correo', 'Correo', 120, False), ('estado_civil', 'Estado civil', 30, False),
-          ('tipo_sangre', 'Tipo de sangre', 5, False), ('estado', 'Estado', 30, True)]
+          ('tipo_sangre', 'Tipo de sangre', 5, False), ('estado', 'Estado', 30, True),
+          ('habitacion', 'Habitación', 10, False)]
 ESTADOS = ('ACTIVO', 'EN OBSERVACIÓN', 'EGRESADO')
 TIPOS_SANGRE = ('O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-')
 
@@ -146,7 +179,21 @@ def validar(datos, hoy):
         raise DomainError('Revise la fecha de nacimiento.')
     limpio['fecha_nacimiento'] = nacimiento
     limpio['edad'] = edad(nacimiento, None, hoy) if nacimiento else None
+    if limpio['estado'] == 'EGRESADO':
+        limpio['habitacion'] = None  # al egresar, la habitación queda libre
+    elif limpio['habitacion'] and limpio['habitacion'] not in HABITACIONES:
+        raise DomainError('Seleccione una habitación de la lista.')
     return limpio
+
+
+def revisar_habitacion(cur, datos, codigo=0):
+    if not datos.get('habitacion'):
+        return
+    ocupada = rows(cur, """SELECT nombre_completo FROM adultos_mayores
+        WHERE habitacion = :h AND codigo_paciente <> :c AND UPPER(NVL(estado, 'ACTIVO')) <> 'EGRESADO'""",
+                   h=datos['habitacion'], c=codigo)
+    if ocupada:
+        raise DomainError(f"La habitación {datos['habitacion']} ya está ocupada por {ocupada[0]['nombre_completo']}.", 409)
 
 
 @bp.put('/<int:codigo>')
@@ -163,6 +210,7 @@ def editar(codigo):
             WHERE identificacion = :ced AND codigo_paciente <> :c''', ced=datos['identificacion'], c=codigo)
         if otro:
             raise DomainError('Esa cédula ya pertenece a otro residente.', 409)
+        revisar_habitacion(cur, datos, codigo)
         if datos['edad'] is None:
             datos.pop('edad')
         asignaciones = ', '.join(f'{k} = :{k}' for k in datos)
@@ -171,6 +219,32 @@ def editar(codigo):
                         {'nombre': datos['nombre_completo']})
         cur.connection.commit()
     return jsonify(ok=True)
+
+
+@bp.post('')
+@protected
+def registrar():
+    """Registrar residente: guarda los datos en ADULTOS_MAYORES y le asigna habitación."""
+    hoy = datetime.now(TZ).date()
+    datos = validar(request.get_json(silent=True) or {}, hoy)
+    if not datos['fecha_nacimiento']:
+        raise DomainError('La fecha de nacimiento es obligatoria.')
+    with db() as (cur, actor):
+        if CREAR not in actor['permisos']:
+            raise DomainError('No tiene permiso para registrar residentes.', 403)
+        cur.execute('LOCK TABLE adultos_mayores IN EXCLUSIVE MODE WAIT 5')
+        if rows(cur, 'SELECT codigo_paciente FROM adultos_mayores WHERE identificacion = :ced', ced=datos['identificacion']):
+            raise DomainError('Ya hay un residente registrado con esa cédula.', 409)
+        revisar_habitacion(cur, datos)
+        codigo = int(rows(cur, 'SELECT NVL(MAX(codigo_paciente), 0) + 1 AS siguiente FROM adultos_mayores')[0]['siguiente'])
+        nombres = ', '.join(['codigo_paciente', *datos])
+        valores = ', '.join([':codigo_paciente', *(f':{k}' for k in datos)])
+        cur.execute(f'INSERT INTO adultos_mayores ({nombres}) VALUES ({valores})', codigo_paciente=codigo, **datos)
+        service().audit(cur, actor['id_usuario'], 'ADULTOS_MAYORES', codigo, 'REGISTRAR_RESIDENTE', None,
+                        {'nombre': datos['nombre_completo'], 'habitacion': datos['habitacion']},
+                        'Registro de un residente nuevo')
+        cur.connection.commit()
+    return jsonify(ok=True, codigo=codigo), 201
 
 
 @bp.errorhandler(oracledb.Error)

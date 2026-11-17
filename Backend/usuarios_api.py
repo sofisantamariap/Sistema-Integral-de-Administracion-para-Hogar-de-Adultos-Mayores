@@ -7,9 +7,10 @@ También atiende las solicitudes de cuenta que llegan desde la pantalla "Crear c
 """
 
 import re
+import secrets
 
 import oracledb
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, session
 from flask_login import current_user, login_required
 from werkzeug.security import generate_password_hash
 
@@ -39,6 +40,31 @@ usuarios_api_bp = Blueprint("usuarios_api", __name__, url_prefix="/api/usuarios"
 def init_app(app):
     """Conecta esta API con la app Flask principal."""
     app.register_blueprint(usuarios_api_bp)
+
+
+@usuarios_api_bp.before_request
+def _exigir_csrf():
+    """Toda escritura debe traer el token de la sesión (evita peticiones desde otros sitios)."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return None
+    esperado = session.get("roles_csrf", "")
+    recibido = request.headers.get("X-CSRF-Token", "")
+    if not esperado or not secrets.compare_digest(esperado, recibido):
+        return jsonify({"ok": False, "error": "La sesión de edición caducó. Recargue la página."}), 403
+    return None
+
+
+def _es_administrador(cursor, id_usuario):
+    cursor.execute("""SELECT 1 FROM USUARIOS_ROLES ur JOIN ROLES r ON r.ID_ROL = ur.ID_ROL
+        WHERE ur.ID_USUARIO = :u AND UPPER(r.NOMBRE_ROL) = :rol AND r.ESTADO = 'ACTIVO'""",
+                   u=id_usuario, rol=cuentas.ROL_RESERVADO)
+    return cursor.fetchone() is not None
+
+
+def _proteger_administradores(cursor, id_objetivo):
+    """Solo una administradora puede modificar o desactivar la cuenta de otra administradora."""
+    if _es_administrador(cursor, id_objetivo) and not _es_administrador(cursor, actor_id()):
+        raise DomainError("Solo Administración puede modificar una cuenta de administrador.", 403)
 
 
 def _fila_a_usuario(fila):
@@ -89,10 +115,13 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
         return None, "El formato del correo no es válido."
     if not nombre_usuario:
         return None, "El nombre de usuario es obligatorio."
-    if requerir_contrasena and len(contrasena) < 6:
-        return None, "La contraseña debe tener al menos 6 caracteres."
-    if contrasena and len(contrasena) < 6:
-        return None, "La contraseña debe tener al menos 6 caracteres."
+    if len(nombre_completo) > 120 or len(identificacion) > 30 or len(correo) > 150 \
+            or len(telefono) > 30 or len(nombre_usuario) > 50:
+        return None, "Alguno de los datos es demasiado largo."
+    if requerir_contrasena and not contrasena:
+        return None, cuentas.REGLA_CONTRASENA
+    if contrasena and cuentas.error_contrasena(contrasena):
+        return None, cuentas.error_contrasena(contrasena)
 
     return {
         "nombre_completo": nombre_completo,
@@ -127,6 +156,7 @@ def listar_usuarios():
     try:
         with obtener_conexion() as conexion:
             with conexion.cursor() as cursor:
+                service().require(cursor, actor_id(), "usuarios.consultar")
                 cursor.execute(
                     """
                     SELECT u.ID_USUARIO, u.NOMBRE_COMPLETO, u.IDENTIFICACION, u.CORREO,
@@ -177,6 +207,11 @@ def crear_usuario():
             if not fila_rol:
                 return jsonify({"ok": False, "error": "El rol seleccionado no existe o está inactivo."}), 400
             id_rol = fila_rol[0]
+            with conexion.cursor() as cursor:
+                # Dar un rol es un permiso aparte; crear otra cuenta de administrador, solo Administración.
+                service().require(cursor, actor_id(), "usuarios.roles")
+                if datos["rol"].upper() == cuentas.ROL_RESERVADO and not _es_administrador(cursor, actor_id()):
+                    raise DomainError("Solo Administración puede crear cuentas de administrador.", 403)
 
             with conexion.cursor() as cursor:
                 nuevo_id = cursor.var(int)
@@ -234,6 +269,9 @@ def modificar_usuario(id_usuario):
                     return jsonify({"ok": False, "error": "El usuario no existe."}), 404
 
             with conexion.cursor() as cursor:
+                _proteger_administradores(cursor, id_usuario)
+                if datos["rol"].upper() == cuentas.ROL_RESERVADO and not _es_administrador(cursor, actor_id()):
+                    raise DomainError("Solo Administración puede asignar el rol de administrador.", 403)
                 cursor.execute("SELECT ESTADO FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
                 if cursor.fetchone()[0] != datos['estado']:
                     service().require(cursor, actor_id(), 'usuarios.desactivar')
@@ -330,6 +368,7 @@ def cambiar_estado(id_usuario):
                 if not cursor.fetchone():
                     return jsonify({"ok": False, "error": "El usuario no existe."}), 404
             with conexion.cursor() as cursor:
+                _proteger_administradores(cursor, id_usuario)
                 cursor.execute(
                     "UPDATE USUARIOS SET ESTADO = :estado WHERE ID_USUARIO = :id",
                     estado=nuevo_estado,
@@ -484,6 +523,8 @@ def aprobar_solicitud(id_solicitud):
                 fila_rol = cursor.fetchone()
                 if not fila_rol:
                     return jsonify({"ok": False, "error": "El rol seleccionado no existe o está inactivo."}), 400
+                if fila_rol[1].upper() == cuentas.ROL_RESERVADO and not _es_administrador(cursor, actor_id()):
+                    raise DomainError("Solo Administración puede aprobar el rol de administrador.", 403)
                 id_usuario = fila[9]
                 if id_usuario:
                     cursor.execute("SELECT ESTADO FROM USUARIOS WHERE ID_USUARIO = :u", u=id_usuario)

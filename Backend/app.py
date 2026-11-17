@@ -1,10 +1,12 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, redirect, send_from_directory, url_for
 from flask_login import current_user, login_required
 
 import auth
+import seguridad
 import usuarios_api
 from Personal import api as personal_api
 from HorasExtra import api as horas_extra_api
@@ -33,6 +35,13 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = (
     os.getenv("FLASK_ENV") == "production"
 )
+# La sesión se cierra sola después de 2 horas sin usar el sistema.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=2)
+app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+# Nadie puede enviar más de 1 MB en una sola petición.
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+
+seguridad.init_app(app)
 
 auth.init_app(app)
 usuarios_api.init_app(app)
@@ -97,15 +106,19 @@ if __name__ == "__main__":
     from preparar_calculo_salarial import preparar_calculo_salarial
     from preparar_cuentas import preparar_cuentas
     from preparar_visitantes import preparar_visitantes
+    from preparar_residentes import preparar_residentes
     from Personal.cierre import iniciar_cierre
     preparar_personal()
     preparar_horas_extra()
     preparar_calculo_salarial()
     preparar_cuentas()
     preparar_visitantes()
+    preparar_residentes()
     iniciar_cierre(app)
     puerto = int(os.getenv("FLASK_PORT", "5000"))
-    depurar = os.getenv("FLASK_ENV") != "production"
+    # El modo de depuración permite ejecutar código desde el navegador si hay un error:
+    # solo se activa a propósito con FLASK_DEBUG=1, nunca por defecto.
+    depurar = os.getenv("FLASK_DEBUG") == "1"
 
     app.run(
         host="127.0.0.1",

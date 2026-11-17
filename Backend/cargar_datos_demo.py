@@ -390,6 +390,23 @@ def cargar_residentes(cur, reg, hoy):
                 insertar(cur, 'adultos_mayores', datos, 'codigo_paciente')
             reg.avisos.append(f"{r['nombre']}: la tabla no acepta el estado o género original; se guardó como "
                               f"{datos['estado']} / {datos['genero']}.")
+    asignar_habitaciones(cur)
+
+
+def asignar_habitaciones(cur):
+    """Da una habitación libre a cada residente (no egresado) que todavía no tiene una."""
+    if 'habitacion' not in columnas(cur, 'adultos_mayores'):
+        return
+    from Residentes.api import HABITACIONES
+    cur.execute("""SELECT habitacion FROM adultos_mayores
+        WHERE habitacion IS NOT NULL AND UPPER(NVL(estado, 'ACTIVO')) <> 'EGRESADO'""")
+    ocupadas = {fila[0] for fila in cur.fetchall()}
+    libres = [h for h in HABITACIONES if h not in ocupadas]
+    cur.execute("""SELECT codigo_paciente FROM adultos_mayores
+        WHERE habitacion IS NULL AND UPPER(NVL(estado, 'ACTIVO')) <> 'EGRESADO'
+        ORDER BY codigo_paciente""")
+    for (codigo,), habitacion in zip(cur.fetchall(), libres):
+        cur.execute('UPDATE adultos_mayores SET habitacion = :h WHERE codigo_paciente = :c', h=habitacion, c=codigo)
         reg.residentes.append([r['nombre'], r['cedula'], r['nacimiento'], edad, r['genero'], datos['nacionalidad'],
                                r['civil'], r['sangre'], r['telefono'], r['direccion'], datos['estado']])
 
@@ -495,6 +512,8 @@ def main():
     if not os.environ.get('DB_PASSWORD'):
         os.environ['DB_PASSWORD'] = getpass.getpass('Contraseña de Oracle FUNDACION_MARIA: ')
     from conexion import obtener_conexion
+    from preparar_residentes import preparar_residentes
+    preparar_residentes(obtener_conexion)
 
     with obtener_conexion() as conexion:
         reg = cargar(conexion, args.reiniciar_solicitudes, anteriores=filas_anteriores(ARCHIVO_EXCEL))

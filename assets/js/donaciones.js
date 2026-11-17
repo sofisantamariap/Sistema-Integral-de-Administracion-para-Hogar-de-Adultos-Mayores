@@ -59,7 +59,7 @@
           abrirRegistro();
         }));
         if(permisos.has('donaciones.desactivar'))td.append(boton('Anular',async()=>{
-          const motivo=prompt('Motivo de la anulación (mínimo 5 caracteres):');if(motivo===null)return;
+          const motivo=await fmPedirMotivo(`¿Anular la donación de ${item.donante||'este donante'}? Se conserva en el historial.`,{titulo:'Anular donación',etiqueta:'Motivo de la anulación',aceptar:'Sí, anular'});if(motivo===null)return;
           await api('/'+item.id_donacion+'/anular','POST',{motivo});await cargar();aviso('Donación anulada. Se conserva su historial.');
         },'btn-tabla peligro'));
       }

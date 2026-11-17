@@ -667,7 +667,7 @@
           </button>
           <div class="subitems">
             <a class="item-menu" href="dashboard.html">Dashboard</a>
-            <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
+            <a class="item-menu" href="adultos-mayores/listado.html">Adultos mayores · listado</a>
             <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
             <a class="item-menu" href="horas-extra.html">Horas extra · aprobación</a>
           </div>
@@ -1309,7 +1309,7 @@
       }
 
       async function desactivar(item) {
-        if (!window.confirm(`¿Desactivar la solicitud de ${item.colaborador} del ${formato.fecha(item.fecha)}?`)) return;
+        if (!(await fmConfirmar(`¿Desactivar la solicitud de ${item.colaborador} del ${formato.fecha(item.fecha)}? Queda guardada en el historial.`, { titulo: 'Desactivar solicitud', aceptar: 'Sí, desactivar' }))) return;
         await HE.api(`/registros/${item.id}`, 'DELETE');
         mostrarAviso('La solicitud fue desactivada y se conserva en el historial.', 'exito');
         await cargarRegistros();

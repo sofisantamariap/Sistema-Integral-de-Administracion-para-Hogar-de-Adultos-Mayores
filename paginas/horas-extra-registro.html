@@ -168,7 +168,7 @@
           </button>
           <div class="subitems">
             <a class="item-menu" href="dashboard.html">Dashboard</a>
-            <a class="item-menu" href="dashboard/index.html">Adultos mayores · listado</a>
+            <a class="item-menu" href="adultos-mayores/listado.html">Adultos mayores · listado</a>
             <a class="item-menu" href="adultos-mayores/index.html">Adultos mayores · registro</a>
             <a class="item-menu" href="horas-extra.html">Horas extra · aprobación</a>
             <a class="item-menu" href="horas-extra-registro.html">Horas extra · registro</a>
@@ -448,7 +448,7 @@
       }
 
       async function desactivar(item) {
-        if (!window.confirm(`¿Desactivar la solicitud del ${formato.fecha(item.fecha)} (${formato.horas(item.horas)})?`)) return;
+        if (!(await fmConfirmar(`¿Desactivar la solicitud del ${formato.fecha(item.fecha)} (${formato.horas(item.horas)})? Queda guardada en el historial.`, { titulo: 'Desactivar solicitud', aceptar: 'Sí, desactivar' }))) return;
         await HE.api(`/registros/${item.id}`, 'DELETE');
         if (estado.editando === item.id) limpiarFormulario();
         mostrarAviso('La solicitud fue desactivada y se conserva en el historial.', 'exito');

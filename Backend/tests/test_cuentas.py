@@ -171,6 +171,13 @@ def solicitud(**cambios):
     return datos
 
 
+
+def api_post(client, url, json):
+    """Escrituras de la API de usuarios: llevan el token CSRF de la sesión."""
+    with client.session_transaction() as estado:
+        token = estado.setdefault('roles_csrf', 'token-de-prueba')
+    return client.post(url, json=json, headers={'X-CSRF-Token': token})
+
 def test_formulario_ofrece_roles_activos_sin_administrador(sistema):
     client, _, _ = sistema
     html = client.get('/registro').get_data(as_text=True)
@@ -261,7 +268,7 @@ def test_aprobar_cambia_el_rol_de_la_cuenta(sistema):
     lista = client.get('/api/usuarios/solicitudes').json
     assert len(lista['solicitudes']) == 1 and 'Administrador' in lista['roles']
     sid = lista['solicitudes'][0]['id']
-    r = client.post(f'/api/usuarios/solicitudes/{sid}/aprobar', json={'rol': 'Secretario'})
+    r = api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={'rol': 'Secretario'})
     assert r.status_code == 200 and r.json['rol'] == 'Secretario'
     assert 'Listado de residentes' in r.json['secciones'] and 'Mis horas extra' in r.json['secciones']
     (uid, _), roles = cuenta(ruta)
@@ -270,7 +277,7 @@ def test_aprobar_cambia_el_rol_de_la_cuenta(sistema):
         assert con.execute('SELECT estado, id_usuario_creado FROM solicitudes_cuenta').fetchone() == ('APROBADA', uid)
         assert con.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0] == 2  # no duplica la cuenta
     assert servicio.auditado
-    assert client.post(f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 409
+    assert api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 409
     lista = client.get('/api/usuarios/solicitudes').json
     assert lista['solicitudes'] == []
     (atendida,) = lista['atendidas']  # queda en el historial como aprobada, con lo que puede ver
@@ -285,8 +292,8 @@ def test_rechazar_deja_visitante_y_avisa(sistema):
     como_admin(client)
     sid = client.get('/api/usuarios/solicitudes').json['solicitudes'][0]['id']
     servicio.permisos = {'usuarios.crear'}
-    assert client.post(f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 403
-    assert client.post(f'/api/usuarios/solicitudes/{sid}/rechazar', json={'observacion': 'No labora en la Fundación'}).status_code == 200
+    assert api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 403
+    assert api_post(client, f'/api/usuarios/solicitudes/{sid}/rechazar', json={'observacion': 'No labora en la Fundación'}).status_code == 200
     assert cuenta(ruta)[1] == ['Visitante']
     lista = client.get('/api/usuarios/solicitudes').json
     assert lista['solicitudes'] == []  # ya no aparece como pendiente
@@ -320,7 +327,7 @@ def test_solicitud_antigua_entra_como_visitante_y_luego_se_aprueba(sistema):
     salir(client)
     como_admin(client)
     sid = client.get('/api/usuarios/solicitudes').json['solicitudes'][0]['id']
-    assert client.post(f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 200
+    assert api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 200
     assert cuenta(ruta, 'antigua')[1] == ['Funcionario']
     with sqlite3.connect(ruta) as con:
         assert con.execute("SELECT COUNT(*) FROM usuarios WHERE nombre_usuario='antigua'").fetchone()[0] == 1
@@ -384,3 +391,64 @@ def test_recuperar_cuenta_inactiva_avisa(sistema):
     token = csrf(client, '/recuperar')
     r = client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'admin@prueba.cr'})
     assert r.status_code == 403 and 'Tu cuenta ha sido inactivada' in r.get_data(as_text=True)
+
+
+# ------------------------------------------------------------------ seguridad
+
+def test_el_codigo_de_recuperacion_no_viaja_en_la_cookie(sistema, monkeypatch):
+    client, _, _ = sistema
+    enviados = []
+    monkeypatch.setattr(auth, '_enviar_codigo_recuperacion', lambda correo, codigo: enviados.append(codigo))
+    token = csrf(client, '/recuperar')
+    client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'admin@prueba.cr'})
+    with client.session_transaction() as estado:
+        assert enviados[0] not in str(dict(estado))
+
+
+def test_el_codigo_se_bloquea_tras_cinco_intentos(sistema, monkeypatch):
+    client, _, _ = sistema
+    enviados = []
+    monkeypatch.setattr(auth, '_enviar_codigo_recuperacion', lambda correo, codigo: enviados.append(codigo))
+    token = csrf(client, '/recuperar')
+    client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'admin@prueba.cr'})
+    malo = '000000' if enviados[0] != '000000' else '111111'
+    datos = {'csrf_token': token, 'accion': 'cambiar_contrasena', 'contrasena': 'Nueva2026', 'confirmar_contrasena': 'Nueva2026'}
+    for _ in range(auth.INTENTOS_POR_CODIGO - 1):
+        assert 'no es válido' in client.post('/recuperar', data=dict(datos, codigo=malo)).get_data(as_text=True)
+    assert 'venció' in client.post('/recuperar', data=dict(datos, codigo=malo)).get_data(as_text=True)
+    # Ni el código correcto sirve después del bloqueo.
+    assert client.post('/recuperar', data=dict(datos, codigo=enviados[0])).status_code == 400
+
+
+def test_recuperar_no_revela_si_el_correo_existe(sistema, monkeypatch):
+    client, _, _ = sistema
+    monkeypatch.setattr(auth, '_enviar_codigo_recuperacion', lambda correo, codigo: None)
+    token = csrf(client, '/recuperar')
+    existe = client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'admin@prueba.cr'})
+    no_existe = client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'nadie@prueba.cr'})
+    assert existe.status_code == no_existe.status_code == 200
+    assert auth.MENSAJE_CODIGO_ENVIADO in no_existe.get_data(as_text=True)
+
+
+def test_login_se_bloquea_tras_cinco_contrasenas_malas(sistema):
+    client, _, _ = sistema
+    for _ in range(5):
+        r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin', 'password': 'Mala1234'})
+        assert r.status_code == 401
+    r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin', 'password': 'Mala1234'})
+    assert r.status_code == 429 and 'Demasiados intentos' in r.get_data(as_text=True)
+
+
+def test_escrituras_de_usuarios_exigen_token(sistema):
+    client, _, _ = sistema
+    como_admin(client)
+    r = client.patch('/api/usuarios/1/estado', json={'activo': False})
+    assert r.status_code == 403
+
+
+@pytest.mark.parametrize('destino', ['//evil.com', '/\\evil.com', 'https://evil.com'])
+def test_login_no_redirige_a_otros_sitios(sistema, destino):
+    client, _, _ = sistema
+    r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin',
+                                    'password': 'Clave1234', 'next': destino})
+    assert 'evil.com' not in r.headers.get('Location', '')

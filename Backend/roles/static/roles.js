@@ -138,9 +138,9 @@ async function loadUsers() {
     $('#users-empty').hidden = result.items.length !== 0; pager('users', result);
   } catch(error) { notice(error.message, true); }
 }
-const ACCIONES = {ASIGNAR: 'Asignó un rol', QUITAR: 'Quitó un rol', CREAR: 'Creó', MODIFICAR: 'Modificó', ACTIVAR: 'Activó', DESACTIVAR: 'Desactivó', PERSONAL_PRUEBA: 'Creó personal de prueba', APROBAR_SOLICITUD_CUENTA: 'Aprobó una solicitud de puesto', RECHAZAR_SOLICITUD_CUENTA: 'Rechazó una solicitud de puesto', CORREGIR_ASISTENCIA: 'Corrigió una asistencia', MODIFICAR_RESIDENTE: 'Actualizó datos de un residente', CAMBIAR_PERMISOS: 'Cambió permisos', CREAR_ROL: 'Creó un rol', MODIFICAR_ROL: 'Modificó un rol'};
+const ACCIONES = {ASIGNAR: 'Asignó un rol', QUITAR: 'Quitó un rol', CREAR: 'Creó', MODIFICAR: 'Modificó', ACTIVAR: 'Activó', DESACTIVAR: 'Desactivó', PERSONAL_PRUEBA: 'Creó personal de prueba', APROBAR_SOLICITUD_CUENTA: 'Aprobó una solicitud de puesto', RECHAZAR_SOLICITUD_CUENTA: 'Rechazó una solicitud de puesto', CORREGIR_ASISTENCIA: 'Corrigió una asistencia', MODIFICAR_RESIDENTE: 'Actualizó datos de un residente', REGISTRAR_RESIDENTE: 'Registró un residente', JUSTIFICAR_ASISTENCIA: 'Justificó una asistencia', CAMBIAR_PERMISOS: 'Cambió permisos', CREAR_ROL: 'Creó un rol', MODIFICAR_ROL: 'Modificó un rol'};
 const TABLAS = {USUARIOS_ROLES: 'Roles de usuario', USUARIOS: 'Cuenta de usuario', ROLES: 'Rol', ROLES_PERMISOS: 'Permisos de un rol', ASISTENCIA: 'Asistencia', ADULTOS_MAYORES: 'Residente', COLABORADORES: 'Colaborador', HORAS_EXTRA: 'Horas extra'};
-const CAMPOS = {usuario: 'Usuario', rol: 'Rol', roles: 'Roles', nombre: 'Nombre', estado: 'Estado', id_colaborador: 'Colaborador', permisos: 'Permisos', descripcion: 'Descripción'};
+const CAMPOS = {usuario: 'Usuario', rol: 'Rol', roles: 'Roles', nombre: 'Nombre', estado: 'Estado', id_colaborador: 'Colaborador', permisos: 'Permisos', descripcion: 'Descripción', habitacion: 'Habitación'};
 function leerJson(valor) { if (valor == null) return null; if (typeof valor === 'object') return valor; try { return JSON.parse(valor); } catch { return valor; } }
 function accionLegible(codigo) { const c = String(codigo || ''); return ACCIONES[c] || c.charAt(0) + c.slice(1).toLowerCase().replaceAll('_', ' '); }
 function tablaLegible(tabla) { return TABLAS[tabla] || ''; }

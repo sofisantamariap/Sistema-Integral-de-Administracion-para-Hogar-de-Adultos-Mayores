@@ -122,3 +122,105 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+// ---------------------------------------------------------------------------
+// Ayudas comunes para todas las páginas
+// ---------------------------------------------------------------------------
+(() => {
+  'use strict';
+  if (window.fmConfirmar) return;
+
+  // 1) Sesión vencida: en vez de errores raros, se avisa y se vuelve al inicio de sesión.
+  const fetchOriginal = window.fetch.bind(window);
+  let redirigiendo = false;
+  function sesionVencida() {
+    if (redirigiendo) return;
+    redirigiendo = true;
+    try { sessionStorage.removeItem('fm-sesion'); } catch (e) {}
+    const aviso = document.createElement('div');
+    aviso.className = 'fm-aviso-sesion';
+    aviso.setAttribute('role', 'alert');
+    aviso.textContent = 'Su sesión terminó por inactividad. Lo llevamos a iniciar sesión…';
+    document.body.append(aviso);
+    setTimeout(() => {
+      location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
+    }, 1800);
+  }
+  window.fetch = async (...args) => {
+    const respuesta = await fetchOriginal(...args);
+    try {
+      const destino = new URL(respuesta.url, location.href);
+      const esApi = /\/api\//.test(String(args[0] && args[0].url || args[0]));
+      if ((esApi && respuesta.status === 401) || (respuesta.redirected && destino.pathname === '/login')) {
+        sesionVencida();
+      }
+    } catch (e) {}
+    return respuesta;
+  };
+
+  // 2) Confirmación clara antes de acciones que no se pueden deshacer.
+  //    Uso: if (!(await fmConfirmar('¿Cancelar la visita?', { aceptar: 'Sí, cancelar' }))) return;
+  //    Con motivo: const motivo = await fmPedirMotivo('¿Anular la donación?', { etiqueta: 'Motivo' });
+  function ventanaConfirmar(mensaje, opciones, conCampo) {
+    return new Promise(resolve => {
+      const ventana = document.createElement('dialog');
+      ventana.className = 'fm-confirmar';
+      const titulo = document.createElement('h2');
+      titulo.textContent = opciones.titulo || 'Confirmar';
+      const texto = document.createElement('p');
+      texto.textContent = mensaje;
+      ventana.append(titulo, texto);
+      let campo = null;
+      let error = null;
+      const minimo = opciones.minimo ?? 5;
+      if (conCampo) {
+        const etiqueta = document.createElement('label');
+        etiqueta.className = 'fm-confirmar-campo';
+        etiqueta.textContent = opciones.etiqueta || 'Motivo';
+        campo = document.createElement('textarea');
+        campo.rows = 3;
+        campo.maxLength = opciones.maximo || 500;
+        etiqueta.append(campo);
+        error = document.createElement('p');
+        error.className = 'fm-confirmar-error';
+        error.setAttribute('role', 'alert');
+        ventana.append(etiqueta, error);
+        campo.addEventListener('input', () => { error.textContent = ''; });
+      }
+      const acciones = document.createElement('div');
+      acciones.className = 'fm-confirmar-acciones';
+      const no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'fm-confirmar-no';
+      no.textContent = opciones.cancelar || 'No, volver';
+      const si = document.createElement('button');
+      si.type = 'button';
+      si.className = opciones.peligro === false ? 'fm-confirmar-si' : 'fm-confirmar-si peligro';
+      si.textContent = opciones.aceptar || 'Sí, continuar';
+      acciones.append(no, si);
+      ventana.append(acciones);
+      document.body.append(ventana);
+      const cerrar = valor => {
+        ventana.close();
+        ventana.remove();
+        resolve(valor);
+      };
+      no.addEventListener('click', () => cerrar(conCampo ? null : false));
+      si.addEventListener('click', () => {
+        if (!conCampo) return cerrar(true);
+        const valor = campo.value.trim();
+        if (valor.length < minimo) {
+          error.textContent = `Escriba el motivo (mínimo ${minimo} caracteres).`;
+          campo.focus();
+          return;
+        }
+        cerrar(valor);
+      });
+      ventana.addEventListener('cancel', evento => { evento.preventDefault(); cerrar(conCampo ? null : false); });
+      ventana.showModal();
+      (campo || no).focus();
+    });
+  }
+  window.fmConfirmar = (mensaje, opciones = {}) => ventanaConfirmar(mensaje, opciones, false);
+  window.fmPedirMotivo = (mensaje, opciones = {}) => ventanaConfirmar(mensaje, opciones, true);
+})();

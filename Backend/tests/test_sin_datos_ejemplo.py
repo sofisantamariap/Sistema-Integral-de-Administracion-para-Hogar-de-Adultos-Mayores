@@ -26,7 +26,8 @@ def test_no_hay_almacenamiento_de_ejemplos_en_app():
 
 @pytest.mark.parametrize('name,features', [
     ('dashboard.html', ['accesosRapidos', 'estadoSistema', 'Registrar residente', '/paginas/gestion-personal.html']),
-    ('dashboard/index.html', ['modal-residente', 'form-modal-residente', 'attachEditHandler']),
+    # El prototipo viejo del listado ahora lleva al listado real de residentes.
+    ('dashboard/index.html', ['/paginas/adultos-mayores/listado.html']),
     ('horas-extra.html', ['form-horas-modal', 'calcularHoras', 'actualizarEstado']),
     ('horas-extra-registro.html', ['form-horas', 'horaInicio', 'horaFin', 'horasTotales']),
     ('contenido-institucional.html', ['Noticias y publicaciones', 'Información de contacto', 'Banners e imágenes']),

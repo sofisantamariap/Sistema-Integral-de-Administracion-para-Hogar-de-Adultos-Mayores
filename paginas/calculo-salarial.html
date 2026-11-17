@@ -642,6 +642,7 @@
       }
 
       async function quitarFeriado(f, boton) {
+        if (!(await fmConfirmar(`¿Quitar el feriado "${f.descripcion}" del ${formato.fecha(f.fecha)}?`, { titulo: 'Quitar feriado', aceptar: 'Sí, quitar' }))) return;
         boton.disabled = true;
         try {
           await api(`/feriados/${f.id}`, 'DELETE');

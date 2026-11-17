@@ -75,7 +75,7 @@
     .numero { margin: 0; font-size: 1.65rem; font-weight: 700; color: var(--azul-oscuro); }
     .subtexto { margin: 6px 0 0; color: var(--texto-secundario); font-size: 0.82rem; }
     .panel-filtros { background: var(--blanco); border: 1px solid rgba(86,124,141,0.16); border-radius: 18px; padding: 18px; box-shadow: var(--sombra-suave); margin-bottom: 18px; }
-    .barra-filtros { display: grid; grid-template-columns: 1.2fr 0.7fr 0.7fr; gap: 14px; }
+    .barra-filtros { display: grid; grid-template-columns: 1.4fr 0.7fr 0.7fr 0.7fr; gap: 14px; }
     .campo { display: flex; flex-direction: column; gap: 8px; }
     .campo label { font-size: 0.82rem; font-weight: 700; color: var(--texto-secundario); }
     .campo input, .campo select { width: 100%; border: 1px solid var(--azul-claro); border-radius: 12px; background: #fbfdff; padding: 11px 12px; color: var(--texto-principal); font: inherit; }
@@ -114,6 +114,8 @@
     tbody tr:hover { background: #f7fafc; }
     @media (max-width: 1180px) { .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 920px) { .vista-dashboard { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; } .encabezado { flex-direction: column; align-items: flex-start; } .barra-filtros { grid-template-columns: 1fr; } }
+      .celda-habitacion { font-weight: 700; color: #2F4156; }
+    .btn-registrar[hidden] { display: none; }
   </style>
 <link rel="stylesheet" href="../../assets/css/menu-unificado.css">
 </head>
@@ -173,14 +175,14 @@
             <h1>Listado de residentes</h1>
             <p>Consulte los adultos mayores registrados, su estado y sus datos de contacto.</p>
           </div>
-          <a class="btn-registrar" href="index.html">Registrar residente</a>
+          <a class="btn-registrar" id="btn-registrar" href="index.html" hidden>Registrar residente</a>
         </section>
 
         <section class="resumen-grid" aria-label="Resumen de residentes">
           <article class="tarjeta"><h3>Total registrados</h3><p class="numero" id="r-total">—</p><p class="subtexto" id="r-total-texto">Cargando…</p></article>
           <article class="tarjeta"><h3>Activos</h3><p class="numero" id="r-activos">—</p><p class="subtexto">Viven actualmente en el hogar</p></article>
           <article class="tarjeta"><h3>En observación</h3><p class="numero" id="r-observacion">—</p><p class="subtexto">Requieren seguimiento</p></article>
-          <article class="tarjeta"><h3>Edad promedio</h3><p class="numero" id="r-edad">—</p><p class="subtexto">Años, según fecha de nacimiento</p></article>
+          <article class="tarjeta"><h3>Habitaciones libres</h3><p class="numero" id="r-libres">—</p><p class="subtexto" id="r-libres-texto">De las habitaciones de la Fundación</p></article>
         </section>
         <section class="panel-filtros">
           <div class="barra-filtros">
@@ -196,12 +198,16 @@
               <label for="genero">Género</label>
               <select id="genero"><option value="">Todos</option></select>
             </div>
+            <div class="campo">
+              <label for="filtro-habitacion">Habitación</label>
+              <select id="filtro-habitacion"><option value="">Todas</option><option value="sin">Sin habitación</option></select>
+            </div>
           </div>
         </section>
         <section class="tabla-wrap">
           <table>
             <thead>
-              <tr><th>Residente</th><th>Edad</th><th>Género</th><th>Tipo de sangre</th><th>Estado civil</th><th>Teléfono</th><th>Estado</th><th id="col-acciones" hidden>Acciones</th></tr>
+              <tr><th>Residente</th><th>Habitación</th><th>Edad</th><th>Género</th><th>Tipo de sangre</th><th>Teléfono</th><th>Estado</th><th id="col-acciones" hidden>Acciones</th></tr>
             </thead>
             <tbody id="filas-residentes"><tr><td colspan="7" class="celda-mensaje">Cargando residentes…</td></tr></tbody>
           </table>
@@ -226,6 +232,7 @@
         <label>Tipo de sangre<select name="tipo_sangre"><option value=""></option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></label>
         <label>Teléfono de contacto<input name="telefono" maxlength="20"></label>
         <label>Correo<input name="correo" type="email" maxlength="120"></label>
+        <label>Habitación<select name="habitacion" id="editor-habitacion"></select></label>
         <label>Estado<select name="estado" required><option value="ACTIVO">Activo</option><option value="EN OBSERVACIÓN">En observación</option><option value="EGRESADO">Egresado</option></select></label>
         <label class="campo-completo">Dirección<input name="direccion" maxlength="250"></label>
       </div>
@@ -244,6 +251,7 @@
     let puedeEditar = false;
     let csrf = '';
     let editando = null;
+    let habitaciones = [];
     const columnas = () => (puedeEditar ? 8 : 7);
     const normal = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const titulo = t => (t || '').charAt(0).toUpperCase() + (t || '').slice(1).toLowerCase();
@@ -278,10 +286,10 @@
       const estado = nodo('td');
       estado.append(nodo('span', `badge ${claseEstado(r.estado)}`, titulo(r.estado)));
       tr.append(celda,
+        nodo('td', r.habitacion ? 'celda-habitacion' : '', r.habitacion || '—'),
         nodo('td', '', r.edad !== null ? `${r.edad} años` : '—'),
         nodo('td', '', r.genero || '—'),
         nodo('td', '', r.tipo_sangre || '—'),
-        nodo('td', '', r.estado_civil || '—'),
         nodo('td', '', r.telefono || '—'),
         estado);
       if (puedeEditar) {
@@ -299,10 +307,12 @@
       const texto = normal($('buscar').value.trim());
       const estado = $('estado').value;
       const genero = $('genero').value;
+      const habitacion = $('filtro-habitacion').value;
       const lista = residentes.filter(r =>
         (!texto || normal(r.nombre_completo).includes(texto) || (r.identificacion || '').includes(texto)) &&
         (!estado || r.estado === estado) &&
-        (!genero || r.genero === genero));
+        (!genero || r.genero === genero) &&
+        (!habitacion || (habitacion === 'sin' ? !r.habitacion : r.habitacion === habitacion)));
       const cuerpo = $('filas-residentes');
       if (!lista.length) {
         const tr = nodo('tr');
@@ -322,6 +332,7 @@
         if (!respuesta.ok) throw new Error(datos.error || 'No se pudieron cargar los residentes.');
         residentes = datos.items;
         puedeEditar = Boolean(datos.puede_editar);
+        $('btn-registrar').hidden = !datos.puede_registrar;
         csrf = datos.csrf || '';
         $('col-acciones').hidden = !puedeEditar;
         const r = datos.resumen;
@@ -329,7 +340,14 @@
         $('r-total-texto').textContent = r.total === 1 ? 'Residente en el sistema' : 'Residentes en el sistema';
         $('r-activos').textContent = r.activos;
         $('r-observacion').textContent = r.observacion;
-        $('r-edad').textContent = r.edad_promedio ?? '—';
+        habitaciones = datos.habitaciones || [];
+        $('r-libres').textContent = r.habitaciones_libres ?? '—';
+        $('r-libres-texto').textContent = `De ${r.habitaciones_total ?? 0} habitaciones`;
+        const filtroHab = $('filtro-habitacion');
+        const elegida = filtroHab.value;
+        filtroHab.replaceChildren(new Option('Todas', ''), new Option('Sin habitación', 'sin'),
+          ...habitaciones.map(h => new Option(h.ocupada_por ? `${h.numero} · ocupada` : `${h.numero} · libre`, h.numero)));
+        filtroHab.value = elegida;
         $('estado').replaceChildren(new Option('Todos', ''));
         $('genero').replaceChildren(new Option('Todos', ''));
         llenarFiltro($('estado'), residentes.map(x => x.estado));
@@ -352,6 +370,12 @@
         if (!campo.name) continue;
         campo.value = r[campo.name] ?? '';
       }
+      // Habitaciones: las libres y la que ya tiene esta persona.
+      const select = $('editor-habitacion');
+      select.replaceChildren(new Option('Sin habitación', ''),
+        ...habitaciones.filter(h => !h.ocupada_por || h.numero === r.habitacion)
+          .map(h => new Option(h.numero === r.habitacion ? `${h.numero} (actual)` : `${h.numero} · libre`, h.numero)));
+      select.value = r.habitacion || '';
       $('error-editor').hidden = true;
       $('titulo-editor').textContent = r.nombre_completo;
       $('editor-residente').showModal();
@@ -386,6 +410,7 @@
       $('buscar').addEventListener('input', pintar);
       $('estado').addEventListener('change', pintar);
       $('genero').addEventListener('change', pintar);
+      $('filtro-habitacion').addEventListener('change', pintar);
       cargar();
     });
   })();

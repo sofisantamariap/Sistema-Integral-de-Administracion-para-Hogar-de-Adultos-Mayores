@@ -112,6 +112,7 @@
                 Mostrar
               </button>
             </div>
+            <p id="aviso-mayusculas" class="aviso-mayusculas" role="status" hidden>Las mayúsculas están activadas.</p>
           </div>
 
           <div class="form-row">
@@ -186,6 +187,18 @@
           input.focus();
         });
       });
+
+      // Aviso de mayúsculas activadas (causa común de "contraseña incorrecta").
+      const clave = document.getElementById("password");
+      const avisoMayus = document.getElementById("aviso-mayusculas");
+      if (clave && avisoMayus) {
+        const revisar = (evento) => {
+          if (evento.getModifierState) avisoMayus.hidden = !evento.getModifierState("CapsLock");
+        };
+        clave.addEventListener("keyup", revisar);
+        clave.addEventListener("keydown", revisar);
+        clave.addEventListener("blur", () => { avisoMayus.hidden = true; });
+      }
     });
   </script>
 </body>

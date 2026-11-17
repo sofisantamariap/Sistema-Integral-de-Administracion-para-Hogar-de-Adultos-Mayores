@@ -4,9 +4,11 @@ Encapsula todo lo relacionado con sesiones de usuario (Flask-Login), hashing
 de contrasenas y las rutas /login, /registro, /recuperar y /logout.
 """
 
+import hashlib
 import os
 import re
 import secrets
+import threading
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -37,6 +39,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import cuentas
 from conexion import obtener_conexion
+from seguridad import LimiteIntentos, ip_cliente
 
 # Unico rol disponible hoy en la tabla ROLES; se asigna a las cuentas nuevas.
 ROL_PREDETERMINADO = "FUNCIONARIO"
@@ -49,6 +52,53 @@ MINUTOS_CODIGO = 10
 DIGITOS_CODIGO = 6
 
 MENSAJE_CUENTA_INACTIVA = "Tu cuenta ha sido inactivada. Por favor, contacta al administrador."
+
+# Fuerza bruta: 5 contraseñas equivocadas para la misma cuenta (o 20 desde el mismo
+# equipo) bloquean 10 minutos. Recuperación: 3 correos por cuenta o 6 por equipo cada 15
+# minutos, y 5 intentos por código.
+MINUTOS_BLOQUEO = 10
+LIMITE_LOGIN_CUENTA = LimiteIntentos(5, MINUTOS_BLOQUEO * 60)
+LIMITE_LOGIN_EQUIPO = LimiteIntentos(20, MINUTOS_BLOQUEO * 60)
+LIMITE_CODIGOS_CUENTA = LimiteIntentos(3, 15 * 60)
+LIMITE_CODIGOS_EQUIPO = LimiteIntentos(6, 15 * 60)
+INTENTOS_POR_CODIGO = 5
+MENSAJE_BLOQUEO = f"Demasiados intentos fallidos. Espera {MINUTOS_BLOQUEO} minutos e inténtalo de nuevo."
+MENSAJE_CODIGO_ENVIADO = "Si el correo está registrado, te enviamos un código de recuperación."
+
+# Los códigos de recuperación se guardan en el servidor (nunca en la cookie, que el
+# navegador puede leer) y solo como hash.
+_CODIGOS = {}
+_CANDADO_CODIGOS = threading.Lock()
+
+
+def _hash_codigo(codigo):
+    return hashlib.sha256(str(codigo).encode()).hexdigest()
+
+
+def _guardar_codigo(id_usuario, codigo, expira):
+    with _CANDADO_CODIGOS:
+        _CODIGOS[int(id_usuario)] = {"hash": _hash_codigo(codigo), "expira": expira, "intentos": 0}
+
+
+def _validar_codigo(id_usuario, codigo):
+    """Devuelve 'ok', 'invalido' o 'vencido' (vencido = hay que pedir otro)."""
+    with _CANDADO_CODIGOS:
+        datos = _CODIGOS.get(int(id_usuario)) if id_usuario else None
+        if not datos or datetime.now(timezone.utc).timestamp() > datos["expira"]:
+            _CODIGOS.pop(int(id_usuario or 0), None)
+            return "vencido"
+        datos["intentos"] += 1
+        if secrets.compare_digest(datos["hash"], _hash_codigo(codigo)):
+            return "ok"
+        if datos["intentos"] >= INTENTOS_POR_CODIGO:
+            _CODIGOS.pop(int(id_usuario), None)
+            return "vencido"
+        return "invalido"
+
+
+def _borrar_codigo(id_usuario):
+    with _CANDADO_CODIGOS:
+        _CODIGOS.pop(int(id_usuario or 0), None)
 
 # Endpoint (fuera de este modulo) al que se redirige tras iniciar sesion.
 DESTINO_TRAS_LOGIN = "paginas_estaticas"
@@ -119,7 +169,9 @@ def cargar_usuario(user_id):
 
 
 def _url_es_segura(destino):
-    if not destino:
+    # Solo rutas internas ("/paginas/..."): nada de "//otro-sitio" ni "/\\otro-sitio",
+    # que el navegador interpreta como otra página web.
+    if not destino or not destino.startswith("/") or destino.startswith("//") or "\\" in destino:
         return False
     url_absoluta = urljoin(request.host_url, destino)
     return urlparse(url_absoluta).netloc == urlparse(request.host_url).netloc
@@ -168,6 +220,12 @@ def login():
         flash("Completa usuario y contraseña para continuar.", "error")
         return render_template("login.html", next_url=siguiente), 400
 
+    clave_cuenta = identificador.lower()[:150]
+    clave_equipo = ip_cliente()
+    if LIMITE_LOGIN_CUENTA.bloqueado(clave_cuenta) or LIMITE_LOGIN_EQUIPO.bloqueado(clave_equipo):
+        flash(MENSAJE_BLOQUEO, "error")
+        return render_template("login.html", next_url=siguiente), 429
+
     try:
         with obtener_conexion() as conexion:
             with conexion.cursor() as cursor:
@@ -205,11 +263,15 @@ def login():
         return render_template("login.html", next_url=siguiente), 403
 
     if not contrasena_valida:
+        LIMITE_LOGIN_CUENTA.fallo(clave_cuenta)
+        LIMITE_LOGIN_EQUIPO.fallo(clave_equipo)
         flash("Usuario o contraseña incorrectos.", "error")
         return render_template("login.html", next_url=siguiente), 401
 
+    LIMITE_LOGIN_CUENTA.reiniciar(clave_cuenta)
     session.clear()
     login_user(Usuario(fila[0], fila[1], fila[2], fila[3], roles))
+    session.permanent = True
     session.pop("csrf_token", None)
 
     if siguiente and _url_es_segura(siguiente):
@@ -298,6 +360,12 @@ def recuperar():
             flash("El formato del correo electrónico no es válido.", "error")
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
 
+        if LIMITE_CODIGOS_CUENTA.bloqueado(correo.lower()) or LIMITE_CODIGOS_EQUIPO.bloqueado(ip_cliente()):
+            flash("Ya se enviaron varios códigos. Espera 15 minutos antes de pedir otro.", "error")
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=429)
+        LIMITE_CODIGOS_CUENTA.fallo(correo.lower())
+        LIMITE_CODIGOS_EQUIPO.fallo(ip_cliente())
+
         try:
             with obtener_conexion() as conexion:
                 with conexion.cursor() as cursor:
@@ -314,20 +382,18 @@ def recuperar():
             if fila and (fila[1] or "").upper() != "ACTIVO":
                 flash(MENSAJE_CUENTA_INACTIVA, "error")
                 return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=403)
-            if not fila:
-                flash("No encontramos una cuenta con ese correo.", "error")
-                return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=404)
-
-            codigo = f"{secrets.randbelow(10 ** DIGITOS_CODIGO):0{DIGITOS_CODIGO}d}"
+            expira = (datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_CODIGO)).timestamp()
+            # No se revela si el correo existe: la respuesta es la misma en ambos casos.
             session["recuperacion_contrasena"] = {
-                "id_usuario": int(fila[0]),
+                "id_usuario": int(fila[0]) if fila else None,
                 "correo": correo,
-                "codigo": codigo,
-                "expira": (datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_CODIGO)).timestamp(),
+                "expira": expira,
             }
-
-            _enviar_codigo_recuperacion(correo, codigo)
-            flash("Te enviamos un código de recuperación a tu correo.", "exito")
+            if fila:
+                codigo = f"{secrets.randbelow(10 ** DIGITOS_CODIGO):0{DIGITOS_CODIGO}d}"
+                _guardar_codigo(fila[0], codigo, expira)
+                _enviar_codigo_recuperacion(correo, codigo)
+            flash(MENSAJE_CODIGO_ENVIADO, "exito")
             return _pantalla_recuperar(paso="codigo", correo=correo)
 
         except oracledb.Error as error:
@@ -352,12 +418,12 @@ def recuperar():
             flash("Solicita primero un código de recuperación.", "error")
             return _pantalla_recuperar(paso="correo", codigo_http=400)
 
-        if datetime.now(timezone.utc).timestamp() > float(recuperacion.get("expira", 0)):
+        resultado = _validar_codigo(recuperacion.get("id_usuario"), codigo_ingresado)
+        if resultado == "vencido" and recuperacion.get("id_usuario"):
             session.pop("recuperacion_contrasena", None)
-            flash("El código de recuperación expiró. Solicita uno nuevo.", "error")
-            return _pantalla_recuperar(paso="correo", codigo_http=400)
-
-        if not secrets.compare_digest(codigo_ingresado, str(recuperacion.get("codigo", ""))):
+            flash("El código venció o se usaron todos los intentos. Solicita uno nuevo.", "error")
+            return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
+        if resultado != "ok":
             flash("El código de recuperación no es válido.", "error")
             return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=400)
 
@@ -389,6 +455,7 @@ def recuperar():
             flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
             return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=500)
 
+        _borrar_codigo(recuperacion["id_usuario"])
         session.pop("recuperacion_contrasena", None)
         flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
         return redirect(url_for("auth.login"))
@@ -561,6 +628,7 @@ def registro():
     # Entra de una vez con acceso básico.
     session.clear()
     login_user(Usuario(id_usuario, datos["nombre_completo"], datos["nombre_usuario"], datos["correo"], ["Visitante"]))
+    session.permanent = True
     return _redirigir_al_destino_tras_login()
 
 
