@@ -157,6 +157,54 @@
     .acciones-celda { display: flex; gap: 8px; }
     .tabla-vd td.corta { white-space: nowrap; }
     .celda-doble .badge { justify-self: start; }
+    /* Anuncios */
+    #avisos-publicados, #lista-g-avisos { display: grid; gap: 14px; }
+    .anuncio { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-radius: 18px; background: var(--blanco); border: 1px solid #e3eaf0; box-shadow: 0 6px 18px rgba(47, 65, 86, .06); transition: box-shadow .18s ease, transform .18s ease; }
+    .anuncio:hover { box-shadow: 0 12px 26px rgba(47, 65, 86, .1); transform: translateY(-1px); }
+    .anuncio.destacado { background: linear-gradient(120deg, #fff6ea 0%, #ffffff 70%); border-color: #f5d9b4; }
+    .anuncio.apagado { opacity: .65; box-shadow: none; }
+    .anuncio-icono { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #ffedd6; color: #2F4156; }
+    .anuncio.destacado .anuncio-icono { background: linear-gradient(145deg, #567C8D, #2F4156); color: #fff; }
+    .anuncio-icono svg { width: 26px; height: 26px; }
+    .anuncio-cuerpo { display: grid; gap: 8px; min-width: 0; }
+    .anuncio-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .anuncio-cabecera h3 { margin: 0; font-size: 1.02rem; color: #2F4156; }
+    .anuncio-cuerpo > p { margin: 0; color: #567C8D; line-height: 1.55; white-space: pre-line; }
+    .anuncio-pie { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 2px; }
+    .anuncio-fecha { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #eef3f7; color: #2F4156; font-size: .8rem; font-weight: 700; }
+    .anuncio-fecha-icono svg { width: 14px; height: 14px; display: block; }
+    .anuncio-autor { color: #6b8291; font-size: .82rem; }
+    .anuncio-retirar { margin-left: auto; }
+    .anuncio-acciones { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .anuncio-acciones .anuncio-retirar { margin-left: 0; }
+    .anuncio.con-foto { grid-template-columns: 1fr; padding: 0; overflow: hidden; gap: 0; }
+    .anuncio.con-foto .anuncio-icono { display: none; }
+    .anuncio.con-foto .anuncio-cuerpo { padding: 18px 20px 20px; }
+    .anuncio-foto { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; display: block; background: #eef3f7; }
+    #lista-g-avisos .anuncio-foto { aspect-ratio: 16 / 6; }
+    #avisos-publicados .anuncio.con-foto { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: stretch; }
+    #avisos-publicados .anuncio.con-foto .anuncio-foto { aspect-ratio: auto; height: 100%; min-height: 220px; max-height: 320px; }
+    #avisos-publicados .anuncio.con-foto .anuncio-cuerpo { padding: 26px 28px; align-content: center; }
+    #avisos-publicados .anuncio.con-foto h3 { font-size: 1.3rem; }
+    #avisos-publicados .anuncio.con-foto .anuncio-cuerpo > p { font-size: 1.02rem; color: #3c5566; }
+    @media (max-width: 800px) { #avisos-publicados .anuncio.con-foto { grid-template-columns: 1fr; } #avisos-publicados .anuncio.con-foto .anuncio-foto { min-height: 0; aspect-ratio: 16 / 9; } }
+    .etiqueta-foto { font-weight: 700; font-size: .85rem; color: #2F4156; }
+    .foto-aviso { display: grid; place-items: center; min-height: 130px; border: 2px dashed #C8D9E6; border-radius: 16px; background: #F8FBFD;
+      color: #567C8D; text-align: center; cursor: pointer; overflow: hidden; padding: 0; margin-top: 6px; }
+    .foto-aviso:hover { border-color: #567C8D; }
+    .foto-aviso img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
+    #av-foto-texto { background: #fff; border: 1px solid #C8D9E6; border-radius: 999px; padding: 8px 18px; font-weight: 700; color: #2F4156; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .anuncio-estado { padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; }
+    .anuncio-estado.publicado { background: #e3f6ec; color: #1f6b4f; }
+    .anuncio-estado.finalizado, .anuncio-estado.retirado { background: #eef1f4; color: #6b7c88; }
+    /* Días de visita: botones que se encienden */
+    .dias label { position: relative; padding: 9px 16px 9px 14px !important; border-radius: 999px !important; border: 1px solid #c8d5df !important; background: #fff !important; color: #567C8D; transition: background .15s ease, color .15s ease; }
+    .dias label input { position: absolute; opacity: 0; pointer-events: none; }
+    .dias label::before { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #c8d5df; box-sizing: border-box; }
+    .dias label:has(input:checked) { background: #2F4156 !important; border-color: #2F4156 !important; color: #fff; }
+    .dias label:has(input:checked)::before { border-color: #fff; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F4156' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4 10-10'/%3E%3C/svg%3E") center/11px no-repeat; }
+    .dias label:has(input:focus-visible) { outline: 3px solid #567C8D; outline-offset: 2px; }
   </style>
   <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -348,6 +396,15 @@
               <div class="fila">
                 <div class="campo"><label for="av-desde">Desde</label><input id="av-desde" type="date" required /></div>
                 <div class="campo"><label for="av-hasta">Hasta</label><input id="av-hasta" type="date" required /></div>
+              </div>
+              <div class="campo">
+                <span class="etiqueta-foto">Foto (opcional)</span>
+                <label class="foto-aviso" for="av-foto" id="av-foto-caja">
+                  <img id="av-foto-vista" alt="" hidden>
+                  <span id="av-foto-texto">Elegir foto</span>
+                </label>
+                <input id="av-foto" type="file" accept="image/jpeg,image/png" class="sr-only">
+                <button type="button" class="btn secundario pequeno" id="av-foto-quitar" hidden>Quitar foto</button>
               </div>
               <button class="btn" type="submit">Publicar aviso</button>
             </form>
@@ -728,12 +785,71 @@
       const fechaCorta = iso => new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
       const rangoAviso = a => a.desde === a.hasta ? fechaCorta(a.desde) : `Del ${fechaCorta(a.desde)} al ${fechaCorta(a.hasta)}`;
 
+      // Tarjeta de anuncio (misma para visitantes y para Administración)
+      const ICONO_ANUNCIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+      const ICONO_FECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>';
+      function iconoDe(svg, clase) {
+        const span = crear('span', { clase });
+        span.innerHTML = svg; // marcado fijo del sistema, sin datos de usuarios
+        return span;
+      }
+      function tarjetaAnuncio(a, opciones = {}) {
+        const estadoTexto = opciones.estado;
+        const cabecera = crear('div', { clase: 'anuncio-cabecera' }, crear('h3', { texto: a.titulo }),
+          estadoTexto ? crear('span', { clase: `anuncio-estado ${opciones.claseEstado || ''}`, texto: estadoTexto }) : null);
+        const fecha = crear('span', { clase: 'anuncio-fecha' }, iconoDe(ICONO_FECHA, 'anuncio-fecha-icono'), rangoAviso(a));
+        const pie = crear('div', { clase: 'anuncio-pie' }, fecha,
+          opciones.autor ? crear('span', { clase: 'anuncio-autor', texto: `Por ${opciones.autor}` }) : null,
+          opciones.accion || null);
+        const foto = a.imagen ? crear('img', { clase: 'anuncio-foto' }) : null;
+        if (foto) { foto.src = a.imagen; foto.alt = a.titulo; foto.loading = 'lazy'; }
+        return crear('article', { clase: `anuncio ${opciones.destacado ? 'destacado' : ''} ${opciones.apagado ? 'apagado' : ''} ${foto ? 'con-foto' : ''}` },
+          foto, iconoDe(ICONO_ANUNCIO, 'anuncio-icono'),
+          crear('div', { clase: 'anuncio-cuerpo' }, cabecera, crear('p', { texto: a.mensaje }), pie));
+      }
+
+      // Foto del aviso: se reduce en el navegador (máx. 1280 px, JPG) para que suba rápido.
+      function leerFoto(archivo) {
+        return new Promise((resolver, rechazar) => {
+          if (!archivo) return resolver(null);
+          if (!/^image\/(jpeg|png)$/.test(archivo.type)) return rechazar(new Error('Elija una foto JPG o PNG.'));
+          const url = URL.createObjectURL(archivo);
+          const img = new Image();
+          img.onload = () => {
+            const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
+            const lienzo = document.createElement('canvas');
+            lienzo.width = Math.round(img.width * escala); lienzo.height = Math.round(img.height * escala);
+            lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+            URL.revokeObjectURL(url);
+            resolver(lienzo.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); rechazar(new Error('No se pudo abrir esa foto.')); };
+          img.src = url;
+        });
+      }
+      let fotoAviso = null;
+      function mostrarFotoAviso(dato) {
+        fotoAviso = dato;
+        $('av-foto-vista').hidden = !dato; if (dato) $('av-foto-vista').src = dato;
+        $('av-foto-texto').hidden = Boolean(dato);
+        $('av-foto-quitar').hidden = !dato;
+      }
+      function elegirFoto() {
+        return new Promise(resolver => {
+          const entrada = crear('input', { type: 'file' });
+          entrada.accept = 'image/jpeg,image/png';
+          entrada.addEventListener('change', async () => {
+            try { resolver(await leerFoto(entrada.files[0])); } catch (e) { aviso(e.message); resolver(null); }
+          });
+          entrada.click();
+        });
+      }
+
       async function cargarAvisosVigentes() {
         try {
           const { items } = await api('/avisos');
           const caja = $('avisos-publicados');
-          caja.replaceChildren(...items.map(a => crear('article', { clase: 'aviso-publicado' },
-            crear('strong', { texto: a.titulo }), crear('p', { texto: a.mensaje }), crear('small', { texto: rangoAviso(a) }))));
+          caja.replaceChildren(...items.map(a => tarjetaAnuncio(a, { destacado: true })));
           caja.hidden = !items.length;
         } catch (e) { /* sin avisos */ }
       }
@@ -747,29 +863,43 @@
         if (!items.length) { lista.replaceChildren(vacio('Todavía no hay avisos.')); return; }
         lista.replaceChildren(...items.map(a => {
           const vigente = a.estado === 'PUBLICADO' && a.hasta >= estado.s.hoy;
-          const item = crear('article', { clase: 'aviso-publicado' },
-            crear('strong', { texto: a.titulo }), crear('p', { texto: a.mensaje }),
-            crear('small', { texto: `${rangoAviso(a)} · ${a.estado === 'RETIRADO' ? 'Retirado' : (vigente ? 'Publicado' : 'Finalizado')} · ${a.autor || ''}` }));
+          let quitar = null;
           if (vigente) {
-            const quitar = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Retirar' });
+            quitar = crear('button', { type: 'button', clase: 'btn peligro pequeno anuncio-retirar', texto: 'Retirar' });
             quitar.addEventListener('click', () => accion(quitar, `/gestion/avisos/${a.id}/retirar`, {}, 'Aviso retirado.', async () => { await cargarGAvisos(); await cargarAvisosVigentes(); },
               { titulo: 'Retirar aviso', texto: `¿Retirar el aviso "${a.titulo}"? Los visitantes dejarán de verlo.`, aceptar: 'Sí, retirar' }));
-            item.append(crear('div', { clase: 'item-acciones' }, quitar));
           }
-          return item;
+          const estadoTexto = a.estado === 'RETIRADO' ? 'Retirado' : (vigente ? 'Publicado' : 'Finalizado');
+          let acciones = quitar;
+          if (vigente) {
+            const foto = crear('button', { type: 'button', clase: 'btn secundario pequeno', texto: a.imagen ? 'Cambiar foto' : 'Poner foto' });
+            foto.addEventListener('click', async () => {
+              const dato = await elegirFoto();
+              if (!dato) return;
+              foto.disabled = true;
+              try {
+                await api(`/gestion/avisos/${a.id}/imagen`, 'POST', { imagen: dato });
+                aviso('Foto guardada. Los visitantes ya la ven.', 'exito');
+                await cargarGAvisos(); await cargarAvisosVigentes();
+              } catch (e) { aviso(e.message); foto.disabled = false; }
+            });
+            acciones = crear('div', { clase: 'anuncio-acciones' }, foto, quitar);
+          }
+          return tarjetaAnuncio(a, { estado: estadoTexto, claseEstado: estadoTexto.toLowerCase(), autor: a.autor, accion: acciones, apagado: !vigente });
         }));
       }
 
       async function publicarAviso(ev) {
         ev.preventDefault();
         const b = ev.submitter || $('form-aviso').querySelector('button');
-        const datos = { titulo: $('av-titulo').value.trim(), mensaje: $('av-mensaje').value.trim(), desde: $('av-desde').value, hasta: $('av-hasta').value };
+        const datos = { titulo: $('av-titulo').value.trim(), mensaje: $('av-mensaje').value.trim(), desde: $('av-desde').value, hasta: $('av-hasta').value, imagen: fotoAviso };
         if (datos.titulo.length < 3) return aviso('Escriba el título del aviso.');
         if (datos.mensaje.length < 5) return aviso('Escriba el mensaje para los visitantes.');
         b.disabled = true;
         try {
           await api('/gestion/avisos', 'POST', datos);
           $('form-aviso').reset();
+          mostrarFotoAviso(null);
           aviso('Aviso publicado. Los visitantes ya lo pueden ver.', 'exito');
           await cargarGAvisos();
           await cargarAvisosVigentes();
@@ -864,6 +994,11 @@
         document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', tipoDonacion));
         $('form-horario').addEventListener('submit', guardarHorario);
         $('form-aviso').addEventListener('submit', publicarAviso);
+        $('av-foto').addEventListener('change', async () => {
+          try { mostrarFotoAviso(await leerFoto($('av-foto').files[0])); } catch (e) { aviso(e.message); }
+          $('av-foto').value = '';
+        });
+        $('av-foto-quitar').addEventListener('click', () => mostrarFotoAviso(null));
         cargarAvisosVigentes();
 
         const pedida = new URLSearchParams(location.search).get('seccion');

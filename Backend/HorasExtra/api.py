@@ -162,9 +162,21 @@ def colaborador(cur, cid):
     return c
 
 
+def _ficha_admin(cur, actor):
+    """Si es administradora sin ficha, se le crea y vincula (no necesita pedirle permiso a nadie)."""
+    try:
+        from ficha_administracion import ficha_de_administradora
+        return ficha_de_administradora(cur, actor['id_usuario'])
+    except Exception:  # base de datos sin las tablas esperadas: se usa el mensaje normal
+        return None
+
+
 def colaborador_propio(cur, actor, obligatorio=True):
     u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
     if not u['id_colaborador']:
+        cid = _ficha_admin(cur, actor)
+        if cid:
+            return int(cid)
         if obligatorio:
             raise DomainError('Su cuenta no está vinculada a un colaborador. Solicite la vinculación en Gestión del personal.', 409)
         return None

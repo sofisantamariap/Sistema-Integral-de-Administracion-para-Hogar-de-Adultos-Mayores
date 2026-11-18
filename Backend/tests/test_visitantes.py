@@ -90,7 +90,7 @@ def portal(tmp_path, monkeypatch):
             fecha TEXT, metodo TEXT, estado TEXT DEFAULT 'ACTIVA', creado_por INTEGER);
         CREATE TABLE fm_donaciones_hist (id_historial INTEGER PRIMARY KEY, id_donacion INTEGER, accion TEXT, id_usuario INTEGER, detalle TEXT);
         CREATE TABLE fm_avisos (id_aviso INTEGER PRIMARY KEY, titulo TEXT, mensaje TEXT, fecha_inicio TEXT, fecha_fin TEXT,
-            estado TEXT DEFAULT 'PUBLICADO', creado_por INTEGER, fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP);
+            estado TEXT DEFAULT 'PUBLICADO', creado_por INTEGER, fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP, imagen TEXT);
         CREATE TABLE adultos_mayores (codigo_paciente INTEGER PRIMARY KEY, nombre_completo TEXT, estado TEXT);
         INSERT INTO adultos_mayores VALUES (1, 'María Solano Rojas', 'Activo'), (2, 'Mario Solís Vega', NULL),
             (3, 'Marta Solano Pérez', 'Egresado'), (4, 'José Mora', 'Activo'), (5, 'Marisol Sánchez', 'Activo'),
@@ -325,3 +325,28 @@ def test_avisos_para_visitantes(portal):
     assert post(client, f"/gestion/avisos/{madre['id']}/retirar").status_code == 409
     como(client, VISITANTE)
     assert client.get('/api/visitantes/avisos').json['items'] == []
+
+
+def test_aviso_con_foto(portal, tmp_path, monkeypatch):
+    import base64
+    from Visitantes import api as vapi
+    monkeypatch.setattr(vapi, 'CARPETA_IMAGENES', tmp_path / 'fotos')
+    client, _ = portal
+    como(client, SECRETARIA)
+    png = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 50).decode()
+    aviso = {'titulo': 'Entrega de regalos de Navidad', 'mensaje': 'Tienen hasta el 13 de diciembre.',
+             'desde': '2026-11-11', 'hasta': '2026-11-14'}
+    # Un archivo que no es imagen no se acepta aunque diga que lo es
+    falso = 'data:image/png;base64,' + base64.b64encode(b'<script>alert(1)</script>').decode()
+    assert post(client, '/gestion/avisos', {**aviso, 'imagen': falso}).status_code == 400
+    assert post(client, '/gestion/avisos', {**aviso, 'imagen': 'data:image/png;base64,' + png}).status_code == 201
+    como(client, VISITANTE)
+    item = client.get('/api/visitantes/avisos').json['items'][0]
+    assert item['imagen']
+    r = client.get(item['imagen'])
+    assert r.status_code == 200 and r.data.startswith(b'\x89PNG')
+    assert len(list((tmp_path / 'fotos').iterdir())) == 1
+    # Cambiar la foto: la anterior se borra
+    como(client, SECRETARIA)
+    assert post(client, f"/gestion/avisos/{item['id']}/imagen", {'imagen': 'data:image/png;base64,' + png}).status_code == 200
+    assert len(list((tmp_path / 'fotos').iterdir())) == 1

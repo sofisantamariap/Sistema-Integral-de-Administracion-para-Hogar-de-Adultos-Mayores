@@ -35,7 +35,7 @@ class Cursor:
         if sql.startswith('LOCK TABLE'): return
         output = params.pop('salida', None)
         sql = re.sub(r' RETURNING \w+ INTO :salida', '', sql)
-        sql = re.sub(r'OFFSET :offset ROWS FETCH NEXT 30 ROWS ONLY', 'LIMIT 30 OFFSET :offset', sql)
+        sql = re.sub(r'OFFSET :offset ROWS FETCH NEXT (30|:tamano) ROWS ONLY', lambda m: 'LIMIT ' + ('30' if m.group(1) == '30' else ':tamano') + ' OFFSET :offset', sql)
         sql = re.sub(r'FETCH FIRST 1 ROW ONLY', 'LIMIT 1', sql)
         self.raw.execute(sql, params)
         if output is not None: output.value = self.raw.lastrowid

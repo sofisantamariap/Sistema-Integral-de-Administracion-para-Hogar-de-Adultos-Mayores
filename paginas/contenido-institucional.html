@@ -62,6 +62,15 @@
     .campo { display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
     label { font-size:0.82rem; color:var(--texto-secundario); font-weight:700; }
     @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .grid-3 { grid-template-columns:1fr; } }
+    .ubicacion { margin-top: 20px; padding: 0; overflow: hidden; }
+    .ubicacion-enlace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); color: inherit; text-decoration: none; }
+    .ubicacion-enlace img { width: 100%; height: 240px; object-fit: cover; display: block; transition: transform .3s; }
+    .ubicacion-enlace:hover img { transform: scale(1.03); }
+    .ubicacion-texto { padding: 26px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+    .ubicacion-texto h2 { margin: 0; color: #2F4156; }
+    .ubicacion-texto p { margin: 0; color: #567C8D; }
+    .ubicacion-boton { align-self: flex-start; margin-top: 8px; background: #2F4156; color: #fff; border-radius: 999px; padding: 10px 18px; font-weight: 600; }
+    @media (max-width: 800px) { .ubicacion-enlace { grid-template-columns: 1fr; } }
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -98,7 +107,7 @@
         <section class="encabezado">
           <div>
             <h1>Página institucional</h1>
-            <p>Administrá publicaciones, contacto y banners para la presencia web de la fundación.</p>
+            <p>Publicaciones, contacto y ubicación de la Fundación.</p>
           </div>
           <button class="btn-primary" type="button">Nueva publicación</button>
         </section>
@@ -111,7 +120,8 @@
 
           <div class="card">
             <h2>Información de contacto</h2>
-            <div class="campo"><label>Dirección</label><input type="text" /></div>
+            <div class="campo"><label for="c-direccion">Dirección</label><input type="text" id="c-direccion" /></div>
+            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input type="url" id="c-mapa" /></div>
             <div class="campo"><label>Teléfono</label><input type="text" /></div>
             <div class="campo"><label>Email</label><input type="text" /></div>
             <div class="campo"><label>Horario de atención</label><input type="text" /></div>
@@ -124,12 +134,48 @@
             <div class="campo"><label>Archivo</label><input type="text" /></div>
           </div>
         </section>
+
+        <section class="card ubicacion" aria-labelledby="titulo-ubicacion">
+          <a class="ubicacion-enlace" id="ubicacion-enlace" target="_blank" rel="noopener noreferrer"
+             href="https://www.google.com/maps/search/?api=1&query=Santo+Domingo+de+Heredia+Costa+Rica">
+            <img src="../assets/img/fondo-login.jpeg" alt="Instalaciones de la Fundación María">
+            <div class="ubicacion-texto">
+              <h2 id="titulo-ubicacion">Visítenos</h2>
+              <p id="ubicacion-direccion">Santo Domingo de Heredia, Costa Rica</p>
+              <span class="ubicacion-boton">Ver en Google Maps ↗</span>
+            </div>
+          </a>
+        </section>
       </main>
     </div>
   </div>
 
   <script>
-
+    // Ubicación: la foto y el botón abren Google Maps. Si se pega el enlace exacto de Google Maps
+    // se usa ese; si no, se busca la dirección escrita.
+    (() => {
+      const direccion = document.getElementById('c-direccion');
+      const mapa = document.getElementById('c-mapa');
+      const enlace = document.getElementById('ubicacion-enlace');
+      const texto = document.getElementById('ubicacion-direccion');
+      const POR_DEFECTO = 'Santo Domingo de Heredia, Costa Rica';
+      const leer = clave => { try { return localStorage.getItem(clave) || ''; } catch (e) { return ''; } };
+      const guardar = (clave, valor) => { try { localStorage.setItem(clave, valor); } catch (e) { /* sin almacenamiento */ } };
+      direccion.value = leer('fm-direccion');
+      mapa.value = leer('fm-mapa');
+      const actualizar = () => {
+        const dir = direccion.value.trim() || POR_DEFECTO;
+        const link = mapa.value.trim();
+        const valido = /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(link);
+        enlace.href = valido ? link : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Fundación María, ' + dir);
+        texto.textContent = dir;
+        guardar('fm-direccion', direccion.value.trim());
+        guardar('fm-mapa', valido ? link : '');
+      };
+      direccion.addEventListener('input', actualizar);
+      mapa.addEventListener('input', actualizar);
+      actualizar();
+    })();
   </script>
   <script defer src="/assets/js/app.js"></script>
 <script src="../assets/js/menu-unificado.js"></script>

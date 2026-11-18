@@ -32,6 +32,12 @@ async function reload() {
     $('[data-view="history"]').hidden = !can('auditoria.consultar');
     $('#login-link').hidden = true;
     if (!state.catalog.roles.some(r => r.id_rol === state.selected)) state.selected = state.catalog.roles[0]?.id_rol;
+    const filtro = $('#user-role-filter');
+    if (filtro) {
+      const elegido = filtro.value;
+      filtro.innerHTML = '<option value="">Todos los roles</option>' + state.catalog.roles.map(r => `<option value="${r.id_rol}">${esc(r.nombre_rol)}</option>`).join('');
+      filtro.value = elegido;
+    }
     renderRoles();
   } catch (error) {
     notice(error.message, true); $('#roles-list').textContent = 'No se pudieron cargar los roles.';
@@ -126,15 +132,18 @@ async function save(event) {
   finally { state.busy = false; $('#save-edit').disabled = false; $('#cancel-edit').disabled = false; $('#save-edit').textContent = 'Guardar cambios'; }
 }
 function pager(name, result) {
+  const size = result.size || 30;
+  const pages = Math.max(1, Math.ceil(result.total / size));
   $(`#${name}-prev`).disabled = result.page <= 1;
-  $(`#${name}-next`).disabled = result.page * 30 >= result.total;
-  $(`#${name}-page`).textContent = `Página ${result.page} · ${result.total} registros`;
+  $(`#${name}-next`).disabled = result.page >= pages;
+  $(`#${name}-page`).textContent = `Página ${result.page} de ${pages} · ${result.total} ${name === 'users' ? 'usuarios' : 'cambios'}`;
 }
 async function loadUsers() {
   try {
-    const result = await api(`usuarios?page=${state.usersPage}&q=${encodeURIComponent($('#user-search').value)}`);
+    const role = $('#user-role-filter').value;
+    const result = await api(`usuarios?page=${state.usersPage}&q=${encodeURIComponent($('#user-search').value)}${role ? '&rol=' + role : ''}`);
     state.users = result.items;
-    $('#users-body').innerHTML = result.items.map(u => `<tr><td>${esc(u.nombre_completo)}<small>${esc(u.nombre_usuario)}</small></td><td><span class="pill">${esc(u.estado)}</span></td><td>${u.roles.map(id => '<span class="pill">' + esc(state.catalog.roles.find(r => r.id_rol === id)?.nombre_rol || id) + '</span>').join('') || 'Sin roles'}</td><td><button data-user="${u.id_usuario}" ${u.estado !== 'ACTIVO' ? 'disabled' : ''}>Asignar roles</button></td></tr>`).join('');
+    $('#users-body').innerHTML = result.items.map(u => `<tr><td>${esc(u.nombre_completo)}<small>${esc(u.nombre_usuario)}</small></td><td><span class="pill">${esc(u.estado)}</span></td><td>${u.roles.map(id => '<span class="pill">' + esc(state.catalog.roles.find(r => r.id_rol === id)?.nombre_rol || id) + '</span>').join('') || 'Sin roles'}</td><td><button data-user="${u.id_usuario}" ${u.estado !== 'ACTIVO' ? 'disabled title="La cuenta está inactiva"' : ''}>Cambiar roles</button></td></tr>`).join('');
     $('#users-empty').hidden = result.items.length !== 0; pager('users', result);
   } catch(error) { notice(error.message, true); }
 }
@@ -151,20 +160,55 @@ function resumenCambio(datos) {
   const filas = Object.entries(datos).filter(([k]) => k !== 'motivo').map(([k, v]) => `<li><span>${esc(CAMPOS[k] || k.replaceAll('_', ' '))}</span>${esc(valorLegible(v))}</li>`);
   return filas.length ? `<ul class="hist-datos">${filas.join('')}</ul>` : '<span class="hist-sobre">Sin detalle</span>';
 }
+function nombreRol(id) { return state.catalog?.roles.find(r => r.id_rol === id)?.nombre_rol || `rol ${id}`; }
+function frase(h) {
+  const nuevo = leerJson(h.valor_nuevo) || {};
+  const antes = leerJson(h.valor_anterior) || {};
+  const datos = nuevo && typeof nuevo === 'object' && 'datos' in nuevo ? nuevo.datos : nuevo;
+  const previo = antes && typeof antes === 'object' && 'datos' in antes ? antes.datos : antes;
+  const motivo = nuevo && typeof nuevo === 'object' ? nuevo.motivo : '';
+  const quien = h.nombre_usuario || 'El sistema';
+  const accion = String(h.campo_modificado || '');
+  let texto;
+  if (h.tabla_afectada === 'USUARIOS_ROLES') {
+    const persona = datos?.nombre_completo || datos?.nombre_usuario || 'un usuario';
+    const ahora = new Set(datos?.roles || []);
+    const tenia = new Set(previo?.roles || []);
+    const agregados = [...ahora].filter(x => !tenia.has(x)).map(nombreRol);
+    const quitados = [...tenia].filter(x => !ahora.has(x)).map(nombreRol);
+    const partes = [];
+    if (agregados.length) partes.push(`le dio ${agregados.length === 1 ? 'el rol' : 'los roles'} ${agregados.join(', ')}`);
+    if (quitados.length) partes.push(`le quitó ${quitados.length === 1 ? 'el rol' : 'los roles'} ${quitados.join(', ')}`);
+    texto = partes.length ? `${partes.join(' y ')} a ${persona}` : `revisó los roles de ${persona} (sin cambios)`;
+  } else {
+    const rol = datos?.nombre_rol || previo?.nombre_rol || 'un rol';
+    const verbos = {CREAR: `creó el rol ${rol}`, MODIFICAR: `cambió el nombre o la descripción del rol ${rol}`,
+      ACTIVAR: `activó el rol ${rol}`, DESACTIVAR: `desactivó el rol ${rol}`, CAMBIAR_PERMISOS: `cambió los permisos del rol ${rol}`,
+      PERMISOS: `cambió los permisos del rol ${rol}`};
+    texto = verbos[accion] || (accion.startsWith('MIGRACION') ? `actualizó los permisos del rol ${rol}` : `${accionLegible(accion).toLowerCase()} el rol ${rol}`);
+    if (Array.isArray(datos?.permisos) && Array.isArray(previo?.permisos) && /PERMISO|MIGRACION/.test(accion)) {
+      const mas = datos.permisos.filter(x => !previo.permisos.includes(x)).length;
+      const menos = previo.permisos.filter(x => !datos.permisos.includes(x)).length;
+      if (mas || menos) texto += ` (${[mas ? `+${mas}` : '', menos ? `−${menos}` : ''].filter(Boolean).join(' / ')} permisos)`;
+    }
+  }
+  return {quien, texto, motivo};
+}
 async function loadHistory() {
   try {
     const result = await api('historial?page=' + state.historyPage);
     $('#history-body').innerHTML = result.items.map(h => {
-      const nuevo = leerJson(h.valor_nuevo) || {};
-      const datos = nuevo && typeof nuevo === 'object' && 'datos' in nuevo ? nuevo.datos : nuevo;
-      const motivo = nuevo && typeof nuevo === 'object' ? nuevo.motivo : '';
+      const {quien, texto, motivo} = frase(h);
       const fecha = new Date(h.fecha_modificacion);
-      return `<tr>
-        <td><span class="hist-fecha">${esc(fecha.toLocaleDateString('es-CR', {day: '2-digit', month: 'short', year: 'numeric'}))}</span><span class="hist-hora">${esc(fecha.toLocaleTimeString('es-CR', {hour: '2-digit', minute: '2-digit'}))}</span></td>
-        <td>${esc(h.nombre_usuario || 'Sistema')}</td>
-        <td><span class="hist-accion">${esc(accionLegible(h.campo_modificado))}</span><span class="hist-sobre">${esc(tablaLegible(h.tabla_afectada))}</span></td>
-        <td>${resumenCambio(datos)}${motivo ? `<p class="hist-motivo">Motivo: ${esc(motivo)}</p>` : ''}</td>
-      </tr>`;
+      const inicial = esc((quien || '?').trim().charAt(0).toUpperCase());
+      return `<li class="hist-item">
+        <span class="hist-avatar" aria-hidden="true">${inicial}</span>
+        <div class="hist-cuerpo">
+          <p class="hist-frase"><strong>${esc(quien)}</strong> ${esc(texto)}.</p>
+          ${motivo ? `<p class="hist-motivo">${esc(motivo)}</p>` : ''}
+        </div>
+        <time class="hist-cuando" datetime="${esc(h.fecha_modificacion)}">${esc(fecha.toLocaleDateString('es-CR', {day: 'numeric', month: 'short'}))}<span>${esc(fecha.toLocaleTimeString('es-CR', {hour: '2-digit', minute: '2-digit'}))}</span></time>
+      </li>`;
     }).join('');
     $('#history-empty').hidden = result.items.length !== 0; pager('history', result);
   } catch(error) { notice(error.message, true); }
@@ -172,6 +216,7 @@ async function loadHistory() {
 function pretty(text) { try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; } }
 async function switchView(view) {
   state.view = view;
+  $('#notice').hidden = true;
   for (const name of ['roles','users','history']) $(`#${name}-view`).hidden = name !== view;
   document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const content = {roles:['Roles y permisos','Organice responsabilidades y controle las acciones disponibles para cada rol.'], users:['Asignación de roles','Asigne responsabilidades a los usuarios activos de la Fundación.'], history:['Historial de cambios','Revise quién modificó los accesos, cuándo y por qué.']};
@@ -183,11 +228,14 @@ $('#users-body').addEventListener('click', event => {const button=event.target.c
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
 $('#new-role').addEventListener('click',()=>openEditor('new'));
 $('#role-search').addEventListener('input',()=>{if(state.catalog)renderRoles();});
-$('#reload').addEventListener('click',reload);
+$('#reload').addEventListener('click',async()=>{await reload();if(state.catalog?.roles)notice('Lista de roles actualizada.');});
 $('#logout').addEventListener('click',async()=>{try{await api('logout','POST',{});window.location.assign('/login');}catch(error){notice(error.message,true);}});
 $('#cancel-edit').addEventListener('click',()=>$('#editor').close());
 $('#editor').addEventListener('cancel',event=>{if(state.busy)event.preventDefault();});
 $('#editor-form').addEventListener('submit',save);
 $('#search-users').addEventListener('submit',event=>{event.preventDefault();state.usersPage=1;loadUsers();});
+let esperaBusqueda;
+$('#user-search').addEventListener('input',()=>{clearTimeout(esperaBusqueda);esperaBusqueda=setTimeout(()=>{state.usersPage=1;loadUsers();},300);});
+$('#user-role-filter').addEventListener('change',()=>{state.usersPage=1;loadUsers();});
 for(const name of ['users','history'])for(const [direction,delta]of [['prev',-1],['next',1]])$(`#${name}-${direction}`).addEventListener('click',()=>{state[name+'Page']+=delta;name==='users'?loadUsers():loadHistory();});
 reload();

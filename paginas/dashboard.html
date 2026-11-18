@@ -429,6 +429,23 @@
       .bienvenida.portada { padding: 26px 22px; min-height: 190px; }
       .portada-logo { display: none; }
     }
+  /* Accesos rápidos: tarjetas cuadradas con ícono redondo (mismo diseño para todos) */
+    .accesos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 16px !important; }
+    .acceso {
+      flex-direction: column !important; justify-content: center; text-align: center;
+      gap: 14px !important; padding: 24px 14px 20px !important; min-height: 150px;
+    }
+    .acceso::after { display: none !important; }
+    .acceso .icono {
+      width: 64px !important; height: 64px !important; border-radius: 50% !important; display: grid !important; place-items: center;
+      background: linear-gradient(145deg, #567C8D, #2F4156) !important; color: #fff !important;
+      box-shadow: 0 8px 18px rgba(47, 65, 86, .22);
+    }
+    .acceso .icono svg { width: 28px !important; height: 28px !important; stroke: #fff !important; fill: none; stroke-width: 1.8; }
+    .acceso strong { font-size: .9rem !important; line-height: 1.3; }
+    .acceso span.descripcion { display: none !important; }
+    .acceso:hover .icono { transform: scale(1.06); transition: transform .18s ease; }
+  
   </style>
 </head>
 
@@ -708,30 +725,7 @@
       }).catch(() => {}));
     }
 
-    // Aviso para quien creó su cuenta: en revisión, rechazada o recién aprobada.
-    const DIAS_AVISO_APROBADO = 7;
-    tareas.push(leer('/api/usuarios/mi-solicitud').then(d => {
-      const s = d.solicitud;
-      if (!s) return;
-      const caja = document.getElementById('avisoPuesto');
-      if (s.estado === 'APROBADA') {
-        // Se muestra unos días después de la aprobación, para que la persona sepa qué cambió.
-        const dias = s.fecha_resolucion ? (Date.now() - new Date(s.fecha_resolucion)) / 86400000 : Infinity;
-        if (dias > DIAS_AVISO_APROBADO) return;
-        caja.classList.add('aprobado');
-        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} fue aprobada`;
-        document.getElementById('avisoPuestoTexto').textContent = (s.secciones && s.secciones.length)
-          ? `Ya puede usar: ${s.secciones.join(', ')}.`
-          : 'Ya tiene las opciones de su puesto en el menú.';
-      } else if (s.estado === 'PENDIENTE') {
-        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} está en revisión`;
-        document.getElementById('avisoPuestoTexto').textContent = 'Mientras tanto tiene acceso básico. Cuando Administración la apruebe, verá aquí las opciones de su puesto.';
-      } else {
-        document.getElementById('avisoPuestoTitulo').textContent = `Su solicitud para el puesto ${s.rol} no fue aprobada`;
-        document.getElementById('avisoPuestoTexto').textContent = (s.observacion ? `Motivo: ${s.observacion}. ` : '') + 'Si cree que es un error, comuníquese con Administración.';
-      }
-      caja.hidden = false;
-    }).catch(() => {}));
+    // El aviso de la solicitud de puesto ahora llega como notificación en la campanita.
 
     await Promise.all(tareas);
   }

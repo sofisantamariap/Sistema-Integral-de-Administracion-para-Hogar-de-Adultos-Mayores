@@ -161,6 +161,7 @@ def test_calculo_completo_de_un_colaborador(planilla):
         'pago_horas_extra': 15000.0,      # solo las aprobadas del mes
         'total_bruto': 615000.0,
         'rebajo_ccss': 66604.5,           # 10,83 % del bruto (CCSS 2026)
+        'rebajo_renta': 0.0,              # bruto menor a ₡918 000: exento
         'total_neto': 548395.5,
     }
     assert data['ccss']['porcentaje'] == 10.83
@@ -280,3 +281,10 @@ def test_politica_guarda_historial(planilla):
     assert [p['recargo_nocturno'] for p in data['historial']] == [12.5, 0.0]
     como(client, COLABORADOR)
     assert client.get('/api/calculo-salarial/politica').json['historial'] == []
+
+
+def test_impuesto_sobre_la_renta_2026():
+    from Planilla.calculo import impuesto_renta
+    assert impuesto_renta(918000) == 0
+    assert impuesto_renta(1000000) == 8200            # 10 % de 82 000
+    assert impuesto_renta(1500000) == 42900 + 22950   # 10 % del primer tramo + 15 % del exceso

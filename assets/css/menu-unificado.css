@@ -636,3 +636,132 @@ body:has(.fm-sidebar) dialog::backdrop {
   padding: 10px 12px; font: inherit; color: #2F4156; resize: vertical; box-sizing: border-box;
 }
 .fm-confirmar-error { color: #b42318; font-size: .88rem; min-height: 1.2em; margin: 0 0 12px; }
+
+/* ---- Campanita de notificaciones ---- */
+.fm-campana { position: relative; margin-left: 10px; display: inline-flex; }
+.fm-campana.flotante { position: fixed; top: 16px; right: 20px; z-index: 900; }
+.topbar:has(.fm-campana) { display: flex; align-items: center; gap: 10px; }
+.topbar > .fm-campana { margin-left: 0; order: 99; }
+.fm-campana-boton {
+  position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #dbe5ec;
+  background: #fff; color: #2F4156; display: grid; place-items: center; cursor: pointer;
+}
+.fm-campana-boton:hover { background: #f4f8fb; }
+.fm-campana-boton svg { width: 20px; height: 20px; }
+.fm-campana-numero {
+  position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  background: #d9534f; color: #fff; font-size: .72rem; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff;
+}
+.fm-campana-panel {
+  position: absolute; right: 0; top: 50px; width: min(360px, calc(100vw - 24px)); background: #fff; border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(20, 35, 55, .2); border: 1px solid #e3eaf0; z-index: 950; overflow: hidden;
+}
+.fm-campana-cabecera { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #eef3f7; }
+.fm-campana-cabecera strong { color: #2F4156; }
+.fm-campana-leer { border: 0; background: none; color: #567C8D; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.fm-campana-lista { max-height: 360px; overflow-y: auto; }
+.fm-campana-item { display: grid; gap: 3px; padding: 12px 16px 12px 20px; border-bottom: 1px solid #f1f5f8; text-decoration: none; color: #2F4156; position: relative; }
+.fm-campana-item::before { content: ''; position: absolute; left: 8px; top: 18px; width: 7px; height: 7px; border-radius: 50%; background: #567C8D; }
+.fm-campana-item.ok::before { background: #2a9d63; }
+.fm-campana-item.error::before { background: #d9534f; }
+.fm-campana-item.leida { opacity: .6; }
+.fm-campana-item.leida::before { background: #c8d5df; }
+.fm-campana-item strong { font-size: .9rem; }
+.fm-campana-item span { font-size: .82rem; color: #6b8291; line-height: 1.4; }
+a.fm-campana-item:hover { background: #f8fbfd; }
+.fm-campana-vacio { margin: 0; padding: 22px 16px; text-align: center; color: #6b8291; font-size: .9rem; }
+
+/* =====================================================================
+   Estilo suave (todas las páginas): tarjetas redondeadas, fondos de color
+   tenue y más aire, solo con los colores de la Fundación.
+   Azul #2F4156 · Acero #567C8D · Celeste #C8D9E6 · Durazno #FFEDD6
+   ===================================================================== */
+body:has(.fm-sidebar) {
+  --fm-azul: #2F4156;
+  --fm-acero: #567C8D;
+  --fm-celeste: #C8D9E6;
+  --fm-durazno: #FFEDD6;
+  --fm-fondo: #EEF3F7;
+  --fm-tinte-azul: #EAF1F6;
+  --fm-tinte-durazno: #FFF5E9;
+  --fm-tinte-gris: #F2F5F8;
+  --fm-borde: #E3EAF0;
+  --fm-sombra: 0 10px 28px rgba(47, 65, 86, .07);
+  background: var(--fm-fondo) !important;
+}
+
+/* Títulos con más presencia */
+body:has(.fm-sidebar) main h1 { font-weight: 800; letter-spacing: -.01em; }
+body:has(.fm-sidebar) main h2 { font-weight: 800; }
+
+/* Tarjetas y paneles: más redondos, sin bordes duros */
+body:has(.fm-sidebar) main .card,
+body:has(.fm-sidebar) main .tarjeta,
+body:has(.fm-sidebar) main .tarjeta-form,
+body:has(.fm-sidebar) main .panel,
+body:has(.fm-sidebar) main .tabla-card,
+body:has(.fm-sidebar) main .tabla-wrap,
+body:has(.fm-sidebar) main .seccion-form {
+  border-radius: 20px !important;
+  border: 1px solid var(--fm-borde) !important;
+  box-shadow: var(--fm-sombra) !important;
+}
+
+/* Tarjetas de resumen: cada una con un tinte distinto, como en el panel */
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article):not(.destacada):not(.marcar) {
+  position: relative;
+  overflow: hidden;
+  border: 0 !important;
+}
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article):not(.destacada):not(.marcar):nth-child(3n+1) { background: var(--fm-tinte-azul) !important; }
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article):not(.destacada):not(.marcar):nth-child(3n+2) { background: var(--fm-tinte-durazno) !important; }
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article):not(.destacada):not(.marcar):nth-child(3n) { background: var(--fm-tinte-gris) !important; }
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article):not(.destacada):not(.marcar)::after {
+  content: ''; position: absolute; right: -28px; bottom: -28px; width: 96px; height: 96px; border-radius: 50%;
+  background: rgba(255, 255, 255, .55); pointer-events: none;
+}
+
+/* Tablas dentro de tarjetas redondeadas */
+body:has(.fm-sidebar) main :is(.tabla-wrap, .tabla-card, .table-wrap) { overflow: hidden; background: #fff; }
+body:has(.fm-sidebar) main thead th { background: #F6F9FB !important; }
+body:has(.fm-sidebar) main tbody td:first-child,
+body:has(.fm-sidebar) main thead th:first-child { padding-left: 22px !important; }
+body:has(.fm-sidebar) main tbody tr:hover td { background: #F8FBFD !important; }
+
+/* Botones redondeados (tipo píldora) */
+body:has(.fm-sidebar) main :is(.btn-primary, .btn-principal, .btn-guardar, .btn, .btn-secundario, .btn-cancelar, .accion, button.primary, button.secondary),
+body:has(.fm-sidebar) dialog :is(.btn-primary, .btn, .btn-secundario, .accion) {
+  border-radius: 999px !important;
+}
+body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary) {
+  background: var(--fm-tinte-azul) !important;
+  color: var(--fm-azul) !important;
+  border: 1px solid transparent !important;
+}
+body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary):hover { background: var(--fm-celeste) !important; }
+
+/* Campos: fondo tenue que se aclara al escribir */
+body:has(.fm-sidebar) main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-radius: 12px !important;
+  background-color: #F8FBFD !important;
+  border-color: #DBE5EC !important;
+}
+body:has(.fm-sidebar) main :is(input, select, textarea):focus {
+  background-color: #fff !important;
+  border-color: var(--fm-acero) !important;
+  box-shadow: 0 0 0 4px rgba(86, 124, 141, .14) !important;
+}
+
+/* Pestañas: barra blanca con la pestaña activa en azul */
+body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) {
+  background: #fff; border: 1px solid var(--fm-borde); border-radius: 18px; padding: 6px; gap: 6px; box-shadow: var(--fm-sombra);
+}
+body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) > button {
+  border-radius: 12px !important; border: 0 !important; box-shadow: none !important;
+}
+
+/* Etiquetas de estado redondeadas */
+body:has(.fm-sidebar) main :is(.badge, .pill, .estado, .chip, .etiqueta-estado) { border-radius: 999px !important; }
+
+/* Ventanas emergentes más suaves */
+body:has(.fm-sidebar) dialog { border-radius: 22px !important; border: 0 !important; box-shadow: 0 30px 70px rgba(20, 35, 55, .28) !important; }

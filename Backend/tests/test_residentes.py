@@ -8,6 +8,13 @@ from flask import Flask
 from Residentes import api
 from roles.service import DomainError
 
+
+class Auditoria:
+    """Misma firma que RolesService.audit: falla si se llama con argumentos de menos."""
+
+    def audit(self, cursor, actor_id, table, record_id, action, before, after, reason):
+        assert len(reason.strip()) >= 5
+
 FILAS = [
     {'codigo_paciente': 1, 'nombre_completo': 'María Eugenia Solano Rojas', 'identificacion': '103120458',
      'fecha_nacimiento': datetime(1941, 5, 12), 'edad': None, 'genero': 'Femenino', 'nacionalidad': 'Costarricense',
@@ -75,7 +82,7 @@ def test_editar_residente_valida_y_guarda(cliente, monkeypatch):
     consultas = iter([[{'codigo_paciente': 1}], []])
     monkeypatch.setattr(api, 'db', db)
     monkeypatch.setattr(api, 'rows', lambda cur, sql, **p: next(consultas))
-    monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
+    monkeypatch.setattr(api, 'service', lambda: Auditoria())
     with client.session_transaction() as sesion:
         sesion['roles_csrf'] = 'token'
     datos = {'nombre_completo': 'María Eugenia Solano Rojas', 'identificacion': '103120458',
@@ -93,8 +100,8 @@ def test_resumen_de_habitaciones(cliente, monkeypatch):
              dict(FILAS[0], codigo_paciente=3, nombre_completo='Egresado', habitacion='103', estado='EGRESADO')]
     monkeypatch.setattr(api, 'rows', lambda cur, sql: filas)
     datos = client.get('/api/residentes').json
-    assert datos['resumen']['habitaciones_total'] == 20
-    assert datos['resumen']['habitaciones_libres'] == 18  # quien egresó deja libre la 103
+    assert datos['resumen']['habitaciones_total'] == 10
+    assert datos['resumen']['habitaciones_libres'] == 8  # quien egresó deja libre la 103
     ocupadas = {h['numero']: h['ocupada_por'] for h in datos['habitaciones']}
     assert ocupadas['101'] == 'María Eugenia Solano Rojas' and ocupadas['103'] is None
 
@@ -102,10 +109,10 @@ def test_resumen_de_habitaciones(cliente, monkeypatch):
 def test_validar_habitacion():
     hoy = date(2026, 11, 16)
     base = {'nombre_completo': 'Ana Lucía Mora Solís', 'identificacion': '105550333', 'estado': 'ACTIVO'}
-    assert api.validar(dict(base, habitacion='205'), hoy)['habitacion'] == '205'
+    assert api.validar(dict(base, habitacion='105'), hoy)['habitacion'] == '105'
     with pytest.raises(DomainError):
         api.validar(dict(base, habitacion='999'), hoy)
-    assert api.validar(dict(base, habitacion='205', estado='EGRESADO'), hoy)['habitacion'] is None
+    assert api.validar(dict(base, habitacion='105', estado='EGRESADO'), hoy)['habitacion'] is None
 
 
 def _cliente_registro(cliente, monkeypatch, respuestas):
@@ -126,23 +133,23 @@ def _cliente_registro(cliente, monkeypatch, respuestas):
     consultas = iter(respuestas)
     monkeypatch.setattr(api, 'db', db)
     monkeypatch.setattr(api, 'rows', lambda cur, sql, **p: next(consultas))
-    monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
+    monkeypatch.setattr(api, 'service', lambda: Auditoria())
     with client.session_transaction() as sesion:
         sesion['roles_csrf'] = 'token'
     return client, permisos, guardado
 
 
 NUEVO = {'nombre_completo': 'Ana Lucía Mora Solís', 'identificacion': '105550333', 'fecha_nacimiento': '1945-03-02',
-         'genero': 'Femenino', 'estado': 'ACTIVO', 'habitacion': '205'}
+         'genero': 'Femenino', 'estado': 'ACTIVO', 'habitacion': '105'}
 
 
 def test_registrar_residente_con_habitacion(cliente, monkeypatch):
-    client, permisos, guardado = _cliente_registro(cliente, monkeypatch, [[], [], [{'siguiente': 17}]])
+    client, permisos, guardado = _cliente_registro(cliente, monkeypatch, [[], [], [], [{'siguiente': 17}]])
     assert client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'}).status_code == 403
     permisos.add('residentes.crear')
     r = client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'})
     assert r.status_code == 201 and r.json['codigo'] == 17
-    assert guardado['habitacion'] == '205' and guardado['codigo_paciente'] == 17 and guardado['commit']
+    assert guardado['habitacion'] == '105' and guardado['codigo_paciente'] == 17 and guardado['commit']
 
 
 def test_no_registra_en_habitacion_ocupada(cliente, monkeypatch):

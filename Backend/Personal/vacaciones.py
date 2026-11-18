@@ -7,6 +7,7 @@ from roles.service import DomainError, rows
 
 SEMANAS_PERIODO = 50
 MINIMO_DIAS = 12
+DIAS_POR_ANIO = 12   # 1 día por mes trabajado (art. 153); no se acumulan más de un año (art. 159)
 MAXIMO_DIAS = 365
 
 
@@ -46,26 +47,36 @@ def dias_laborales(colaborador):
         raise DomainError('Solicite primero la asignación de un horario laboral válido.', 409)
 
 
+def meses_completos(desde, hasta):
+    meses = (hasta.year - desde.year) * 12 + hasta.month - desde.month
+    return max(0, meses - (hasta.day < desde.day))
+
+
 def saldo(cur, colaborador, hoy, excluir=None):
+    """Vacaciones según el Código de Trabajo de Costa Rica.
+
+    - Art. 153: dos semanas de vacaciones pagadas por cada 50 semanas de trabajo; mientras tanto se
+      gana en forma proporcional: 1 día por cada mes completo trabajado.
+    - Art. 159: las vacaciones no se acumulan; la persona debe disfrutarlas. Por eso solo cuentan los
+      días ganados en los últimos 12 meses (como máximo 12 días).
+    """
     if not colaborador['fecha_ingreso']:
         raise DomainError('Falta la fecha de ingreso del colaborador.', 409)
     ingreso = colaborador['fecha_ingreso'].date()
-    dias_semana = dias_laborales(colaborador)
-    historial = politicas(cur)
-    duracion = SEMANAS_PERIODO * 7
-    periodos = max(0, (hoy - ingreso).days // duracion)
-    acumulados = 0
-    indice = 0
-    for numero in range(1, periodos + 1):
-        cierre = datetime.combine(ingreso + timedelta(days=numero * duracion), time.min)
-        while indice + 1 < len(historial) and historial[indice + 1]['vigente_desde'] <= cierre:
-            indice += 1
-        acumulados += max(int(historial[indice]['dias_por_periodo']), 2 * len(dias_semana))
-    items = rows(cur, '''SELECT id_permiso,dias_solicitados,estado_aprobacion FROM permisos_vacaciones
+    dias_laborales(colaborador)
+    meses = meses_completos(ingreso, hoy)
+    ganados = min(meses, DIAS_POR_ANIO)
+    inicio_ventana = max(ingreso, hoy - timedelta(days=365))
+    items = rows(cur, '''SELECT id_permiso,dias_solicitados,estado_aprobacion,fecha_inicio FROM permisos_vacaciones
         WHERE id_colaborador=:cid AND clase_solicitud='VACACIONES'
           AND estado_aprobacion IN ('PENDIENTE','APROBADO')''', cid=colaborador['id_colaborador'])
-    utilizados = sum(int(item['dias_solicitados'] or 0) for item in items if item['estado_aprobacion'] == 'APROBADO')
+
+    def fecha(valor):
+        return valor.date() if isinstance(valor, datetime) else valor
+
+    utilizados = sum(int(item['dias_solicitados'] or 0) for item in items if item['estado_aprobacion'] == 'APROBADO'
+                     and (item.get('fecha_inicio') is None or fecha(item['fecha_inicio']) >= inicio_ventana))
     reservados = sum(int(item['dias_solicitados'] or 0) for item in items
                      if item['estado_aprobacion'] == 'PENDIENTE' and item['id_permiso'] != excluir)
-    return dict(acumulados=acumulados, utilizados=utilizados, reservados=reservados,
-                disponibles=max(0, acumulados - utilizados - reservados))
+    return dict(acumulados=ganados, utilizados=utilizados, reservados=reservados,
+                disponibles=max(0, ganados - utilizados - reservados), meses_trabajados=meses)

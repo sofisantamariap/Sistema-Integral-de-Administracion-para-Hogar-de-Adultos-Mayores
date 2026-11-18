@@ -21,3 +21,6 @@ Backend/crear_datos_prueba.py
 Usuarios_y_contrasenas.xlsx
 
 Usuarios_para_presentacion.xlsx
+
+# Fotos subidas en los avisos
+Backend/uploads/

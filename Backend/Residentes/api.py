@@ -25,9 +25,9 @@ MODIFICAR = 'residentes.modificar'
 CREAR = 'residentes.crear'
 MAX_RESULTADOS = 500
 
-# Habitaciones de la Fundación: 10 en el primer piso (101-110) y 10 en el segundo (201-210),
-# una persona por habitación. Quien egresa deja libre su habitación.
-HABITACIONES = tuple(f'{piso}{numero:02d}' for piso in (1, 2) for numero in range(1, 11))
+# Habitaciones de la Fundación: 10 (de la 101 a la 110), una persona por habitación.
+# Quien egresa deja libre su habitación.
+HABITACIONES = tuple(f'1{numero:02d}' for numero in range(1, 11))
 
 
 @contextmanager
@@ -215,8 +215,9 @@ def editar(codigo):
             datos.pop('edad')
         asignaciones = ', '.join(f'{k} = :{k}' for k in datos)
         cur.execute(f'UPDATE adultos_mayores SET {asignaciones} WHERE codigo_paciente = :codigo', **datos, codigo=codigo)
-        service().audit(cur, actor['id_usuario'], 'ADULTOS_MAYORES', codigo, 'MODIFICAR_RESIDENTE',
-                        {'nombre': datos['nombre_completo']})
+        service().audit(cur, actor['id_usuario'], 'ADULTOS_MAYORES', codigo, 'MODIFICAR_RESIDENTE', None,
+                        {'nombre': datos['nombre_completo'], 'habitacion': datos.get('habitacion')},
+                        'Actualización de datos del residente')
         cur.connection.commit()
     return jsonify(ok=True)
 
@@ -236,10 +237,18 @@ def registrar():
         if rows(cur, 'SELECT codigo_paciente FROM adultos_mayores WHERE identificacion = :ced', ced=datos['identificacion']):
             raise DomainError('Ya hay un residente registrado con esa cédula.', 409)
         revisar_habitacion(cur, datos)
-        codigo = int(rows(cur, 'SELECT NVL(MAX(codigo_paciente), 0) + 1 AS siguiente FROM adultos_mayores')[0]['siguiente'])
-        nombres = ', '.join(['codigo_paciente', *datos])
-        valores = ', '.join([':codigo_paciente', *(f':{k}' for k in datos)])
-        cur.execute(f'INSERT INTO adultos_mayores ({nombres}) VALUES ({valores})', codigo_paciente=codigo, **datos)
+        # Si el código es automático (identidad) lo pone Oracle; si no, se calcula el siguiente.
+        automatico = rows(cur, """SELECT column_name FROM user_tab_identity_cols
+            WHERE table_name = 'ADULTOS_MAYORES' AND column_name = 'CODIGO_PACIENTE'""")
+        if not automatico:
+            siguiente = rows(cur, 'SELECT NVL(MAX(codigo_paciente), 0) + 1 AS siguiente FROM adultos_mayores')
+            datos = {'codigo_paciente': int(siguiente[0]['siguiente']), **datos}
+        nombres = ', '.join(datos)
+        valores = ', '.join(f':{k}' for k in datos)
+        cur.execute(f'INSERT INTO adultos_mayores ({nombres}) VALUES ({valores})', **datos)
+        codigo = datos.get('codigo_paciente') or int(rows(
+            cur, 'SELECT MAX(codigo_paciente) AS codigo FROM adultos_mayores WHERE identificacion = :ced',
+            ced=datos['identificacion'])[0]['codigo'])
         service().audit(cur, actor['id_usuario'], 'ADULTOS_MAYORES', codigo, 'REGISTRAR_RESIDENTE', None,
                         {'nombre': datos['nombre_completo'], 'habitacion': datos['habitacion']},
                         'Registro de un residente nuevo')

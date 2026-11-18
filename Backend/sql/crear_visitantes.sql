@@ -116,6 +116,11 @@ BEGIN
             CONSTRAINT ck_aviso_fechas CHECK (fecha_fin >= fecha_inicio)
         )';
     END IF;
+    -- Foto opcional del aviso (nombre del archivo guardado en Backend/uploads/avisos).
+    SELECT COUNT(*) INTO cantidad FROM user_tab_columns WHERE table_name = 'FM_AVISOS' AND column_name = 'IMAGEN';
+    IF cantidad = 0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE fm_avisos ADD (imagen VARCHAR2(120 CHAR))';
+    END IF;
 
     BEGIN
         EXECUTE IMMEDIATE q'[SELECT id_rol FROM roles WHERE UPPER(nombre_rol) = 'VISITANTE']' INTO id_rol_visitante;

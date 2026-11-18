@@ -36,3 +36,18 @@ body .fm-sidebar.sidebar{width:252px!important;min-width:252px!important;padding
 .hist-datos li { display: flex; gap: 8px; font-size: .88rem; color: #2F4156; }
 .hist-datos li span { min-width: 92px; color: #567C8D; font-weight: 600; }
 .hist-motivo { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #f4f8fa; color: #2F4156; font-size: .84rem; }
+
+/* Historial en frases sencillas */
+.historial-card { padding: 6px 0; }
+.historial-lista { list-style: none; margin: 0; padding: 0; }
+.hist-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px 22px; border-bottom: 1px solid #eef3f7; }
+.hist-item:last-child { border-bottom: none; }
+.hist-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #567C8D, #2F4156); color: #fff; font-weight: 800; }
+.hist-frase { margin: 2px 0 0; color: #2F4156; line-height: 1.5; }
+.hist-frase strong { font-weight: 800; }
+.hist-item .hist-motivo { margin: 6px 0 0; padding: 0; background: none; color: #6b8291; font-size: .88rem; }
+.hist-cuando { text-align: right; color: #2F4156; font-weight: 700; font-size: .88rem; white-space: nowrap; }
+.hist-cuando span { display: block; color: #6b8291; font-weight: 500; font-size: .8rem; }
+.filtro-rol { max-width: 260px !important; flex: 0 1 260px !important; }
+.filtro-rol select { width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #d5e0e8; font: inherit; font-weight: 500; color: #2F4156; background: #fff; margin-top: 8px; }
+@media (max-width: 700px) { .hist-item { grid-template-columns: 34px minmax(0, 1fr); } .hist-cuando { grid-column: 2; text-align: left; } }

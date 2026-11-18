@@ -42,6 +42,8 @@ ROL_VISITANTE = 'VISITANTE'
 CLAVE_SIN_CAMBIO = 'La que ya usa (no se cambió)'
 SUFIJO_ANTERIOR = ' (si no la ha cambiado)'
 ESTADOS = {'INACTIVO': 'inactiva', 'BLOQUEADO': 'bloqueada'}
+# Para practicar sin enredarse: como máximo 3 visitantes, 3 solicitudes y 3 residentes.
+MAXIMO_POR_GRUPO = 3
 
 
 # ------------------------------------------------------------------ utilidades
@@ -215,8 +217,22 @@ def clave_estable(p, anteriores):
     return contrasena_nueva(p['nombre'])
 
 
+def cantidad_visitantes(cur):
+    cur.execute("""SELECT COUNT(DISTINCT ur.id_usuario) FROM usuarios_roles ur JOIN roles r ON r.id_rol = ur.id_rol
+        WHERE UPPER(r.nombre_rol) = 'VISITANTE' AND ur.id_usuario NOT IN (
+            SELECT id_usuario_creado FROM solicitudes_cuenta WHERE estado = 'PENDIENTE' AND id_usuario_creado IS NOT NULL)""")
+    return cur.fetchone()[0]
+
+
+def cantidad_solicitudes(cur):
+    cur.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'")
+    return cur.fetchone()[0]
+
+
 def cargar_visitantes(cur, reg, anteriores=None):
     for p in demo.VISITANTES:
+        if not usuario_por_nombre(cur, p['usuario']) and cantidad_visitantes(cur) >= MAXIMO_POR_GRUPO:
+            continue  # ya hay suficientes visitantes
         persona = dict(p, correo=correo_de(p['nombre']))
         contrasena = clave_estable(p, anteriores)
         id_usuario, resultado = guardar_cuenta(cur, persona, p['usuario'], contrasena)
@@ -229,6 +245,8 @@ def cargar_visitantes(cur, reg, anteriores=None):
 
 def cargar_solicitudes(cur, reg, reiniciar, anteriores=None):
     for p in demo.SOLICITUDES:
+        if not usuario_por_nombre(cur, p['usuario']) and cantidad_solicitudes(cur) >= MAXIMO_POR_GRUPO:
+            continue  # ya hay suficientes solicitudes
         persona = dict(p, correo=correo_de(p['nombre']))
         contrasena = clave_estable(p, anteriores)
         id_usuario, resultado = guardar_cuenta(cur, persona, p['usuario'], contrasena)
@@ -238,7 +256,8 @@ def cargar_solicitudes(cur, reg, reiniciar, anteriores=None):
         cur.execute("""SELECT estado FROM solicitudes_cuenta WHERE id_usuario_creado = :u
             ORDER BY fecha_solicitud DESC, id_solicitud DESC""", u=id_usuario)
         ultima = cur.fetchone()
-        if ultima is None or reiniciar:
+        ya_pendiente = bool(ultima) and ultima[0] == 'PENDIENTE'
+        if (ultima is None or reiniciar) and (ya_pendiente or cantidad_solicitudes(cur) < MAXIMO_POR_GRUPO):
             asignar_rol(cur, id_usuario, 'Visitante')
             cur.execute("""UPDATE solicitudes_cuenta SET estado = 'RECHAZADA', fecha_resolucion = SYSTIMESTAMP,
                     observacion = 'Reiniciada para la demostración' WHERE id_usuario_creado = :u AND estado = 'PENDIENTE'""",
@@ -251,7 +270,7 @@ def cargar_solicitudes(cur, reg, reiniciar, anteriores=None):
                         rol=p['rol'], u=id_usuario)
             estado = 'PENDIENTE'
         else:
-            estado = ultima[0]
+            estado = ultima[0] if ultima else 'Sin solicitud (ya hay 5 pendientes).'
         nota = {'PENDIENTE': 'Solicitud pendiente: aprobar o rechazar en Gestión de usuarios.',
                 'APROBADA': 'Solicitud ya aprobada.', 'RECHAZADA': 'Solicitud ya rechazada.'}.get(estado, estado)
         cur.execute("""SELECT r.nombre_rol FROM usuarios_roles ur JOIN roles r ON r.id_rol = ur.id_rol
@@ -358,6 +377,75 @@ def renovar_cuentas(cur, reg, cuentas):
 
 # ------------------------------------------------------------------ residentes
 
+# ------------------------------------------------------------------ personal: horarios y salarios
+
+# Salarios mínimos mensuales del sector privado 2026 (Decreto 45303-MTSS, vigentes desde el 1 de enero).
+SALARIOS_MINIMOS_2026 = {
+    'no calificado': 373092.30, 'semicalificado': 405710.70, 'calificado': 419755.80,
+    'especializado': 487335.00, 'tecnico medio': 496838.17, 'tecnico superior': 542096.58,
+    'diplomado': 585484.58, 'bachiller': 664078.07, 'licenciado': 796921.00,
+}
+# (palabra del puesto, categoría salarial, horario, días laborales 0=lunes)
+PUESTOS = [
+    ('jef', 'licenciado', '07:00 - 15:00', '0,1,2,3,4'),
+    ('administra', 'licenciado', '08:00 - 16:00', '0,1,2,3,4'),
+    ('enfermer', 'licenciado', '06:00 - 14:00', '0,1,2,3,4,5'),
+    ('terapeuta', 'licenciado', '08:00 - 16:00', '0,1,2,3,4'),
+    ('coordinador', 'bachiller', '08:00 - 16:00', '0,1,2,3,4'),
+    ('secretari', 'tecnico superior', '08:00 - 16:00', '0,1,2,3,4'),
+    ('auxiliar', 'tecnico medio', '06:00 - 14:00', '0,1,2,3,4,5'),
+    ('recepcion', 'tecnico medio', '08:00 - 16:00', '0,1,2,3,4'),
+    ('chofer', 'calificado', '07:00 - 15:00', '0,1,2,3,4'),
+    ('cuidador', 'semicalificado', '14:00 - 21:00', '0,1,2,3,4,5'),
+    ('guarda', 'no calificado', '17:00 - 23:00', '0,1,2,3,4,5'),
+    ('miscel', 'no calificado', '07:00 - 15:00', '0,1,2,3,4'),
+]
+PUESTO_GENERAL = ('', 'calificado', '08:00 - 16:00', '0,1,2,3,4')
+
+
+def datos_de_puesto(puesto):
+    texto = sin_tildes(puesto or '').lower()
+    return next((p for p in PUESTOS if p[0] in texto), PUESTO_GENERAL)
+
+
+def preparar_personal(cur, reg, hoy, salarios=False):
+    """Cada administradora tiene su ficha de personal (para usar Mi actividad y horas extra) y todo el
+    personal activo tiene horario y salario. Con salarios=True se ponen los salarios mínimos 2026."""
+    from datetime import timedelta
+    existentes = columnas(cur, 'colaboradores')
+    if 'id_colaborador' not in existentes:
+        return
+    cur.execute("""SELECT u.id_usuario, u.nombre_completo, u.identificacion, u.correo, u.telefono
+        FROM usuarios u JOIN usuarios_roles ur ON ur.id_usuario = u.id_usuario JOIN roles r ON r.id_rol = ur.id_rol
+        WHERE UPPER(r.nombre_rol) = 'ADMINISTRADOR' AND u.id_colaborador IS NULL ORDER BY u.id_usuario""")
+    for uid, nombre, cedula, correo, telefono in cur.fetchall():
+        cid = None
+        if cedula:
+            cur.execute('SELECT id_colaborador FROM colaboradores WHERE identificacion = :c', c=cedula)
+            fila = cur.fetchone()
+            cid = fila[0] if fila else None
+        if cid is None:
+            if not cedula:
+                reg.avisos.append(f'{nombre}: sin cédula, no se le creó ficha de personal.')
+                continue
+            cid = insertar(cur, 'colaboradores', {
+                'nombre_completo': nombre, 'identificacion': cedula, 'correo': correo, 'telefono': telefono,
+                'puesto': 'Administración', 'fecha_ingreso': hoy - timedelta(days=400), 'estado': 'ACTIVO',
+            }, 'id_colaborador')
+        cur.execute('UPDATE usuarios SET id_colaborador = :c WHERE id_usuario = :u', c=cid, u=uid)
+    cur.execute("SELECT id_colaborador, puesto, horario, dias_laborales, salario_mensual FROM colaboradores "
+                "WHERE estado = 'ACTIVO'")
+    for cid, puesto, horario, dias, salario in cur.fetchall():
+        _, categoria, horario_puesto, dias_puesto = datos_de_puesto(puesto)
+        cambios = {}
+        if not horario or not dias:
+            cambios.update(horario=horario_puesto, dias_laborales=dias_puesto, horario_desde=hoy - timedelta(days=30))
+        if salarios or not salario:
+            cambios['salario_mensual'] = SALARIOS_MINIMOS_2026[categoria]
+        if cambios:
+            actualizar(cur, 'colaboradores', cambios, 'id_colaborador', cid)
+
+
 def cargar_residentes(cur, reg, hoy):
     if 'nombre_completo' not in columnas(cur, 'adultos_mayores'):
         reg.avisos.append('No existe la tabla ADULTOS_MAYORES; no se cargaron residentes.')
@@ -373,6 +461,10 @@ def cargar_residentes(cur, reg, hoy):
         }
         cur.execute('SELECT codigo_paciente FROM adultos_mayores WHERE identificacion = :c', c=r['cedula'])
         fila = cur.fetchone()
+        if not fila:
+            cur.execute('SELECT COUNT(*) FROM adultos_mayores')
+            if cur.fetchone()[0] >= MAXIMO_POR_GRUPO:
+                continue  # ya hay suficientes residentes
         try:
             if fila:
                 actualizar(cur, 'adultos_mayores', datos, 'codigo_paciente', fila[0])
@@ -465,7 +557,8 @@ def escribir_excel(reg, ruta):
     ])
 
 
-def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, admins=None, anteriores=None):
+def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, admins=None, anteriores=None,
+           salarios=False):
     hoy = hoy or datetime.now().date()
     admins = administradoras_locales() if admins is None else admins
     reg = Registro()
@@ -484,6 +577,7 @@ def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, adm
             cargar_visitantes(cur, reg, anteriores)
             cargar_solicitudes(cur, reg, reiniciar_solicitudes, anteriores)
             cargar_residentes(cur, reg, hoy)
+            preparar_personal(cur, reg, hoy, salarios)
             reg.actividad = actividad_demo.cargar_actividad(cur, hoy, reg.avisos)
             # Cuentas renovadas en una vez anterior: se conservan sus filas del Excel anterior.
             presentes = {fila[2].lower() for fila in reg.usuarios}
@@ -502,7 +596,9 @@ def cargar(conexion, reiniciar_solicitudes=False, preguntar=input, hoy=None, adm
 def main():
     parser = argparse.ArgumentParser(description='Carga datos de demostración.')
     parser.add_argument('--reiniciar-solicitudes', action='store_true',
-                        help='vuelve a dejar pendientes las 6 solicitudes de la demostración')
+                        help='vuelve a dejar pendientes las solicitudes de la demostración')
+    parser.add_argument('--reiniciar-practica', action='store_true',
+                        help='borra la asistencia, horas extra y permisos y carga solo la cantidad de práctica')
     args = parser.parse_args()
 
     os.environ.setdefault('DB_USER', 'FUNDACION_MARIA')
@@ -516,7 +612,19 @@ def main():
     preparar_residentes(obtener_conexion)
 
     with obtener_conexion() as conexion:
-        reg = cargar(conexion, args.reiniciar_solicitudes, anteriores=filas_anteriores(ARCHIVO_EXCEL))
+        if args.reiniciar_practica:
+            print('Se borrará TODA la asistencia, las horas extra y los permisos/vacaciones, y se cargarán')
+            print(f'de nuevo solo los de práctica (últimos {actividad_demo.DIAS_ASISTENCIA} días y hoy), junto con')
+            print('las visitas, donaciones ofrecidas y avisos. A todo el personal se le pone el salario mínimo 2026.')
+            if input('Escriba BORRAR para continuar (cualquier otra cosa lo omite): ').strip() == 'BORRAR':
+                with conexion.cursor() as cur:
+                    borradas = actividad_demo.reiniciar_practica(cur)
+                conexion.commit()
+                print('Borrado: ' + (', '.join(f'{t.lower()} {n}' for t, n in sorted(borradas.items()) if n) or 'nada'))
+            else:
+                print('No se borró la actividad anterior.')
+        reg = cargar(conexion, args.reiniciar_solicitudes, anteriores=filas_anteriores(ARCHIVO_EXCEL),
+                     salarios=args.reiniciar_practica)
     escribir_excel(reg, ARCHIVO_EXCEL)
 
     print(f'\nListo: {len(reg.usuarios)} cuentas y {len(reg.residentes)} residentes.')

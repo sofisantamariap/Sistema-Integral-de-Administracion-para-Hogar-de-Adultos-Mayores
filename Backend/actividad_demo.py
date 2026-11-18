@@ -1,4 +1,4 @@
-"""Actividad de práctica para la demostración: asistencia de los últimos días, horas extra,
+"""Actividad de práctica para la demostración: asistencia del mes, horas extra,
 visitas, donaciones y un aviso para visitantes.
 
 Lo usa cargar_datos_demo.py. Todo es repetible: si ya hay actividad de práctica, no se duplica.
@@ -11,9 +11,9 @@ import zlib
 
 from HorasExtra import calculo
 
-DIAS_ASISTENCIA = 5           # días hacia atrás con asistencia (sin contar hoy)
+DIAS_ASISTENCIA = 10          # si el mes recién empieza: días hacia atrás con asistencia
 DIAS_HORAS_EXTRA = 12         # ventana para las horas extra de práctica
-MAX_COLABORADORES_HORAS = 10  # cuántos colaboradores reciben horas extra de práctica
+MAX_COLABORADORES_HORAS = 6   # cuántos colaboradores reciben horas extra de práctica
 MARCA = 'Registro de práctica'
 
 
@@ -59,47 +59,76 @@ def _administrador(cur):
 
 # ------------------------------------------------------------------ asistencia
 
+def inicio_asistencia(hoy):
+    """Desde el día 1 del mes; si el mes recién empieza, los últimos DIAS_ASISTENCIA días."""
+    desde = hoy.replace(day=1)
+    return desde if (hoy - desde).days >= 7 else hoy - timedelta(days=DIAS_ASISTENCIA)
+
+
+JUSTIFICACIONES = ['Cita médica en la CCSS (presentó comprobante).', 'Incapacidad de un día por gripe.',
+                   'Trámite personal coordinado con la jefatura.', 'Atención de un familiar enfermo.']
+
+
+def _tiene_columna(cur, tabla, columna):
+    cur.execute('SELECT column_name FROM user_tab_columns WHERE table_name = :t', t=tabla.upper())
+    return columna.upper() in {f[0].upper() for f in cur.fetchall()}
+
+
 def cargar_asistencia(cur, hoy, avisos):
-    """Asistencia de los últimos días: casi todos puntuales, algunas tardanzas y pocas ausencias."""
-    desde = hoy - timedelta(days=DIAS_ASISTENCIA)
+    """Asistencia del mes, día por día: la mayoría puntual (algunos llegan temprano), algunas
+    tardanzas, pocas ausencias y algunas ausencias justificadas.
+
+    Las ausencias automáticas (las que pone el cierre cuando no había nada) se reemplazan por la
+    práctica; lo que Administración registró o justificó a mano no se toca.
+    """
+    desde = inicio_asistencia(hoy)
+    observaciones = _tiene_columna(cur, 'asistencia', 'observaciones')
     colaboradores = _filas(cur, """SELECT id_colaborador, horario, dias_laborales, horario_desde, fecha_ingreso
         FROM colaboradores WHERE estado = 'ACTIVO' AND horario IS NOT NULL AND dias_laborales IS NOT NULL""")
     cargados = 0
     for c in colaboradores:
         cid = c['id_colaborador']
-        cur.execute('SELECT COUNT(*) FROM asistencia WHERE id_colaborador = :c AND fecha >= :d AND fecha < :h',
-                    c=cid, d=desde, h=hoy)
-        if cur.fetchone()[0]:
-            continue
         ingreso = _fecha(c['fecha_ingreso'])
-        if ingreso and ingreso > desde:
+        inicio = max(desde, ingreso) if ingreso else desde
+        if inicio >= hoy:
             continue
+        cur.execute(f"""DELETE FROM asistencia WHERE id_colaborador = :c AND fecha >= :d AND fecha < :h
+            AND estado_asistencia = 'AUSENCIA' AND hora_entrada IS NULL
+            {"AND observaciones IS NULL" if observaciones else ""}""", c=cid, d=inicio, h=hoy)
         vigente = _fecha(c['horario_desde'])
-        if vigente is None or vigente > desde:
+        if vigente is None or vigente > inicio:
             # El horario rige desde el primer día con asistencia de práctica.
-            cur.execute('UPDATE colaboradores SET horario_desde = :d WHERE id_colaborador = :c', d=desde, c=cid)
+            cur.execute('UPDATE colaboradores SET horario_desde = :d WHERE id_colaborador = :c', d=inicio, c=cid)
         try:
             entrada, salida = (_hora(x) for x in c['horario'].split(' - '))
         except ValueError:
             continue
+        cur.execute('SELECT fecha FROM asistencia WHERE id_colaborador = :c AND fecha >= :d AND fecha < :h',
+                    c=cid, d=inicio, h=hoy)
+        con_registro = {_fecha(f[0]) for f in cur.fetchall()}
         dias = _dias(c['dias_laborales'])
-        dia = desde
+        dia, nuevos = inicio, 0
         while dia < hoy:
-            if dia.weekday() in dias:
+            if dia.weekday() in dias and dia not in con_registro:
                 suerte = _dado(cid, dia)
-                inicio, fin = calculo.periodo(dia, entrada, salida)
-                if suerte < 8:
+                inicio_turno, fin = calculo.periodo(dia, entrada, salida)
+                if suerte < 4:
                     cur.execute("""INSERT INTO asistencia (id_colaborador, fecha, estado_asistencia)
                         VALUES (:c, :f, 'AUSENCIA')""", c=cid, f=dia)
+                elif suerte < 8 and observaciones:
+                    cur.execute("""INSERT INTO asistencia (id_colaborador, fecha, estado_asistencia, observaciones)
+                        VALUES (:c, :f, 'JUSTIFICADA', :o)""", c=cid, f=dia, o=JUSTIFICACIONES[suerte % 4])
                 else:
-                    tarde = suerte >= 80
-                    llegada = inicio + timedelta(minutes=(8 + suerte % 18) if tarde else -(suerte % 9))
+                    tarde = suerte >= 82
+                    temprano = suerte % 16 if suerte < 40 else suerte % 6   # algunos llegan hasta 15 min antes
+                    llegada = inicio_turno + timedelta(minutes=(6 + suerte % 22) if tarde else -temprano)
                     retiro = fin + timedelta(minutes=suerte % 11)
                     cur.execute("""INSERT INTO asistencia (id_colaborador, fecha, hora_entrada, hora_salida, estado_asistencia)
                         VALUES (:c, :f, :e, :s, :estado)""", c=cid, f=dia, e=llegada, s=retiro,
                                 estado='TARDANZA' if tarde else 'PUNTUAL')
+                nuevos += 1
             dia += timedelta(days=1)
-        cargados += 1
+        cargados += bool(nuevos)
     return cargados
 
 
@@ -129,7 +158,7 @@ def cargar_asistencia_hoy(cur, ahora, avisos):
             continue
         inicio, fin = calculo.periodo(hoy, entrada, salida)
         suerte = _dado('hoy', cid, hoy)
-        if suerte < 22:
+        if suerte < 8:
             continue  # todavía no ha marcado
         tarde = suerte >= 78
         llegada = inicio + timedelta(minutes=(9 + suerte % 21) if tarde else -(suerte % 10))
@@ -149,19 +178,23 @@ def cargar_asistencia_hoy(cur, ahora, avisos):
 SOLICITUDES_EQUIPO = [
     ('PERMISO', 'MEDICO', 3, 1, 'PENDIENTE', 'Cita de control en la clínica de la CCSS a las 9:00 a. m.'),
     ('PERMISO', 'PERSONAL', 6, 1, 'PENDIENTE', 'Trámite de renovación de cédula en el Registro Civil.'),
-    ('VACACIONES', 'VACACIONES', 20, 3, 'PENDIENTE', 'Vacaciones programadas con la familia.'),
     ('PERMISO', 'MEDICO', -4, 1, 'APROBADO', 'Incapacidad por gripe, presentó el comprobante médico.'),
+    ('VACACIONES', 'VACACIONES', 20, 3, 'PENDIENTE', 'Vacaciones programadas con la familia.'),
+    ('VACACIONES', 'VACACIONES', 14, 5, 'PENDIENTE', 'Vacaciones de fin de año.'),
     ('VACACIONES', 'VACACIONES', 35, 2, 'APROBADO', 'Viaje familiar fuera del país.'),
     ('VACACIONES', 'VACACIONES', 9, 4, 'RECHAZADO', 'Vacaciones en la semana de la actividad institucional.'),
+    ('PERMISO', 'OTRO', 2, 1, 'PENDIENTE', 'Reunión en la escuela de mi hijo a las 2:00 p. m.'),
+    ('PERMISO', 'MEDICO', 8, 1, 'PENDIENTE', 'Examen de laboratorio en el EBAIS.'),
+    ('VACACIONES', 'VACACIONES', 27, 3, 'PENDIENTE', 'Celebración familiar de fin de año.'),
+    ('PERMISO', 'PERSONAL', -9, 1, 'RECHAZADO', 'Trámite bancario (se pidió el mismo día).'),
 ]
 
 
 def cargar_solicitudes_equipo(cur, hoy, avisos):
-    motivos = [m for *_, m in SOLICITUDES_EQUIPO]
-    cur.execute('SELECT COUNT(*) FROM permisos_vacaciones WHERE motivo IN (:a, :b, :c, :d, :e, :f)',
-                a=motivos[0], b=motivos[1], c=motivos[2], d=motivos[3], e=motivos[4], f=motivos[5])
-    if cur.fetchone()[0]:
-        return 0
+    motivos = {f'm{i}': m for i, (*_, m) in enumerate(SOLICITUDES_EQUIPO)}
+    cur.execute(f"SELECT motivo FROM permisos_vacaciones WHERE motivo IN ({', '.join(':' + k for k in motivos)})",
+                **motivos)
+    ya_estan = {f[0] for f in cur.fetchall()}
     colaboradores = _filas(cur, """SELECT id_colaborador, dias_laborales FROM colaboradores
         WHERE estado = 'ACTIVO' AND dias_laborales IS NOT NULL ORDER BY id_colaborador""")
     if not colaboradores:
@@ -169,6 +202,8 @@ def cargar_solicitudes_equipo(cur, hoy, avisos):
     admin = _administrador(cur)
     creadas = 0
     for indice, (clase, tipo, desde, duracion, estado, motivo) in enumerate(SOLICITUDES_EQUIPO):
+        if motivo in ya_estan:
+            continue  # ya existe (quizá ya se aprobó o rechazó): no se repite
         c = colaboradores[(indice * 3) % len(colaboradores)]
         dias = _dias(c['dias_laborales'])
         inicio = hoy + timedelta(days=desde)
@@ -236,7 +271,7 @@ def cargar_horas_extra(cur, hoy, avisos):
         desde, hasta = fin_turno, fin_turno + timedelta(minutes=duracion)
         horas = Decimal(str(calculo.horas(calculo.minutos(desde, hasta))))
         feriado = dia in feriados
-        estado = ('PENDIENTE', 'APROBADO', 'APROBADO', 'RECHAZADO')[n % 4]
+        estado = ('PENDIENTE', 'APROBADO', 'PENDIENTE', 'RECHAZADO', 'PENDIENTE', 'APROBADO')[n % 6]
         categoria, motivo = MOTIVOS[n % len(MOTIVOS)]
         valores = {
             'c': c['id_colaborador'], 'fecha': dia, 'inicio': desde, 'fin': hasta,
@@ -266,15 +301,19 @@ def cargar_horas_extra(cur, hoy, avisos):
 # ------------------------------------------------------------------ visitas y donaciones
 
 VISITAS = [
-    # (usuario, residente, relación, días desde hoy, hora, personas, estado, nota)
-    ('esalas', 'María Eugenia Solano Rojas', 'Hijo', 2, '10:00', 2, 'PENDIENTE', 'Vamos con mi esposa.'),
-    ('pquiros', 'José Joaquín Mora Vargas', 'Nieto', 3, '15:00', 3, 'CONFIRMADA', 'Le llevamos fotos de la familia.'),
-    ('mhernandez', 'Carmen Lidia Ureña Chaves', 'Familiar', 5, '11:00', 1, 'PENDIENTE', ''),
+    # (usuario, residente n.º (de los que hay), relación, días desde hoy, hora, personas, estado, nota)
+    ('esalas', 0, 'Hijo', 2, '10:00', 2, 'PENDIENTE', 'Vamos con mi esposa.'),
+    ('mhernandez', 1, 'Familiar', 4, '11:00', 1, 'PENDIENTE', ''),
+    ('pquiros', 2, 'Nieto', 3, '15:00', 3, 'CONFIRMADA', 'Le llevamos fotos de la familia.'),
+    ('esalas', 0, 'Hijo', 9, '14:00', 2, 'CONFIRMADA', 'Visita de cumpleaños.'),
+    ('pquiros', 1, 'Sobrina', 6, '10:30', 2, 'PENDIENTE', 'Queremos llevarle un almuerzo casero.'),
+    ('mhernandez', 2, 'Amigo', 1, '16:00', 1, 'CONFIRMADA', ''),
 ]
 OFRECIDAS = [
     # (usuario, tipo, monto, descripción, método, días desde hoy)
     ('pquiros', 'MONETARIA', 25000, 'Para la compra de medicamentos.', 'SINPE Móvil', 1),
     ('mhernandez', 'MATERIAL', None, '2 paquetes de pañales para adulto talla M y 5 kg de arroz.', 'Entrega en recepción', 3),
+    ('esalas', 'MATERIAL', None, 'Una silla de ruedas en buen estado.', 'Entrega en recepción', 5),
 ]
 RECIBIDAS = [
     # (donante, tipo, monto, descripción, método, días atrás)
@@ -284,14 +323,26 @@ RECIBIDAS = [
     ('Iglesia Santa Teresita', 'MATERIAL', None, 'Cobijas y ropa de cama.', 'Entrega en recepción', 2),
     ('Anónimo', 'MONETARIA', 20000, '', 'Efectivo', 1),
 ]
-AVISO = ('Celebración de cumpleaños del mes',
-         'El sábado a las 10:00 a. m. celebraremos los cumpleaños del mes en el salón principal. '
-         'Las familias son bienvenidas; si desea, puede traer un postre para compartir.')
+AVISO = ('Celebremos juntos los cumpleaños del mes',
+         'Este sábado a las 10:00 a. m. celebraremos en el salón principal a los residentes que cumplen años '
+         'este mes. Habrá música, queque y un rato para compartir en familia. ¡Los esperamos!')
 
 
 def _id_usuario(cur, usuario):
+    """La cuenta de práctica; si ya no existe, otra cuenta de visitante (para que siempre haya datos)."""
     cur.execute('SELECT id_usuario, nombre_completo FROM usuarios WHERE UPPER(nombre_usuario) = UPPER(:u)', u=usuario)
-    return cur.fetchone()
+    fila = cur.fetchone()
+    if fila:
+        return fila
+    cur.execute("""SELECT u.id_usuario, u.nombre_completo FROM usuarios u JOIN usuarios_roles ur ON ur.id_usuario = u.id_usuario
+        JOIN roles r ON r.id_rol = ur.id_rol WHERE UPPER(r.nombre_rol) = 'VISITANTE' ORDER BY u.id_usuario""")
+    visitantes = cur.fetchall()
+    if not visitantes:  # sin cuentas de visitante: cualquier cuenta que no sea de administración
+        cur.execute("""SELECT u.id_usuario, u.nombre_completo FROM usuarios u WHERE u.id_usuario NOT IN (
+            SELECT ur.id_usuario FROM usuarios_roles ur JOIN roles r ON r.id_rol = ur.id_rol
+            WHERE UPPER(r.nombre_rol) = 'ADMINISTRADOR') ORDER BY u.id_usuario""")
+        visitantes = cur.fetchall()
+    return visitantes[zlib.crc32(usuario.encode()) % len(visitantes)] if visitantes else None
 
 
 def _dia_de_visita(cur, desde):
@@ -310,11 +361,16 @@ def cargar_visitas_y_donaciones(cur, hoy, avisos):
         return {}
     ahora = datetime.combine(hoy, time(8, 0))
     hechas = {'visitas': 0, 'ofrecidas': 0, 'recibidas': 0, 'avisos': 0}
-    for usuario, residente, relacion, dias, hora, personas, estado, nota in VISITAS:
+    cur.execute("""SELECT nombre_completo FROM adultos_mayores WHERE UPPER(NVL(estado, 'ACTIVO')) <> 'EGRESADO'
+        ORDER BY codigo_paciente""")
+    residentes = [f[0] for f in cur.fetchall()]
+    for usuario, numero, relacion, dias, hora, personas, estado, nota in VISITAS:
         cuenta = _id_usuario(cur, usuario)
-        if not cuenta:
+        if not cuenta or not residentes:
             continue
-        cur.execute('SELECT COUNT(*) FROM fm_visitas WHERE id_usuario = :u', u=cuenta[0])
+        residente = residentes[numero % len(residentes)]
+        cur.execute('SELECT COUNT(*) FROM fm_visitas WHERE id_usuario = :u AND estado = :e AND hora = :h',
+                    u=cuenta[0], e=estado, h=hora)
         if cur.fetchone()[0]:
             continue
         cur.execute("""INSERT INTO fm_visitas (id_usuario, residente, relacion, fecha, hora, personas, nota, estado,
@@ -326,7 +382,7 @@ def cargar_visitas_y_donaciones(cur, hoy, avisos):
         cuenta = _id_usuario(cur, usuario)
         if not cuenta:
             continue
-        cur.execute('SELECT COUNT(*) FROM fm_ofrecimientos WHERE id_usuario = :u', u=cuenta[0])
+        cur.execute('SELECT COUNT(*) FROM fm_ofrecimientos WHERE descripcion = :d', d=descripcion)
         if cur.fetchone()[0]:
             continue
         cur.execute("""INSERT INTO fm_ofrecimientos (id_usuario, tipo, monto, descripcion, metodo, fecha_entrega,
@@ -351,6 +407,26 @@ def cargar_visitas_y_donaciones(cur, hoy, avisos):
                         h=hoy + timedelta(days=6), a=admin)
             hechas['avisos'] += 1
     return hechas
+
+
+# Tablas de la actividad de práctica que se vacían con --reiniciar-practica.
+TABLAS_PRACTICA = ('ASISTENCIA', 'HORAS_EXTRA', 'PERMISOS_VACACIONES', 'FM_VISITAS', 'FM_OFRECIMIENTOS', 'FM_AVISOS')
+
+
+def reiniciar_practica(cur):
+    """Borra la asistencia, las horas extra y los permisos (y lo que dependa de ellos)
+    para volver a cargar solo la cantidad de práctica. Devuelve las filas borradas por tabla."""
+    import reducir_datos_demo as red
+    conteo = {}
+    for tabla in TABLAS_PRACTICA:
+        if not _existe_tabla(cur, tabla.lower()):
+            continue
+        pk = red.llave_primaria(cur, tabla)
+        if not pk:
+            continue
+        cur.execute(f'SELECT {pk} FROM {tabla}')
+        red.borrar(cur, tabla, pk, [f[0] for f in cur.fetchall()], conteo)
+    return conteo
 
 
 def cargar_actividad(cur, hoy, avisos):

@@ -109,7 +109,13 @@ def leer_texto(data, clave, etiqueta, minimo, maximo):
 
 def colaborador_propio(cur, actor):
     u = one(cur, 'SELECT id_colaborador FROM usuarios WHERE id_usuario=:id', id=actor['id_usuario'])
-    return int(u['id_colaborador']) if u['id_colaborador'] else None
+    if u['id_colaborador']:
+        return int(u['id_colaborador'])
+    try:  # administradora sin ficha: se le crea y vincula
+        from ficha_administracion import ficha_de_administradora
+        return ficha_de_administradora(cur, actor['id_usuario'])
+    except Exception:
+        return None
 
 
 def politica_vigente(cur, corte):
@@ -222,7 +228,7 @@ def equipo():
         items = [calcular_para(c, inicio, asistencias, extras, feriados, politica) for c in personas]
         resumen = {'colaboradores': len(items), 'sin_salario': sum(1 for i in items if i['montos'] is None)}
         for clave in ('salario_base', 'deduccion_ausencias', 'recargo_feriado', 'recargo_nocturno',
-                      'pago_horas_extra', 'total_bruto', 'rebajo_ccss', 'total_neto'):
+                      'pago_horas_extra', 'total_bruto', 'rebajo_ccss', 'rebajo_renta', 'total_neto'):
             resumen[clave] = float(calculo.centimos(sum(
                 calculo.centimos(str(i['montos'][clave])) for i in items if i['montos'])))
         return jsonify(mes=inicio.strftime('%Y-%m'), items=items, resumen=resumen,

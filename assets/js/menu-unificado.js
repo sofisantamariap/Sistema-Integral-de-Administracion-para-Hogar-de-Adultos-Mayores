@@ -224,3 +224,140 @@
   window.fmConfirmar = (mensaje, opciones = {}) => ventanaConfirmar(mensaje, opciones, false);
   window.fmPedirMotivo = (mensaje, opciones = {}) => ventanaConfirmar(mensaje, opciones, true);
 })();
+
+// ---------------------------------------------------------------------------
+// Campanita de notificaciones (arriba a la derecha, en todas las páginas)
+// ---------------------------------------------------------------------------
+(() => {
+  'use strict';
+  if (window.fmNotificaciones) return;
+  window.fmNotificaciones = true;
+  const DIAS_AVISO = 7;
+  const CLAVE_VISTAS = 'fm-notificaciones-vistas';
+
+  const leerJson = url => fetch(url, { headers: { Accept: 'application/json' } })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const fecha = valor => {
+    const d = new Date(String(valor).slice(0, 10) + 'T12:00:00');
+    return isNaN(d) ? '' : d.toLocaleDateString('es-CR', { day: 'numeric', month: 'short' });
+  };
+  const vistas = () => { try { return JSON.parse(localStorage.getItem(CLAVE_VISTAS) || '[]'); } catch (e) { return []; } };
+  const guardarVistas = lista => { try { localStorage.setItem(CLAVE_VISTAS, JSON.stringify(lista.slice(-200))); } catch (e) {} };
+
+  async function recolectar() {
+    const items = [];
+    const [cuenta, permisos, horas] = await Promise.all([
+      leerJson('/api/usuarios/mi-solicitud'),
+      leerJson('/api/personal/notificaciones'),
+      leerJson('/api/horas-extra/notificaciones')
+    ]);
+    const s = cuenta && cuenta.solicitud;
+    if (s) {
+      const clave = `cuenta-${s.id_solicitud || s.rol}-${s.estado}`;
+      const dias = s.fecha_resolucion ? (Date.now() - new Date(s.fecha_resolucion)) / 86400000 : 0;
+      if (s.estado === 'APROBADA' && dias <= DIAS_AVISO) {
+        items.push({ clave, tipo: 'ok', titulo: `Su solicitud para el puesto ${s.rol} fue aprobada`,
+          texto: 'Ya tiene las opciones de su puesto en el menú.' });
+      } else if (s.estado === 'PENDIENTE') {
+        items.push({ clave, tipo: 'info', titulo: `Su solicitud para el puesto ${s.rol} está en revisión`,
+          texto: 'Cuando Administración la apruebe, verá aquí las opciones de su puesto.' });
+      } else if (s.estado === 'RECHAZADA' && dias <= DIAS_AVISO) {
+        items.push({ clave, tipo: 'error', titulo: `Su solicitud para el puesto ${s.rol} no fue aprobada`,
+          texto: s.observacion ? `Motivo: ${s.observacion}` : 'Si cree que es un error, comuníquese con Administración.' });
+      }
+    }
+    ((permisos && permisos.items) || []).forEach(p => {
+      const aprobado = p.estado_aprobacion === 'APROBADO';
+      const clase = p.clase_solicitud === 'VACACIONES' ? 'vacaciones' : 'permiso';
+      items.push({ clave: `permiso-${p.id_permiso}`, tipo: aprobado ? 'ok' : 'error', marcarEn: ['/api/personal/notificaciones/leidas', p.id_permiso],
+        titulo: `Su solicitud de ${clase} fue ${aprobado ? 'aprobada' : 'rechazada'}`,
+        texto: `Del ${fecha(p.fecha_inicio)} al ${fecha(p.fecha_fin)}.`, enlace: '/paginas/gestion-personal.html#actividad' });
+    });
+    ((horas && horas.items) || []).forEach(h => {
+      const aprobado = h.estado === 'APROBADO';
+      items.push({ clave: `horas-${h.id}`, tipo: aprobado ? 'ok' : 'error', marcarEn: ['/api/horas-extra/notificaciones/leidas', h.id],
+        titulo: `Sus horas extra del ${fecha(h.fecha)} fueron ${aprobado ? 'aprobadas' : 'rechazadas'}`,
+        texto: h.observacion || `${h.horas} h registradas.`, enlace: '/paginas/horas-extra-registro.html' });
+    });
+    return items;
+  }
+
+  function crearBoton() {
+    const barra = document.querySelector('.topbar-acciones, .acciones-topbar, .topbar');
+    const envoltura = document.createElement('div');
+    envoltura.className = 'fm-campana';
+    if (!barra) envoltura.classList.add('flotante');
+    envoltura.innerHTML = `
+      <button type="button" class="fm-campana-boton" aria-label="Notificaciones" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+        <span class="fm-campana-numero" hidden></span>
+      </button>
+      <div class="fm-campana-panel" hidden>
+        <div class="fm-campana-cabecera"><strong>Notificaciones</strong><button type="button" class="fm-campana-leer">Marcar como leídas</button></div>
+        <div class="fm-campana-lista"></div>
+      </div>`;
+    (barra || document.body).append(envoltura);
+    return envoltura;
+  }
+
+  async function iniciar() {
+    if (!document.querySelector('.fm-sidebar, .topbar')) return;
+    const caja = crearBoton();
+    const boton = caja.querySelector('.fm-campana-boton');
+    const panel = caja.querySelector('.fm-campana-panel');
+    const numero = caja.querySelector('.fm-campana-numero');
+    const lista = caja.querySelector('.fm-campana-lista');
+    let items = [];
+
+    function pintar() {
+      const leidas = new Set(vistas());
+      const nuevas = items.filter(i => !leidas.has(i.clave));
+      numero.hidden = !nuevas.length;
+      numero.textContent = nuevas.length > 9 ? '9+' : String(nuevas.length);
+      lista.replaceChildren();
+      if (!items.length) {
+        const vacio = document.createElement('p');
+        vacio.className = 'fm-campana-vacio';
+        vacio.textContent = 'No tiene notificaciones.';
+        lista.append(vacio);
+        return;
+      }
+      items.forEach(i => {
+        const fila = document.createElement(i.enlace ? 'a' : 'div');
+        fila.className = `fm-campana-item ${i.tipo}${leidas.has(i.clave) ? ' leida' : ''}`;
+        if (i.enlace) fila.href = i.enlace;
+        const t = document.createElement('strong'); t.textContent = i.titulo;
+        const d = document.createElement('span'); d.textContent = i.texto || '';
+        fila.append(t, d);
+        lista.append(fila);
+      });
+    }
+
+    async function marcarLeidas() {
+      guardarVistas([...new Set([...vistas(), ...items.map(i => i.clave)])]);
+      const porRuta = {};
+      items.filter(i => i.marcarEn).forEach(i => { (porRuta[i.marcarEn[0]] = porRuta[i.marcarEn[0]] || []).push(i.marcarEn[1]); });
+      let token = '';
+      try { token = (await leerJson('/roles/api/sesion') || {}).csrf || ''; } catch (e) {}
+      await Promise.all(Object.entries(porRuta).map(([ruta, ids]) => fetch(ruta, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify({ ids })
+      }).catch(() => {})));
+      pintar();
+    }
+
+    boton.addEventListener('click', evento => {
+      evento.stopPropagation();
+      panel.hidden = !panel.hidden;
+      boton.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    caja.querySelector('.fm-campana-leer').addEventListener('click', marcarLeidas);
+    document.addEventListener('click', evento => {
+      if (!caja.contains(evento.target)) { panel.hidden = true; boton.setAttribute('aria-expanded', 'false'); }
+    });
+    items = await recolectar();
+    pintar();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();

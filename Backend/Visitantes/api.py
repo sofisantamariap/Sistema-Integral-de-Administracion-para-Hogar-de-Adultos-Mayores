@@ -13,13 +13,16 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
+import base64
 import re
 import secrets
+import uuid
+from pathlib import Path
 import unicodedata
 from zoneinfo import ZoneInfo
 
 import oracledb
-from flask import Blueprint, current_app, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, request, send_from_directory, session
 
 from conexion import obtener_conexion
 from roles.api import actor_id, body, service
@@ -503,6 +506,39 @@ def responder_donacion(oid):
 # ------------------------------------------------------------------ avisos
 
 MAX_DIAS_AVISO = 60
+CARPETA_IMAGENES = Path(__file__).resolve().parent.parent / 'uploads' / 'avisos'
+MAX_BYTES_IMAGEN = 700 * 1024
+FIRMAS_IMAGEN = {b'\xff\xd8\xff': 'jpg', b'\x89PNG\r\n\x1a\n': 'png'}
+
+
+def guardar_imagen(dato):
+    """Recibe la foto como data URL (JPG o PNG, ya reducida en el navegador) y la guarda en disco.
+    Revisa el contenido real del archivo, no solo lo que dice el nombre."""
+    if not dato:
+        return None
+    if not isinstance(dato, str) or not re.fullmatch(r'data:image/(jpeg|png);base64,[A-Za-z0-9+/=\s]+', dato[:30] + dato[30:]):
+        raise DomainError('La foto debe ser una imagen JPG o PNG.')
+    try:
+        contenido = base64.b64decode(dato.split(',', 1)[1], validate=False)
+    except (ValueError, TypeError):
+        raise DomainError('No se pudo leer la foto.')
+    if len(contenido) > MAX_BYTES_IMAGEN:
+        raise DomainError('La foto es muy pesada. Use una de menos de 700 KB.')
+    extension = next((ext for firma, ext in FIRMAS_IMAGEN.items() if contenido.startswith(firma)), None)
+    if not extension:
+        raise DomainError('La foto debe ser una imagen JPG o PNG.')
+    CARPETA_IMAGENES.mkdir(parents=True, exist_ok=True)
+    nombre = f'{uuid.uuid4().hex}.{extension}'
+    (CARPETA_IMAGENES / nombre).write_bytes(contenido)
+    return nombre
+
+
+def borrar_imagen(nombre):
+    if nombre and re.fullmatch(r'[0-9a-f]{32}\.(jpg|png)', nombre):
+        try:
+            (CARPETA_IMAGENES / nombre).unlink()
+        except OSError:
+            pass
 
 
 def serial_aviso(fila):
@@ -514,6 +550,7 @@ def serial_aviso(fila):
         'hasta': solo_dia(fila['fecha_fin']),
         'estado': fila['estado'],
         'autor': fila.get('autor'),
+        'imagen': f"/api/visitantes/avisos/{int(fila['id_aviso'])}/imagen" if fila.get('imagen') else None,
     }
 
 
@@ -530,7 +567,7 @@ def avisos_vigentes():
     hoy = now().date()
     with db() as (cur, actor):
         permit(actor, SOLICITAR_VISITA, OFRECER_DONACION, GESTIONAR_VISITAS, GESTIONAR_DONACIONES)
-        filas = rows(cur, """SELECT id_aviso, titulo, mensaje, fecha_inicio, fecha_fin, estado FROM fm_avisos
+        filas = rows(cur, """SELECT id_aviso, titulo, mensaje, fecha_inicio, fecha_fin, estado, imagen FROM fm_avisos
             WHERE estado = 'PUBLICADO' AND fecha_inicio <= :hoy AND fecha_fin >= :hoy
             ORDER BY fecha_inicio DESC, id_aviso DESC""", hoy=hoy)
         return jsonify(items=[serial_aviso(f) for f in filas])
@@ -541,7 +578,7 @@ def avisos_vigentes():
 def avisos_gestion():
     with db() as (cur, actor):
         permit(actor, GESTIONAR_VISITAS)
-        filas = rows(cur, """SELECT a.id_aviso, a.titulo, a.mensaje, a.fecha_inicio, a.fecha_fin, a.estado,
+        filas = rows(cur, """SELECT a.id_aviso, a.titulo, a.mensaje, a.fecha_inicio, a.fecha_fin, a.estado, a.imagen,
                 u.nombre_completo AS autor
             FROM fm_avisos a JOIN usuarios u ON u.id_usuario = a.creado_por
             ORDER BY a.fecha_inicio DESC, a.id_aviso DESC FETCH FIRST 50 ROWS ONLY""")
@@ -565,10 +602,43 @@ def publicar_aviso():
         raise DomainError(f'Un aviso puede estar publicado como máximo {MAX_DIAS_AVISO} días.')
     with db(True) as (cur, actor):
         permit(actor, GESTIONAR_VISITAS)
-        cur.execute("""INSERT INTO fm_avisos (titulo, mensaje, fecha_inicio, fecha_fin, estado, creado_por)
-            VALUES (:titulo, :mensaje, :desde, :hasta, 'PUBLICADO', :actor)""",
-                    titulo=titulo, mensaje=mensaje, desde=desde, hasta=hasta, actor=actor['id_usuario'])
+        imagen = guardar_imagen(data.get('imagen'))
+        try:
+            cur.execute("""INSERT INTO fm_avisos (titulo, mensaje, fecha_inicio, fecha_fin, estado, creado_por, imagen)
+                VALUES (:titulo, :mensaje, :desde, :hasta, 'PUBLICADO', :actor, :imagen)""",
+                        titulo=titulo, mensaje=mensaje, desde=desde, hasta=hasta, actor=actor['id_usuario'], imagen=imagen)
+        except Exception:
+            borrar_imagen(imagen)
+            raise
         return jsonify(ok=True), 201
+
+
+@bp.post('/gestion/avisos/<int:aid>/imagen')
+@protected
+def cambiar_imagen_aviso(aid):
+    """Poner, cambiar o quitar la foto de un aviso ya publicado."""
+    data = body()
+    with db(True) as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        aviso = one(cur, 'SELECT imagen FROM fm_avisos WHERE id_aviso = :id FOR UPDATE', id=aid)
+        nueva = guardar_imagen(data.get('imagen'))
+        cur.execute('UPDATE fm_avisos SET imagen = :imagen WHERE id_aviso = :id', imagen=nueva, id=aid)
+    borrar_imagen(aviso.get('imagen'))  # la foto anterior se borra cuando ya se guardó el cambio
+    return jsonify(ok=True)
+
+
+@bp.get('/avisos/<int:aid>/imagen')
+@protected
+def imagen_aviso(aid):
+    with db() as (cur, actor):
+        permit(actor, SOLICITAR_VISITA, OFRECER_DONACION, GESTIONAR_VISITAS, GESTIONAR_DONACIONES)
+        aviso = one(cur, 'SELECT imagen FROM fm_avisos WHERE id_aviso = :id', id=aid)
+    nombre = aviso.get('imagen')
+    if not nombre or not re.fullmatch(r'[0-9a-f]{32}\.(jpg|png)', nombre) or not (CARPETA_IMAGENES / nombre).exists():
+        raise DomainError('El aviso no tiene foto.', 404)
+    respuesta = send_from_directory(CARPETA_IMAGENES, nombre, max_age=3600)
+    respuesta.headers['X-Content-Type-Options'] = 'nosniff'
+    return respuesta
 
 
 @bp.post('/gestion/avisos/<int:aid>/retirar')

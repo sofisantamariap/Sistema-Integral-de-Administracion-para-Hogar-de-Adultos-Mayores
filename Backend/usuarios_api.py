@@ -601,9 +601,11 @@ def mi_solicitud():
     try:
         with obtener_conexion() as conexion:
             with conexion.cursor() as cursor:
-                solicitud = cuentas.solicitud_de_usuario(cursor, int(current_user.get_id()))
-                if solicitud and solicitud["estado"] == "APROBADA":
-                    _, solicitud["secciones"] = _acceso_de_usuario(cursor, int(current_user.get_id()))
+                # Las administradoras no reciben avisos de su propia solicitud de puesto.
+                if _es_administrador(cursor, int(current_user.get_id())):
+                    solicitud = None
+                else:
+                    solicitud = cuentas.solicitud_de_usuario(cursor, int(current_user.get_id()))
     except oracledb.Error as error:
         respuesta = _error_tabla_solicitudes(error)
         if respuesta:

@@ -133,6 +133,8 @@ def main():
     preparar_visitantes(obtener_conexion)
     from preparar_residentes import preparar_residentes
     preparar_residentes(obtener_conexion)
+    from datos_practica_auto import asegurar_datos_practica
+    asegurar_datos_practica(obtener_conexion)
     from app import app
     from Personal.cierre import iniciar_cierre
     iniciar_cierre(app)

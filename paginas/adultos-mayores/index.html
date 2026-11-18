@@ -304,7 +304,8 @@
   .encabezado-main .btn-secundario { white-space: nowrap; }
   .encabezado-main .btn-secundario svg { width: 18px; height: 18px; flex-shrink: 0; }
   .boton-icono { display: none !important; }
-</style>
+  .fecha-facil { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+  </style>
 <link rel="stylesheet" href="../../assets/css/menu-unificado.css">
 </head>
 <body>
@@ -443,7 +444,7 @@
                 </div>
                 <div class="campo">
                   <label for="nacimiento">Fecha de nacimiento</label>
-                  <input type="date" id="nacimiento" name="fecha_nacimiento" required>
+                  <input type="date" id="nacimiento" name="fecha_nacimiento" required data-fecha-facil>
                 </div>
                 <div class="campo">
                   <label for="sexo">Género</label>
@@ -524,6 +525,7 @@
       </form>
     </main>
   </div>
+  <script src="../../assets/js/fecha-facil.js"></script>
   <script defer src="../../assets/js/app.js"></script>
   <script>
   (() => {

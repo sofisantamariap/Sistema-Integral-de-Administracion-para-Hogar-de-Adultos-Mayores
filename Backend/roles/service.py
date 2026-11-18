@@ -24,9 +24,9 @@ def ids(value):
 
 def role_fields(data):
     name, description = data.get("nombre"), data.get("descripcion", "")
-    allowed_roles = {name.casefold() for name in DEFAULTS}
-    if not isinstance(name, str) or name.strip().casefold() not in allowed_roles:
-        raise DomainError("Solo se permiten estos roles: Administrador, Colaborador, Empleado, Secretario y Funcionario.")
+    # Administración puede crear los roles que necesite; empiezan sin permisos.
+    if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100:
+        raise DomainError("Escriba el nombre del rol (entre 2 y 100 caracteres).")
     if not isinstance(description, str) or len(description.strip()) > 500:
         raise DomainError("La descripción admite hasta 500 caracteres.")
     return name.strip(), description.strip()
@@ -151,17 +151,21 @@ class RolesService:
             permissions = rows(cursor, "SELECT id_permiso,nombre_permiso,descripcion,modulo FROM permisos ORDER BY modulo,nombre_permiso")
             return {"roles": roles, "permisos": permissions, "actor": {**actor, "permisos": sorted(actor["permisos"])}}
 
-    def users(self, user_id, query="", page=1):
+    USUARIOS_POR_PAGINA = 10
+
+    def users(self, user_id, query="", page=1, role_id=None):
+        tamano = self.USUARIOS_POR_PAGINA
         with self.connect() as connection, connection.cursor() as cursor:
             self.require(cursor, user_id, "usuarios.roles")
             query = query.strip().lower()[:100]
-            # Busca el texto literal, incluidos los signos % y _.
+            # Busca el texto literal, incluidos los signos % y _. Opcionalmente, solo quienes tienen un rol.
             result = rows(cursor, """SELECT id_usuario, COUNT(*) OVER() AS total FROM usuarios
-                WHERE INSTR(LOWER(nombre_completo || ' ' || nombre_usuario), :q)>0 OR :q IS NULL
-                ORDER BY LOWER(nombre_completo), id_usuario OFFSET :offset ROWS FETCH NEXT 30 ROWS ONLY""",
-                q=query or None, offset=(page - 1) * 30)
+                WHERE (INSTR(LOWER(nombre_completo || ' ' || nombre_usuario), :q)>0 OR :q IS NULL)
+                  AND (:rol IS NULL OR id_usuario IN (SELECT id_usuario FROM usuarios_roles WHERE id_rol = :rol))
+                ORDER BY LOWER(nombre_completo), id_usuario OFFSET :offset ROWS FETCH NEXT :tamano ROWS ONLY""",
+                q=query or None, rol=role_id, offset=(page - 1) * tamano, tamano=tamano)
             return {"items": [self.user_roles(cursor, r["id_usuario"]) for r in result],
-                    "total": result[0]["total"] if result else 0, "page": page}
+                    "total": result[0]["total"] if result else 0, "page": page, "size": tamano}
 
     def create_role(self, user_id, data):
         name, description = role_fields(data)
@@ -267,4 +271,4 @@ class RolesService:
                     value = item[field]
                     item[field] = value.read() if hasattr(value, "read") else value
                 item["fecha_modificacion"] = item["fecha_modificacion"].isoformat()
-            return {"items": result, "page": page, "total": result[0]["total"] if result else 0}
+            return {"items": result, "page": page, "total": result[0]["total"] if result else 0, "size": 30}

@@ -20,8 +20,11 @@ Reglas (Código de Trabajo de Costa Rica y criterios del MTSS):
   Seguro de Salud SEM 5,50 %, Pensión IVM 4,33 % y Banco Popular 1,00 % = 10,83 %
   del salario bruto. La CCSS las recauda y el patrono las rebaja del pago.
 
-Se entregan el total bruto, el rebajo de la CCSS y el salario neto. No incluye el
-impuesto sobre la renta.
+- Impuesto sobre la renta (impuesto al salario, Decreto 45333-H, 2026), sobre el bruto mensual:
+  hasta ₡918 000 exento; 10 % del exceso hasta ₡1 347 000; 15 % hasta ₡2 364 000;
+  20 % hasta ₡4 727 000 y 25 % del exceso. (No se aplican créditos por hijos o cónyuge.)
+
+Se entregan el total bruto, los rebajos de ley (CCSS y renta) y el salario neto.
 """
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
@@ -39,6 +42,27 @@ CARGAS_CCSS = (
     ('banco_popular', 'Banco Popular (LPT)', Decimal('1.00')),
 )
 PORCENTAJE_CCSS = sum(pct for _, _, pct in CARGAS_CCSS)
+
+
+# Tramos mensuales del impuesto al salario 2026 (Decreto Ejecutivo 45333-H): (desde, hasta, tarifa %).
+TRAMOS_RENTA = (
+    (Decimal('918000'), Decimal('1347000'), Decimal('10')),
+    (Decimal('1347000'), Decimal('2364000'), Decimal('15')),
+    (Decimal('2364000'), Decimal('4727000'), Decimal('20')),
+    (Decimal('4727000'), None, Decimal('25')),
+)
+
+
+def impuesto_renta(bruto):
+    """Impuesto al salario del mes según los tramos 2026."""
+    bruto = Decimal(str(bruto))
+    total = Decimal('0')
+    for desde, hasta, tarifa in TRAMOS_RENTA:
+        if bruto <= desde:
+            break
+        tope = bruto if hasta is None else min(bruto, hasta)
+        total += (tope - desde) * tarifa / 100
+    return centimos(total)
 
 
 def rebajo_ccss(bruto):
@@ -200,6 +224,7 @@ def calcular(colaborador, inicio_mes, asistencias, horas_extra, feriados, recarg
         pago_extra = centimos(extra_monto)
         total = centimos(base - deduccion + recargo_feriado + recargo_noche + pago_extra)
         detalle_ccss, ccss = rebajo_ccss(total)
+        renta = impuesto_renta(total)
         montos = {
             'salario_base': float(base),
             'deduccion_ausencias': float(deduccion),
@@ -208,7 +233,8 @@ def calcular(colaborador, inicio_mes, asistencias, horas_extra, feriados, recarg
             'pago_horas_extra': float(pago_extra),
             'total_bruto': float(total),
             'rebajo_ccss': float(ccss),
-            'total_neto': float(total - ccss),
+            'rebajo_renta': float(renta),
+            'total_neto': float(total - ccss - renta),
         }
 
     return {

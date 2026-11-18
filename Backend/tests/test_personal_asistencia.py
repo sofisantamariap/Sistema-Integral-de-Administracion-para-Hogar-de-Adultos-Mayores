@@ -52,7 +52,7 @@ def personal(tmp_path, monkeypatch):
         CREATE TABLE colaboradores (id_colaborador INTEGER PRIMARY KEY, nombre_completo TEXT,
             estado TEXT, fecha_ingreso TEXT, horario TEXT, dias_laborales TEXT, horario_desde TEXT);
         CREATE TABLE asistencia (id_asistencia INTEGER PRIMARY KEY, id_colaborador INTEGER,
-            fecha TEXT, hora_entrada TEXT, hora_salida TEXT, estado_asistencia TEXT);
+            fecha TEXT, hora_entrada TEXT, hora_salida TEXT, estado_asistencia TEXT, observaciones TEXT);
         CREATE UNIQUE INDEX uq_asistencia_dia ON asistencia (id_colaborador, fecha);
         CREATE TABLE permisos_vacaciones (id_permiso INTEGER PRIMARY KEY, id_colaborador INTEGER,
             clase_solicitud TEXT, tipo_permiso TEXT, fecha_inicio TEXT, fecha_fin TEXT,
@@ -312,7 +312,6 @@ def test_my_day_and_team_today(personal, monkeypatch):
 def test_corregir_o_justificar_asistencia(personal, monkeypatch):
     client, path, _ = personal
     with sqlite3.connect(path) as con:
-        con.execute('ALTER TABLE asistencia ADD COLUMN observaciones TEXT')
         con.execute("INSERT INTO asistencia VALUES (7, 1, '2026-10-14T00:00:00', NULL, NULL, 'AUSENCIA', NULL)")
     monkeypatch.setattr(api, 'service', lambda: type('S', (), {'audit': lambda *a: None})())
     admin(client)
@@ -332,3 +331,15 @@ def test_corregir_o_justificar_asistencia(personal, monkeypatch):
     with client.session_transaction() as state:
         state['id_usuario'] = 2  # sin permiso de gestionar asistencia
     assert send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Intento sin permiso'}, 'put').status_code == 403
+
+
+def test_registrar_dia_justificado_sin_hora(personal):
+    client, path, _ = personal
+    admin(client)
+    sin_motivo = dict(id_colaborador=2, fecha='2026-10-15', justificar=True)
+    assert send(client, '/asistencia', sin_motivo).status_code == 400
+    r = send(client, '/asistencia', dict(sin_motivo, observacion='Incapacidad de la CCSS por dos días.'))
+    assert r.status_code == 201 and r.json['estado'] == 'JUSTIFICADA'
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT hora_entrada, estado_asistencia, observaciones FROM asistencia').fetchone() == \
+            (None, 'JUSTIFICADA', 'Incapacidad de la CCSS por dos días.')

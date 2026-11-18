@@ -135,6 +135,7 @@
       .modal-card { box-shadow: none; max-height: none; width: 100%; }
     }
       .conceptos .fila-subtotal td{font-weight:600;border-top:1px solid #d9e2dd}
+    .pasos-calculo { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: #2F4156; line-height: 1.45; }
   </style>
   <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -205,7 +206,7 @@
                     <th class="num">Ausencias</th>
                     <th class="num">Horas extra</th>
                     <th class="num">Bruto</th>
-                    <th class="num">Rebajo CCSS</th>
+                    <th class="num">Rebajos de ley</th>
                     <th class="num">Neto a recibir</th>
                     <th><span class="sr-only">Acciones</span></th>
                   </tr>
@@ -215,15 +216,14 @@
             </div>
           </div>
           <details class="nota">
-            <summary><strong>¿Cómo se calcula?</strong></summary>
-            <ul>
-              <li>Se parte del <strong>salario del mes</strong>. Un día de salario = salario mensual ÷ 30.</li>
-              <li>Cada <strong>ausencia sin permiso</strong> descuenta un día. Las ausencias con permiso o vacaciones no se descuentan.</li>
-              <li>Trabajar un <strong>feriado</strong> de pago obligatorio suma un día más (se paga doble).</li>
-              <li>Se suman las <strong>horas extra aprobadas</strong> y, si la Fundación lo definió, el recargo nocturno.</li>
-              <li>Al total bruto se le rebaja la <strong>CCSS (10,83 %)</strong>: Seguro de Salud 5,50 %, Pensión IVM 4,33 % y Banco Popular 1,00 %. Lo que queda es el <strong>neto a recibir</strong>.</li>
-              <li>No incluye el impuesto sobre la renta.</li>
-            </ul>
+            <summary><strong>¿Cómo se calcula?</strong> (Código de Trabajo y leyes de Costa Rica)</summary>
+            <ol class="pasos-calculo">
+              <li><strong>Salario del mes.</strong> Nunca menor al salario mínimo 2026 del puesto (Decreto 45303-MTSS). Un día = salario ÷ 30.</li>
+              <li><strong>Ausencias.</strong> Cada ausencia sin justificar rebaja un día. Permisos y vacaciones aprobados no se rebajan.</li>
+              <li><strong>Feriados.</strong> Si trabaja un feriado de pago obligatorio se le paga doble (art. 149).</li>
+              <li><strong>Horas extra.</strong> Se pagan a tiempo y medio (art. 139). Jornada máxima: diurna 8 h, mixta 7 h, nocturna 6 h (art. 136 y 138).</li>
+              <li><strong>Rebajos de ley.</strong> CCSS 10,83 % (Salud 5,50 % · Pensión 4,33 % · Banco Popular 1 %) e impuesto sobre la renta: exento hasta ₡918 000; luego 10 %, 15 %, 20 % y 25 % por tramos (Decreto 45333-H).</li>
+            </ol>
           </details>
         </section>
 
@@ -413,9 +413,10 @@
           crear('tr', { clase: 'fila-subtotal' },
             crear('td', { texto: 'Salario bruto' }),
             crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' })),
-          filaConcepto(`Rebajo CCSS (${porcentaje(ccss.porcentaje)})`,
-            ccss.detalle ? ccss.detalle.map(c => `${c.concepto} ${porcentaje(c.porcentaje)}: ${dinero(c.monto)}`).join(' · ') : '',
+          filaConcepto(`Rebajo CCSS (${porcentaje(ccss.porcentaje)})`, 'Salud, Pensión y Banco Popular',
             m ? -m.rebajo_ccss : null, 'negativo'),
+          filaConcepto('Impuesto sobre la renta', m && m.rebajo_renta ? 'Según tramos 2026' : 'Exento: salario menor a ₡918 000',
+            m ? -(m.rebajo_renta || 0) : null, 'negativo'),
           crear('tr', { clase: 'fila-total' },
             crear('td', { texto: 'Salario neto a recibir' }),
             crear('td', { clase: 'num', texto: m ? dinero(m.total_neto) : '—' })));
@@ -433,7 +434,7 @@
         if (d.advertencias.length) {
           partes.push(crear('ul', { clase: 'advertencias' }, d.advertencias.map(t => crear('li', { texto: t }))));
         }
-        partes.push(crear('p', { clase: 'puesto-colab', texto: 'Cargas sociales de la CCSS vigentes desde enero de 2026. No incluye el impuesto sobre la renta. Las tardanzas solo se informan, no se rebajan.' }));
+        partes.push(crear('p', { clase: 'puesto-colab', texto: 'Las tardanzas se informan, pero no se rebajan del salario.' }));
         contenedor.replaceChildren(...partes);
       }
 
@@ -452,7 +453,7 @@
         $('r-adicionales').textContent = dinero(r.pago_horas_extra + r.recargo_feriado + r.recargo_nocturno);
         $('r-deduccion').textContent = r.deduccion_ausencias ? `Descuentos por ausencias: ${dinero(r.deduccion_ausencias)}` : 'Sin descuentos por ausencias';
         $('r-total').textContent = dinero(r.total_bruto);
-        $('r-neto').textContent = `Bruto. Rebajo CCSS: ${dinero(r.rebajo_ccss || 0)} · Neto: ${dinero(r.total_neto || 0)}`;
+        $('r-neto').textContent = `Bruto. Rebajos de ley: ${dinero((r.rebajo_ccss || 0) + (r.rebajo_renta || 0))} · Neto: ${dinero(r.total_neto || 0)}`;
 
         const tbody = $('filas-equipo');
         if (!data.items.length) {
@@ -472,7 +473,7 @@
             crear('td', { clase: `num ${d.asistencia.ausencias ? 'negativo' : ''}`, texto: String(d.asistencia.ausencias) }),
             crear('td', { clase: 'num', texto: formato.horas(d.horas_extra.horas) }),
             crear('td', { clase: 'num', texto: m ? dinero(m.total_bruto) : '—' }),
-            crear('td', { clase: 'num negativo', texto: m ? dinero(-m.rebajo_ccss) : '—' }),
+            crear('td', { clase: 'num negativo', texto: m ? dinero(-(m.rebajo_ccss + (m.rebajo_renta || 0))) : '—' }),
             crear('td', { clase: 'num total', texto: m ? dinero(m.total_neto) : '—' }),
             crear('td', {}, boton));
         }));
@@ -500,6 +501,7 @@
         const rebajos = [];
         if (a.ausencias) rebajos.push(fila('Ausencias sin permiso', `${plural(a.ausencias, 'día', 'días')}: ${fechasCortas(a.fechas_ausencia)}`, m && -m.deduccion_ausencias, 'negativo'));
         (ccss.detalle || []).forEach(c => rebajos.push(fila(`CCSS · ${c.concepto}`, porcentaje(c.porcentaje), -c.monto, 'negativo')));
+        if (m) rebajos.push(fila('Impuesto sobre la renta', m.rebajo_renta ? 'Tramos 2026' : 'Exento', -(m.rebajo_renta || 0), 'negativo'));
 
         const generado = new Intl.DateTimeFormat('es-CR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Costa_Rica' }).format(new Date());
         const titulo = `Comprobante de pago - ${d.colaborador.nombre} - ${formato.mes(d.mes)}`;
@@ -563,9 +565,9 @@
       <tr class="subtotal"><td>Salario bruto</td><td class="num">${m ? html(dinero(m.total_bruto)) : '—'}</td></tr></table>
     <h3>Rebajos</h3>
     <table>${rebajos.join('') || '<tr><td colspan="2">Sin rebajos</td></tr>'}
-      <tr class="subtotal"><td>Total rebajado</td><td class="num negativo">${m ? html(dinero(-(m.deduccion_ausencias + m.rebajo_ccss))) : '—'}</td></tr></table>
+      <tr class="subtotal"><td>Total rebajado</td><td class="num negativo">${m ? html(dinero(-(m.deduccion_ausencias + m.rebajo_ccss + (m.rebajo_renta || 0)))) : '—'}</td></tr></table>
     <div class="neto"><span>Salario neto a recibir</span><strong>${m ? html(dinero(m.total_neto)) : '—'}</strong></div>
-    <p class="notas">Cargas sociales de la CCSS (${html(porcentaje(ccss.porcentaje))}): Seguro de Salud, Pensión IVM y Banco Popular, vigentes desde enero de 2026. No incluye el impuesto sobre la renta.${d.advertencias.length ? '<br>' + d.advertencias.map(html).join('<br>') : ''}</p>
+    <p class="notas">Cargas sociales de la CCSS (${html(porcentaje(ccss.porcentaje))}): Seguro de Salud, Pensión IVM y Banco Popular. Impuesto sobre la renta según los tramos 2026 (Decreto 45333-H).${d.advertencias.length ? '<br>' + d.advertencias.map(html).join('<br>') : ''}</p>
     <div class="firmas"><div>Administración</div><div>Recibido conforme</div></div>
   </section>
   <footer class="pie">Generado el ${html(generado)} · Sistema Integral de Administración · Fundación María</footer>
@@ -591,13 +593,13 @@
         if (!data) return;
         const encabezados = ['Colaborador', 'Puesto', 'Días pagados', 'Ausencias injustificadas', 'Tardanzas',
           'Horas extra', 'Horas nocturnas', 'Salario mensual', 'Salario base', 'Deducción por ausencias',
-          'Recargo feriado', 'Recargo nocturno', 'Pago horas extra', 'Total bruto', 'Rebajo CCSS (10,83 %)', 'Salario neto'];
+          'Recargo feriado', 'Recargo nocturno', 'Pago horas extra', 'Total bruto', 'Rebajo CCSS (10,83 %)', 'Impuesto sobre la renta', 'Salario neto'];
         const filas = data.items.map(d => {
           const m = d.montos || {};
           return [d.colaborador.nombre, d.colaborador.puesto || '', d.dias_pagados, d.asistencia.ausencias,
             d.asistencia.tardanzas, d.horas_extra.horas, d.nocturno.horas, d.salario_mensual ?? '',
             m.salario_base ?? '', m.deduccion_ausencias ?? '', m.recargo_feriado ?? '', m.recargo_nocturno ?? '',
-            m.pago_horas_extra ?? '', m.total_bruto ?? '', m.rebajo_ccss ?? '', m.total_neto ?? ''];
+            m.pago_horas_extra ?? '', m.total_bruto ?? '', m.rebajo_ccss ?? '', m.rebajo_renta ?? 0, m.total_neto ?? ''];
         });
         HE.descargarCsv(`calculo-salarial-${data.mes}.csv`, encabezados, filas);
       }

@@ -39,20 +39,20 @@ def test_previsualizacion_no_guarda_ni_reserva(vacaciones):
     response = preview(client)
     assert response.status_code == 200
     assert response.json == dict(clase_solicitud='VACACIONES', dias_solicitados=5,
-                                 disponibles=15, disponibles_despues=10)
+                                 disponibles=12, disponibles_despues=7)
     with sqlite3.connect(path) as con:
         assert con.execute('SELECT COUNT(*) FROM permisos_vacaciones').fetchone()[0] == 0
-    assert saldo(client).json == dict(acumulados=15, utilizados=0, reservados=0, disponibles=15)
+    assert saldo(client).json == dict(acumulados=12, utilizados=0, reservados=0, disponibles=12, meses_trabajados=12)
 
 
 def test_solicitar_reserva_aprobar_no_descuenta_dos_veces(vacaciones):
     client, _, _ = vacaciones
     assert send(client, '/solicitudes', solicitud()).status_code == 201
-    assert saldo(client).json == dict(acumulados=15, utilizados=0, reservados=5, disponibles=10)
+    assert saldo(client).json == dict(acumulados=12, utilizados=0, reservados=5, disponibles=7, meses_trabajados=12)
     admin(client)
     assert send(client, '/solicitudes/1/resolver', {'estado': 'APROBADO'}, 'put').status_code == 200
     response = client.get('/api/personal/vacaciones/saldo?id_colaborador=2')
-    assert response.json == dict(acumulados=15, utilizados=5, reservados=0, disponibles=10)
+    assert response.json == dict(acumulados=12, utilizados=5, reservados=0, disponibles=7, meses_trabajados=12)
     assert send(client, '/solicitudes/1/resolver', {'estado': 'RECHAZADO'}, 'put').status_code == 409
 
 
@@ -63,7 +63,7 @@ def test_rechazar_libera_reserva_y_notifica(vacaciones):
     assert send(client, '/solicitudes/1/resolver', {'estado': 'RECHAZADO'}, 'put').status_code == 200
     with client.session_transaction() as state:
         state['id_usuario'] = 2
-    assert saldo(client).json['disponibles'] == 15
+    assert saldo(client).json['disponibles'] == 12
     assert saldo(client).json['reservados'] == 0
     notices = client.get('/api/personal/notificaciones').json['items']
     assert notices[0]['estado_aprobacion'] == 'RECHAZADO'
@@ -137,7 +137,7 @@ def test_politica_invalida_no_cambia_configuracion(vacaciones, days):
 def test_variables_anteriores_no_sustituyen_politica_oracle(vacaciones, monkeypatch):
     client, path, _ = vacaciones
     monkeypatch.setenv('VACACIONES_DIAS_POR_MES', '999')
-    assert saldo(client).json['acumulados'] == 15
+    assert saldo(client).json['acumulados'] == 12
 
 
 def test_privacidad_y_permisos_por_operacion(vacaciones):
@@ -206,17 +206,13 @@ def test_guardar_politica_con_auditoria_y_control_de_version(vacaciones):
 
 def test_politica_nueva_no_recalcula_periodos_acumulados(vacaciones, monkeypatch):
     client, path, _ = vacaciones
-    assert saldo(client).json['acumulados'] == 15
-    admin(client)
-    assert send(client, '/vacaciones/politica', dict(dias_por_periodo=20, motivo='Mejora futura de prueba', version=1), 'put').status_code == 200
-    with client.session_transaction() as state:
-        state['id_usuario'] = 2
-    assert saldo(client).json['acumulados'] == 15
+    # Código de Trabajo: 1 día por mes trabajado y no se acumulan más de 12 (art. 153 y 159).
+    assert saldo(client).json['acumulados'] == 12
     monkeypatch.setattr(api, 'now', lambda: datetime(2025, 10, 15) + timedelta(weeks=100))
-    assert saldo(client).json['acumulados'] == 35
+    assert saldo(client).json['acumulados'] == 12
 
 
-@pytest.mark.parametrize('weeks,expected', [(49, 0), (50, 12), (99, 12), (100, 24)])
+@pytest.mark.parametrize('weeks,expected', [(3, 0), (5, 1), (49, 11), (100, 12)])
 def test_minimo_inicial_y_limite_de_cincuenta_semanas(personal, monkeypatch, weeks, expected):
     client, path, _ = personal
     with sqlite3.connect(path) as con:
@@ -230,14 +226,14 @@ def test_mantiene_dos_semanas_para_horario_de_siete_dias(personal, monkeypatch):
     with sqlite3.connect(path) as con:
         con.execute("UPDATE colaboradores SET fecha_ingreso='2025-01-01',dias_laborales='0,1,2,3,4,5,6' WHERE id_colaborador=2")
     monkeypatch.setattr(api, 'now', lambda: datetime(2025, 1, 1) + timedelta(weeks=50))
-    assert saldo(client).json['acumulados'] == 14
+    assert saldo(client).json['acumulados'] == 11
 
 
 def test_politica_ausente_no_inventa_saldo(personal):
     client, path, _ = personal
     with sqlite3.connect(path) as con:
         con.execute('DELETE FROM vacaciones_politicas')
-    assert saldo(client).status_code == 503
+    assert saldo(client).status_code == 200  # el saldo sale de la ley, no de una política editable
 
 
 @pytest.mark.parametrize('code', [904, 942])
@@ -250,8 +246,7 @@ def test_politica_sin_preparar_indica_como_corregir(personal, monkeypatch, code)
     monkeypatch.setattr(api.vacaciones, 'rows', falta_estructura)
     response = saldo(client)
     assert response.status_code == 503
-    assert 'Falta actualizar la política de vacaciones en Oracle' in response.json['error']
-    assert 'iniciar_roles.py' in response.json['error']
+    assert 'Oracle' in response.json['error']
 
 
 def test_saldo_distingue_cero_dias_de_horario_faltante(personal):
@@ -264,3 +259,25 @@ def test_saldo_distingue_cero_dias_de_horario_faltante(personal):
     response = saldo(client)
     assert response.status_code == 409
     assert 'horario laboral válido' in response.json['error']
+
+
+def test_administracion_registra_permiso_aprobado_o_pendiente(vacaciones):
+    client, path, permissions = vacaciones
+    permissions[1].add('permisos.gestionar')
+    admin(client)
+    datos = dict(id_colaborador=2, clase_solicitud='PERMISO', tipo_permiso='MEDICO',
+                 fecha_inicio='2026-10-20', fecha_fin='2026-10-20', motivo='Cita médica en la CCSS')
+    r = send(client, '/solicitudes/equipo', datos)
+    assert r.status_code == 201 and r.json['estado'] == 'APROBADO'
+    r = send(client, '/solicitudes/equipo', datos | dict(clase_solicitud='VACACIONES', fecha_inicio='2026-10-26',
+                                                          fecha_fin='2026-10-27', estado='PENDIENTE'))
+    assert r.status_code == 201 and r.json['dias_solicitados'] == 2
+    with sqlite3.connect(path) as con:
+        estados = con.execute('SELECT clase_solicitud, estado_aprobacion, resuelto_por FROM permisos_vacaciones ORDER BY id_permiso').fetchall()
+    assert estados == [('PERMISO', 'APROBADO', 1), ('VACACIONES', 'PENDIENTE', None)]
+    # Choca con el permiso ya aprobado
+    assert send(client, '/solicitudes/equipo', datos).status_code == 409
+    # Sin permiso de gestión no se puede
+    with client.session_transaction() as state:
+        state['id_usuario'] = 2
+    assert send(client, '/solicitudes/equipo', datos | dict(fecha_inicio='2026-10-28', fecha_fin='2026-10-28')).status_code == 403

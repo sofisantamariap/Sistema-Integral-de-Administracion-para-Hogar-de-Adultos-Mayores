@@ -90,6 +90,12 @@ class Conexion:
     def rollback(self):
         self.raw.rollback()
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
 
 @pytest.fixture
 def base(tmp_path):
@@ -175,10 +181,10 @@ def test_carga_completa_y_repetible(base, tmp_path):
 
     # 6 solicitudes pendientes, cada cuenta con rol Visitante mientras tanto.
     pendientes = base.execute("SELECT nombre_usuario FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchall()
-    assert len(pendientes) == 6 and all(roles[u] == 'Visitante' for (u,) in pendientes)
+    assert len(pendientes) == carga.MAXIMO_POR_GRUPO and all(roles[u] == 'Visitante' for (u,) in pendientes)
 
     # Residentes con edad calculada.
-    assert base.execute('SELECT COUNT(*) FROM adultos_mayores').fetchone()[0] == len(demo.RESIDENTES)
+    assert base.execute('SELECT COUNT(*) FROM adultos_mayores').fetchone()[0] == carga.MAXIMO_POR_GRUPO
     assert base.execute("SELECT edad FROM adultos_mayores WHERE identificacion = '103120458'").fetchone()[0] == 85
 
     claves = {fila[2]: fila[3] for fila in reg.usuarios if fila[0] != 'Administración'}
@@ -205,12 +211,12 @@ def test_carga_completa_y_repetible(base, tmp_path):
     assert not preguntas  # ya no quedan cuentas de prueba por renovar
     assert cedula == base.execute("SELECT identificacion FROM usuarios WHERE id_usuario = 3").fetchone()[0]
     assert {fila[2]: fila[3] for fila in reg2.usuarios}['dalfaro'] == claves['dalfaro']
-    assert base.execute('SELECT COUNT(*) FROM adultos_mayores').fetchone()[0] == len(demo.RESIDENTES)
-    assert base.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchone()[0] == 5
+    assert base.execute('SELECT COUNT(*) FROM adultos_mayores').fetchone()[0] == carga.MAXIMO_POR_GRUPO
+    assert base.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchone()[0] == carga.MAXIMO_POR_GRUPO
 
     # --reiniciar-solicitudes las deja pendientes otra vez.
     carga.cargar(Conexion(base), reiniciar_solicitudes=True, preguntar=lambda texto: 'n', admins=ADMINS)
-    assert base.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchone()[0] == 6
+    assert base.execute("SELECT COUNT(*) FROM solicitudes_cuenta WHERE estado = 'PENDIENTE'").fetchone()[0] == carga.MAXIMO_POR_GRUPO
 
 
 def test_actividad_de_practica(base):
@@ -241,26 +247,36 @@ def test_actividad_de_practica(base):
     base.commit()
     reg = carga.cargar(Conexion(base), preguntar=lambda t: 'n', hoy=date(2026, 11, 11), admins=[])
     asistencia = base.execute('SELECT id_colaborador, fecha, estado_asistencia FROM asistencia ORDER BY fecha').fetchall()
-    ana = [f for f in asistencia if f[0] == 20]
-    assert [f[1] for f in ana] == ['2026-11-06', '2026-11-09', '2026-11-10']  # solo sus días laborales, sin hoy
-    assert len([f for f in asistencia if f[0] == 21 and f[1] < '2026-11-11']) == 5
-    assert not [f for f in asistencia if f[0] == 22]
+    ana = [f for f in asistencia if f[0] == 20 and f[1] < '2026-11-11']
+    assert [f[1] for f in ana] == ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06',
+                                   '2026-11-09', '2026-11-10']  # desde el día 1, solo sus días laborales
+    assert len([f for f in asistencia if f[0] == 21 and f[1] < '2026-11-11']) == 10
+    # Quien no tenía horario recibe uno según su puesto (y salario mínimo), y ya tiene asistencia.
+    assert base.execute('SELECT horario, salario_mensual FROM colaboradores WHERE id_colaborador = 22').fetchone() == ('08:00 - 16:00', 419755.8)
     # Hoy: unos marcaron (puntual o tarde) y otros todavía no; nunca marcas futuras.
     hoy = [f for f in asistencia if f[1] == '2026-11-11']
-    assert all(f[2] in ('PUNTUAL', 'TARDANZA') for f in hoy) and len(hoy) <= 2
-    assert base.execute('SELECT horario_desde FROM colaboradores WHERE id_colaborador = 20').fetchone()[0] == '2026-11-06'
+    assert all(f[2] in ('PUNTUAL', 'TARDANZA') for f in hoy)
+    assert base.execute('SELECT horario_desde FROM colaboradores WHERE id_colaborador = 20').fetchone()[0] == '2026-11-01'
     horas = base.execute('SELECT estado_permiso, pago_extra, observacion_resolucion FROM horas_extra ORDER BY id_colaborador').fetchall()
-    assert [h[0] for h in horas] == ['PENDIENTE', 'APROBADO'] and horas[1][1] > 0
+    estados = [h[0] for h in horas]
+    assert estados.count('PENDIENTE') >= 3 and all(h[1] > 0 for h in horas if h[0] == 'APROBADO')
     visitas = base.execute('SELECT fecha, estado FROM fm_visitas').fetchall()
     assert visitas and all(date.fromisoformat(f).weekday() in (5, 6) for f, _ in visitas)  # en días de visita
-    assert base.execute('SELECT COUNT(*) FROM fm_ofrecimientos').fetchone()[0] == 2
+    assert base.execute('SELECT COUNT(*) FROM fm_ofrecimientos').fetchone()[0] == 3
     assert base.execute('SELECT COUNT(*) FROM fm_donaciones').fetchone()[0] == 5
     assert base.execute("SELECT COUNT(*) FROM fm_avisos WHERE estado = 'PUBLICADO'").fetchone()[0] == 1
-    assert reg.actividad['horas_extra'] == 2
+    assert reg.actividad['horas_extra'] == len(horas)
     # Repetible: la segunda vez no duplica nada.
     carga.cargar(Conexion(base), preguntar=lambda t: 'n', hoy=date(2026, 11, 11), admins=[])
     assert base.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == len(asistencia)
-    assert base.execute('SELECT COUNT(*) FROM horas_extra').fetchone()[0] == 2
+    # Al iniciar el sistema tampoco se duplica nada.
+    from datos_practica_auto import asegurar_datos_practica
+    visitas_antes = base.execute('SELECT COUNT(*) FROM fm_visitas').fetchone()[0]
+    assert asegurar_datos_practica(lambda: Conexion(base), hoy=date(2026, 11, 11)) is not None
+    assert base.execute('SELECT COUNT(*) FROM asistencia').fetchone()[0] == len(asistencia)
+    assert base.execute('SELECT COUNT(*) FROM horas_extra').fetchone()[0] == len(horas)
+    assert base.execute('SELECT COUNT(*) FROM fm_visitas').fetchone()[0] == visitas_antes
+    assert base.execute('SELECT COUNT(*) FROM horas_extra').fetchone()[0] == len(horas)
     assert base.execute('SELECT COUNT(*) FROM fm_donaciones').fetchone()[0] == 5
 
 

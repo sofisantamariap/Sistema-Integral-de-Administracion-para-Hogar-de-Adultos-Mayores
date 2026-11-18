@@ -130,7 +130,8 @@ def permissions(uid, rid):
 @blueprint.get('/api/usuarios')
 @protected
 def users(uid):
-    return jsonify(service().users(uid, request.args.get('q', ''), page()))
+    rol = request.args.get('rol', '')
+    return jsonify(service().users(uid, request.args.get('q', ''), page(), int(rol) if rol.isdigit() else None))
 
 
 @blueprint.put('/api/roles/<int:rid>/estado')

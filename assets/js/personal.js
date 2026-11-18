@@ -185,6 +185,63 @@
   const hour = value => value ? value.slice(11, 19) : '—';
   const dateLabel = value => value ? day(value).split('-').reverse().join('/') : '—';
 
+  // Vacaciones según el Código de Trabajo: 1 día por mes trabajado (art. 153), sin acumular (art. 159).
+  function textoVacaciones(saldo) {
+    const pendientes = saldo.reservados ? ` · ${saldo.reservados} por aprobar` : '';
+    return `Vacaciones: ${saldo.acumulados} días ganados en el último año (1 por mes trabajado) · ` +
+      `${saldo.utilizados} tomados${pendientes} · le quedan ${saldo.disponibles} por disfrutar.`;
+  }
+
+  // ---- Navegación por semanas (lunes a domingo) con flechas ‹ ›
+  const MESES_CORTOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+    'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function lunesDe(fechaIso) {
+    const d = new Date(fechaIso + 'T12:00:00');
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  }
+  function textoSemana(desde, hasta, numero) {
+    const a = new Date(desde + 'T12:00:00'), b = new Date(hasta + 'T12:00:00');
+    const rango = a.getMonth() === b.getMonth()
+      ? (a.getDate() === b.getDate() ? `${a.getDate()} de ${MESES_CORTOS[b.getMonth()]}` : `del ${a.getDate()} al ${b.getDate()} de ${MESES_CORTOS[b.getMonth()]}`)
+      : `del ${a.getDate()} de ${MESES_CORTOS[a.getMonth()]} al ${b.getDate()} de ${MESES_CORTOS[b.getMonth()]}`;
+    return `Semana ${numero}: ${rango}`;
+  }
+  // Pinta las flechas en el contenedor y llama a cargar(desde, hasta) cada vez que cambia la semana.
+  // Solo se recorren las semanas del mes actual (el mes de la planilla), empezando por la semana de hoy.
+  function navegadorSemanas(contenedorId, cargar) {
+    const caja = $(contenedorId);
+    const hoy = today();
+    const inicioMes = hoy.slice(0, 8) + '01';
+    const primerLunes = lunesDe(inicioMes);
+    const lunesActual = lunesDe(hoy);
+    let lunes = lunesActual;
+    const anterior = element('button', '‹'), siguiente = element('button', '›'), rotulo = element('strong');
+    anterior.type = siguiente.type = 'button';
+    anterior.className = siguiente.className = 'semana-flecha';
+    anterior.setAttribute('aria-label', 'Semana anterior');
+    siguiente.setAttribute('aria-label', 'Semana siguiente');
+    const hoyBtn = element('button', 'Esta semana'); hoyBtn.type = 'button'; hoyBtn.className = 'semana-hoy';
+    caja.replaceChildren(anterior, rotulo, siguiente, hoyBtn);
+    const pintar = () => {
+      const domingo = new Date(lunes); domingo.setDate(domingo.getDate() + 6);
+      const desde = isoLocal(lunes) < inicioMes ? inicioMes : isoLocal(lunes);
+      const hasta = isoLocal(domingo) > hoy ? hoy : isoLocal(domingo);
+      const numero = Math.round((lunes - primerLunes) / (7 * 86400000)) + 1;
+      rotulo.textContent = textoSemana(desde, isoLocal(domingo) > hoy && lunes >= lunesActual ? isoLocal(domingo) : hasta, numero);
+      anterior.disabled = lunes <= primerLunes;
+      siguiente.disabled = lunes >= lunesActual;
+      hoyBtn.hidden = lunes >= lunesActual;
+      return cargar(desde, hasta);
+    };
+    const mover = dias => { lunes = new Date(lunes); lunes.setDate(lunes.getDate() + dias); pintar(); };
+    anterior.onclick = () => mover(-7);
+    siguiente.onclick = () => mover(7);
+    hoyBtn.onclick = () => { lunes = lunesActual; pintar(); };
+    return pintar();
+  }
+
   function options(id, items, key, label, blank = 'Seleccione') {
     const select = $(id);
     select.replaceChildren();
@@ -200,17 +257,15 @@
     });
   }
 
+  let cuentasCatalogo = [];
   async function catalog() {
     const data = await api('/catalogo');
-
-    ['f-usuario', 'r-usuario'].forEach(id => {
-      options(
-        id,
-        data.usuarios,
-        'id_usuario',
-        'nombre_usuario'
-      );
-    });
+    cuentasCatalogo = data.usuarios;
+    // Registrar: solo cuentas que todavía no son colaboradores.
+    options('f-usuario', data.usuarios.filter(u => !u.id_colaborador)
+      .map(u => ({ ...u, etiqueta: `${u.nombre_completo || u.nombre_usuario} (${u.nombre_usuario})` })),
+      'id_usuario', 'etiqueta', 'Seleccione la cuenta');
+    options('r-usuario', data.usuarios, 'id_usuario', 'nombre_usuario');
 
     ['f-rol', 'r-rol'].forEach(id => {
       options(
@@ -351,6 +406,12 @@
     document.querySelectorAll('.cuenta-nueva').forEach(node => {
       node.classList.toggle('hidden', Boolean(editing));
     });
+    // Al registrar, los datos personales salen de la cuenta: esos campos solo se ven al modificar.
+    document.querySelectorAll('.solo-edicion').forEach(node => {
+      node.classList.toggle('hidden', !editing);
+      node.querySelectorAll('input').forEach(input => { input.required = Boolean(editing); });
+    });
+    $('cuenta-resumen').classList.add('hidden');
 
     ['f-usuario', 'f-rol'].forEach(id => {
       $(id).required = !editing;
@@ -503,7 +564,7 @@
     if (has('vacaciones.gestionar')) {
       try {
         const saldo = await api('/vacaciones/saldo?id_colaborador=' + cid);
-        $('saldo-equipo').textContent = `Vacaciones disponibles: ${saldo.disponibles} días (reservados: ${saldo.reservados}).`;
+        $('saldo-equipo').textContent = textoVacaciones(saldo);
       } catch (error) {
         $('saldo-equipo').textContent = '';
       }
@@ -512,32 +573,30 @@
     const verAsistencia = has('reportes.asistencia') || has('asistencia.gestionar');
     $('ficha-asistencia').classList.toggle('hidden', !verAsistencia);
     if (verAsistencia) {
-      const hasta = today();
-      const inicio = new Date(hasta + 'T12:00:00');
-      inicio.setDate(inicio.getDate() - 7);
-      const desde = inicio.toISOString().slice(0, 10);
       const filas = $('ficha-asistencia-filas');
-      filas.replaceChildren();
-      try {
-        const data = await api(`/asistencia?desde=${desde}&hasta=${hasta}&id_colaborador=${cid}`);
-        if (!data.items.length) {
-          const tr = element('tr');
-          const td = element('td', 'Sin registros en los últimos 7 días.');
-          td.colSpan = 4;
-          tr.append(td);
-          filas.append(tr);
+      await navegadorSemanas('ficha-semana', async (desde, hasta) => {
+        filas.replaceChildren();
+        try {
+          const data = await api(`/asistencia?desde=${desde}&hasta=${hasta}&id_colaborador=${cid}`);
+          if (!data.items.length) {
+            const tr = element('tr');
+            const td = element('td', 'Sin registros en esta semana.');
+            td.colSpan = 4;
+            tr.append(td);
+            filas.append(tr);
+          }
+          data.items.forEach(item => {
+            const tr = element('tr');
+            const estado = element('td');
+            estado.append(etiqueta(item.estado_asistencia));
+            tr.append(element('td', dateLabel(item.fecha)), element('td', hour(item.hora_entrada).slice(0, 5)),
+                      element('td', hour(item.hora_salida).slice(0, 5)), estado);
+            filas.append(tr);
+          });
+        } catch (error) {
+          $('ficha-asistencia').classList.add('hidden');
         }
-        data.items.forEach(item => {
-          const tr = element('tr');
-          const estado = element('td');
-          estado.append(etiqueta(item.estado_asistencia));
-          tr.append(element('td', dateLabel(item.fecha)), element('td', hour(item.hora_entrada).slice(0, 5)),
-                    element('td', hour(item.hora_salida).slice(0, 5)), estado);
-          filas.append(tr);
-        });
-      } catch (error) {
-        $('ficha-asistencia').classList.add('hidden');
-      }
+      });
     }
 
     const ficha = $('detalle-personal');
@@ -577,7 +636,37 @@
     cell.append(nota);
   }
 
-  async function loadAttendance() {
+  let verRango = false;
+  let mostrarTodos = false;
+  const FILAS_VISIBLES = 10;
+
+  function moverDia(dias) {
+    const actual = new Date(($('a-dia').value || today()) + 'T12:00:00');
+    actual.setDate(actual.getDate() + dias);
+    $('a-dia').value = actual.toISOString().slice(0, 10);
+    loadAttendance().catch(error => msg(error.message));
+  }
+
+  function cambiarModo() {
+    verRango = !verRango;
+    ['campo-desde', 'campo-hasta'].forEach(id => $(id).classList.toggle('hidden', !verRango));
+    $('campo-dia').classList.toggle('hidden', verRango);
+    $('ver-rango').textContent = verRango ? 'Ver un solo día' : 'Ver varios días';
+    if (verRango) {
+      $('a-hasta').value = $('a-dia').value || today();
+      const inicio = new Date($('a-hasta').value + 'T12:00:00');
+      inicio.setDate(inicio.getDate() - 6);
+      $('a-desde').value = inicio.toISOString().slice(0, 10);
+    }
+    loadAttendance().catch(error => msg(error.message));
+  }
+
+  async function loadAttendance(todos) {
+    mostrarTodos = todos === true;
+    if (!verRango) {
+      $('a-desde').value = $('a-dia').value || today();
+      $('a-hasta').value = $('a-desde').value;
+    }
     const filtros = formData('asistencia-filtros');
     const resumen = $('asistencia-resumen');
     const boton = document.querySelector('#asistencia-filtros button[type="submit"]');
@@ -608,20 +697,33 @@
     const corrige = has('asistencia.gestionar');
     $('asistencia-col-acciones').classList.toggle('hidden', !corrige);
 
+    const visibles = mostrarTodos ? data.items : data.items.slice(0, FILAS_VISIBLES);
     table(
       'asistencia-rows',
-      data.items,
+      visibles,
       attendanceFields,
       corrige ? (cell, item) => accionAsistencia(cell, item) : undefined
     );
+    const envoltura = $('asistencia-rows').closest('.tabla-wrap');
+    envoltura.querySelector('.ver-todos')?.remove();
+    if (data.items.length > visibles.length) {
+      const botonTodos = element('button', `Ver todos (${data.items.length})`);
+      botonTodos.type = 'button';
+      botonTodos.className = 'accion ver-todos';
+      botonTodos.addEventListener('click', () => loadAttendance(true).catch(error => msg(error.message)));
+      envoltura.append(botonTodos);
+    }
 
     const hora = new Intl.DateTimeFormat('es-CR', {
       timeZone: 'America/Costa_Rica', hour: '2-digit', minute: '2-digit'
     }).format(new Date());
-    const periodo = `${day(filtros.desde)} al ${day(filtros.hasta)}`;
+    const periodo = filtros.desde === filtros.hasta
+      ? new Intl.DateTimeFormat('es-CR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(filtros.desde + 'T12:00:00'))
+      : `${day(filtros.desde)} al ${day(filtros.hasta)}`;
 
     if (!data.items.length) {
       resumen.textContent = `Sin registros del ${periodo} con esos filtros · consultado ${hora}`;
+      $('asistencia-rows').closest('.tabla-wrap').querySelector('.ver-todos')?.remove();
       return;
     }
 
@@ -630,7 +732,7 @@
       .map(([estado, cantidad]) => `${ESTADOS_ASISTENCIA[estado] || estado}: ${cantidad}`)
       .join(' · ');
     const total = data.items.length === 1 ? '1 registro' : `${data.items.length} registros`;
-    resumen.textContent = `Del ${periodo}: ${total} · ${conteo} · consultado ${hora}`;
+    resumen.textContent = `${filtros.desde === filtros.hasta ? periodo.charAt(0).toUpperCase() + periodo.slice(1) : 'Del ' + periodo}: ${total} · ${conteo} · consultado ${hora}`;
 
     const tabla = $('asistencia-rows').closest('.tabla-wrap');
     if (tabla) {
@@ -679,7 +781,9 @@
   }
 
   async function loadRequests() {
-    if (!has('permisos.gestionar') && !has('vacaciones.gestionar')) {
+    const gestiona = has('permisos.gestionar') || has('vacaciones.gestionar');
+    $('registrar-permiso-caja')?.classList.toggle('hidden', !gestiona);
+    if (!gestiona) {
       requests = [];
       renderRequests();
       return;
@@ -687,6 +791,36 @@
     const data = await api('/solicitudes');
     requests = data.items;
     renderRequests();
+    try {
+      const activos = await api('/colaboradores?estado=ACTIVO');
+      const select = $('pe-colaborador');
+      const elegido = select.value;
+      select.replaceChildren(new Option('Seleccione', ''),
+        ...activos.items.map(c => new Option(c.nombre_completo, c.id_colaborador)));
+      select.value = elegido;
+    } catch (error) { /* la lista se intenta de nuevo al volver a la pestaña */ }
+  }
+
+  async function guardarPermisoEquipo() {
+    const clase = $('pe-clase').value;
+    const datos = {
+      id_colaborador: Number($('pe-colaborador').value), clase_solicitud: clase,
+      tipo_permiso: clase === 'PERMISO' ? $('pe-tipo').value : 'VACACIONES',
+      fecha_inicio: $('pe-desde').value, fecha_fin: $('pe-hasta').value || $('pe-desde').value,
+      estado: $('pe-estado').value, motivo: $('pe-motivo').value.trim()
+    };
+    const resultado = $('pe-resultado');
+    try {
+      const r = await api('/solicitudes/equipo', 'POST', datos);
+      resultado.textContent = `Guardado: ${r.dias_solicitados} día(s), ${r.estado === 'APROBADO' ? 'aprobado' : 'pendiente'}.`;
+      resultado.className = 'texto-exito';
+      $('permiso-equipo-form').reset();
+      $('pe-tipo-campo').classList.remove('hidden');
+      await loadRequests();
+    } catch (error) {
+      resultado.textContent = error.message;
+      resultado.className = 'texto-error';
+    }
   }
 
   function mostrarFormPolitica(mostrar) {
@@ -696,7 +830,8 @@
   }
 
   async function loadPolicy() {
-    if (!session.es_administrador) return;
+    // Las vacaciones siguen el Código de Trabajo: ya no hay política editable.
+    if (!session.es_administrador || !$('politica-form')) return;
     const data = await api('/vacaciones/politica');
     policyVersion = data.politica.id_politica;
     $('politica-dias').value = data.politica.dias_por_periodo;
@@ -711,6 +846,8 @@
     ]);
   }
 
+  const ESTADOS_SOLICITUD = { PENDIENTE: 'Pendiente', APROBADO: 'Aprobada', RECHAZADO: 'Rechazada' };
+
   function renderRequests() {
     const state = $('solicitudes-estado').value;
     const kind = $('solicitudes-clase').value;
@@ -720,83 +857,85 @@
     $('solicitudes-total').textContent = items.length
       ? `${items.length} ${items.length === 1 ? 'solicitud' : 'solicitudes'} en esta vista.`
       : 'No hay solicitudes con el estado seleccionado.';
+    if (!items.length) return;
+
+    const tabla = element('table');
+    tabla.className = 'tabla-solicitudes';
+    const cabeza = element('thead');
+    const filaCabeza = element('tr');
+    ['Colaborador', 'Solicitud', 'Fechas', 'Motivo', 'Estado', 'Acciones'].forEach(t => filaCabeza.append(element('th', t)));
+    cabeza.append(filaCabeza);
+    const cuerpo = element('tbody');
+    tabla.append(cabeza, cuerpo);
+    const envoltura = element('div');
+    envoltura.className = 'tabla-wrap';
+    envoltura.append(tabla);
+    list.append(envoltura);
+
     items.forEach(solicitud => {
-        const card = element('article');
-        card.className = 'solicitud-card';
-        card.append(element('h3', solicitud.nombre_completo));
-        card.append(element('p', `${solicitud.clase_solicitud === 'PERMISO' ? 'Permiso' : 'Vacaciones'} del ${dateLabel(solicitud.fecha_inicio)} al ${dateLabel(solicitud.fecha_fin)} (${solicitud.dias_solicitados} ${solicitud.dias_solicitados === 1 ? 'día' : 'días'}).`));
-        card.append(element('p', `Estado: ${solicitud.estado_aprobacion.toLowerCase()}.`));
-        if (solicitud.tipo_permiso) card.append(element('p', `Tipo: ${leaveLabels[solicitud.tipo_permiso] || solicitud.tipo_permiso}.`));
-        if (solicitud.motivo) card.append(element('p', `Motivo: ${solicitud.motivo}`));
-        list.append(card);
-        if (solicitud.estado_aprobacion !== 'PENDIENTE') {
-          return;
-        }
-        const cell = element('div');
-        cell.className = 'acciones';
-        card.append(cell);
-        let select;
+      const fila = element('tr');
+      const pendiente = solicitud.estado_aprobacion === 'PENDIENTE';
+      const esPermiso = solicitud.clase_solicitud === 'PERMISO';
+      const dias = `${solicitud.dias_solicitados} ${solicitud.dias_solicitados === 1 ? 'día' : 'días'}`;
 
-        if (solicitud.clase_solicitud === 'PERMISO') {
-          select = element('select');
-          select.id = `tipo-permiso-${solicitud.id_permiso}`;
-          const field = element('div');
-          field.className = 'campo';
-          const label = element('label', 'Tipo de permiso para aprobar');
-          label.htmlFor = select.id;
+      const celdaTipo = element('td');
+      let select;
+      if (esPermiso && pendiente) {
+        // Tipo editable: Administración puede corregir el tipo antes de aprobar.
+        select = element('select');
+        select.className = 'select-compacto';
+        select.setAttribute('aria-label', `Tipo de permiso de ${solicitud.nombre_completo}`);
+        [['', 'Permiso: elegir tipo'], ['MEDICO', 'Permiso médico'], ['PERSONAL', 'Permiso personal'], ['OTRO', 'Otro permiso']]
+          .forEach(([valor, texto]) => { const o = element('option', texto); o.value = valor; select.append(o); });
+        if (['MEDICO', 'PERSONAL', 'OTRO'].includes(solicitud.tipo_permiso)) select.value = solicitud.tipo_permiso;
+        celdaTipo.append(select);
+      } else {
+        celdaTipo.textContent = esPermiso
+          ? `Permiso ${(leaveLabels[solicitud.tipo_permiso] || '').toLowerCase()}`.trim()
+          : 'Vacaciones';
+      }
 
-          ['', 'MEDICO', 'PERSONAL', 'OTRO'].forEach(tipo => {
-            const option = element(
-              'option',
-              ({MEDICO: 'Médico', PERSONAL: 'Personal', OTRO: 'Otro'})[tipo] || 'Seleccione un tipo'
-            );
+      const celdaEstado = element('td');
+      const insignia = element('span', ESTADOS_SOLICITUD[solicitud.estado_aprobacion] || solicitud.estado_aprobacion);
+      insignia.className = `estado-solicitud ${solicitud.estado_aprobacion.toLowerCase()}`;
+      celdaEstado.append(insignia);
 
-            option.value = tipo;
-            select.append(option);
-          });
-
-          // Se muestra el tipo que escogió el colaborador; Administración puede cambiarlo.
-          if (['MEDICO', 'PERSONAL', 'OTRO'].includes(solicitud.tipo_permiso)) {
-            select.value = solicitud.tipo_permiso;
-          }
-
-          field.append(label, select);
-          cell.append(field);
-        }
-
+      const celdaAcciones = element('td');
+      celdaAcciones.className = 'acciones';
+      if (pendiente) {
         ['APROBADO', 'RECHAZADO'].forEach(estado => {
-          const label = estado === 'APROBADO'
-            ? 'Aprobar'
-            : 'Rechazar';
-
-          button(cell, label, async () => {
+          const label = estado === 'APROBADO' ? 'Aprobar' : 'Rechazar';
+          button(celdaAcciones, label, async () => {
             if (estado === 'APROBADO' && select && !select.value) {
-              throw new Error('Seleccione el tipo de permiso antes de aprobar.');
+              select.focus();
+              throw new Error('Elija el tipo de permiso antes de aprobar.');
             }
             if (!(await fmConfirmar(`¿${label} la solicitud de ${solicitud.nombre_completo} del ${day(solicitud.fecha_inicio)} al ${day(solicitud.fecha_fin)}?`,
               { titulo: `${label} solicitud`, aceptar: `Sí, ${label.toLowerCase()}`, peligro: estado !== 'APROBADO' }))) {
               return;
             }
-
-            await api(
-              `/solicitudes/${solicitud.id_permiso}/resolver`,
-              'PUT',
-              {
-                estado,
-                tipo_permiso: select?.value
-              }
-            );
-
-            msg(
-              'Solicitud resuelta. El colaborador verá ' +
-              'la decisión en su historial.'
-            );
-
+            await api(`/solicitudes/${solicitud.id_permiso}/resolver`, 'PUT', { estado, tipo_permiso: select?.value });
+            msg('Solicitud resuelta. El colaborador verá la decisión en su campanita de notificaciones.');
             await loadRequests();
           });
         });
+      } else {
+        celdaAcciones.textContent = '—';
+      }
+
+      fila.append(
+        element('td', solicitud.nombre_completo),
+        celdaTipo,
+        element('td', `${dateLabel(solicitud.fecha_inicio)} – ${dateLabel(solicitud.fecha_fin)} · ${dias}`),
+        element('td', solicitud.motivo || '—'),
+        celdaEstado,
+        celdaAcciones
+      );
+      [...fila.children].forEach((celda, n) => { celda.dataset.label = ['Colaborador', 'Solicitud', 'Fechas', 'Motivo', 'Estado', 'Acciones'][n]; });
+      cuerpo.append(fila);
     });
   }
+
 
   function renderOwnRequests() {
     const kind = $('historial-clase').value;
@@ -840,10 +979,7 @@
       if (has('vacaciones.propias.solicitar')) try {
         const saldo = await api('/vacaciones/saldo');
 
-        $('mi-saldo').textContent =
-          `Vacaciones: ${saldo.disponibles} días disponibles, ` +
-          `${saldo.utilizados} utilizados, ` +
-          `${saldo.reservados} reservados.`;
+        $('mi-saldo').textContent = textoVacaciones(saldo);
       } catch (error) {
         $('mi-saldo').textContent = `No se pudo consultar el saldo de vacaciones: ${error.message}`;
       }
@@ -852,12 +988,7 @@
     if (has('asistencia.propia.marcar')) {
       const fecha = today();
 
-      const params = new URLSearchParams({
-        propia: '1',
-        desde: fecha.slice(0, 8) + '01',
-        hasta: fecha
-      });
-
+      const params = new URLSearchParams({ propia: '1', desde: fecha, hasta: fecha });
       const data = await api('/asistencia?' + params);
       const current = data.items.find(item => day(item.fecha) === fecha);
       const entered = Boolean(current?.hora_entrada);
@@ -870,11 +1001,13 @@
         $(id).disabled = unavailable;
       }
 
-      table(
-        'mi-asistencia',
-        data.items,
-        attendanceFields
-      );
+      await navegadorSemanas('mi-semana', async (desde, hasta) => {
+        const semana = await api('/asistencia?' + new URLSearchParams({ propia: '1', desde, hasta }));
+        table('mi-asistencia', semana.items, [
+          item => dateLabel(item.fecha), item => hour(item.hora_entrada).slice(0, 5),
+          item => hour(item.hora_salida).slice(0, 5), item => ESTADOS_ASISTENCIA[item.estado_asistencia] || item.estado_asistencia
+        ]);
+      });
     }
   }
 
@@ -1041,7 +1174,7 @@
       $(id).value = today();
     });
 
-    $('a-desde').value = today().slice(0, 8) + '01';
+    $('a-dia').value = today();
 
     [
       'f-fecha_ingreso',
@@ -1103,6 +1236,17 @@
       editor();
     });
 
+    $('f-usuario').addEventListener('change', () => {
+      const cuenta = cuentasCatalogo.find(u => String(u.id_usuario) === $('f-usuario').value);
+      $('cuenta-resumen').classList.toggle('hidden', !cuenta);
+      if (!cuenta) return;
+      $('cr-nombre').textContent = cuenta.nombre_completo || '—';
+      $('cr-cedula').textContent = cuenta.identificacion || '—';
+      $('cr-correo').textContent = cuenta.correo || '—';
+      $('cr-telefono').textContent = cuenta.telefono || '—';
+      if (cuenta.fecha_creacion) $('f-fecha_ingreso').value = day(cuenta.fecha_creacion);
+    });
+
     bind('cancelar-editor', 'click', () => {
       $('editor-personal').classList.add('hidden');
     });
@@ -1140,8 +1284,18 @@
     bind(
       'asistencia-filtros',
       'submit',
-      loadAttendance
+      () => loadAttendance()
     );
+    bind('dia-anterior', 'click', () => moverDia(-1));
+    bind('dia-siguiente', 'click', () => moverDia(1));
+    bind('ver-rango', 'click', cambiarModo);
+    $('a-dia').addEventListener('change', () => loadAttendance().catch(error => msg(error.message)));
+    ['a-colaborador', 'a-estado'].forEach(id => $(id).addEventListener('change', () => loadAttendance().catch(error => msg(error.message))));
+    $('m-justificar').addEventListener('change', () => {
+      const justificar = $('m-justificar').checked;
+      $('campo-m-motivo').classList.toggle('hidden', !justificar);
+      $('m-entrada').required = !justificar;
+    });
     $('historial-propio').classList.toggle('hidden', !has('ausencias.propias.consultar'));
     $('asistencia-propia').classList.toggle('hidden', !has('asistencia.propia.marcar'));
     bind('cerrar-asistencia', 'click', async () => {
@@ -1154,6 +1308,8 @@
       await loadMine();
     });
     bind('solicitudes-estado', 'change', renderRequests);
+    bind('permiso-equipo-form', 'submit', guardarPermisoEquipo);
+    bind('pe-clase', 'change', () => $('pe-tipo-campo').classList.toggle('hidden', $('pe-clase').value !== 'PERMISO'));
     bind('politica-form', 'submit', async () => {
       if (!(await fmConfirmar('¿Guardar esta política? Se aplicará a los próximos períodos.', { titulo: 'Guardar política', aceptar: 'Sí, guardar', peligro: false }))) return;
       await api('/vacaciones/politica', 'PUT', {
@@ -1193,6 +1349,16 @@
       const data = formData('asistencia-manual');
 
       data.id_colaborador = Number(data.id_colaborador);
+      data.justificar = $('m-justificar').checked;
+      if (data.justificar && (data.observacion || '').trim().length < 5) {
+        msg('Escriba el motivo de la justificación (mínimo 5 caracteres).');
+        $('m-motivo').focus();
+        return;
+      }
+      if (!data.justificar && !data.entrada) {
+        msg('Indique la hora de entrada o marque el día como justificado.');
+        return;
+      }
 
       await api(
         '/asistencia',
@@ -1200,7 +1366,12 @@
         data
       );
 
-      msg('Asistencia guardada.');
+      msg(data.justificar ? 'Día justificado guardado.' : 'Asistencia guardada.');
+      $('m-justificar').checked = false;
+      $('m-motivo').value = '';
+      $('campo-m-motivo').classList.add('hidden');
+      $('m-entrada').required = true;
+      if (!verRango) $('a-dia').value = data.fecha;
       await loadAttendance();
     });
 

@@ -115,6 +115,21 @@
     @media (max-width: 1180px) { .resumen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 920px) { .vista-dashboard { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; } .encabezado { flex-direction: column; align-items: flex-start; } .barra-filtros { grid-template-columns: 1fr; } }
       .celda-habitacion { font-weight: 700; color: #2F4156; }
+    .panel-habitaciones { margin-top: 24px; background: #fff; border-radius: 20px; padding: 20px 22px; box-shadow: 0 8px 24px rgba(47,65,86,.07); }
+    .panel-habitaciones-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .panel-habitaciones-cabecera h2 { margin: 0; font-size: 1.1rem; color: #2F4156; }
+    .panel-habitaciones-cabecera p { margin: 0; font-size: .85rem; color: #567C8D; display: flex; align-items: center; gap: 6px; }
+    .punto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 8px; }
+    .punto.ocupada { background: #567C8D; } .punto.libre { background: #9CC9A8; }
+    .habitaciones-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .habitaciones-lista li { border-radius: 16px; padding: 12px 14px; border: 1px solid #DCE6EE; background: #F8FBFD; min-height: 74px; }
+    .habitaciones-lista li.ocupada { background: #EEF3F7; border-color: #C8D9E6; }
+    .habitaciones-lista li.libre { background: #F1F8F3; border-color: #CFE6D6; }
+    .habitaciones-lista strong { display: block; color: #2F4156; font-size: 1rem; }
+    .habitaciones-lista span { display: block; font-size: .85rem; color: #567C8D; margin-top: 4px; }
+    .habitaciones-lista li.libre span { color: #3E7B52; font-weight: 600; }
+    @media (max-width: 900px) { .habitaciones-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .fecha-facil { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
     .btn-registrar[hidden] { display: none; }
   </style>
 <link rel="stylesheet" href="../../assets/css/menu-unificado.css">
@@ -212,6 +227,13 @@
             <tbody id="filas-residentes"><tr><td colspan="7" class="celda-mensaje">Cargando residentes…</td></tr></tbody>
           </table>
         </section>
+        <section class="panel-habitaciones" aria-labelledby="titulo-habitaciones">
+          <div class="panel-habitaciones-cabecera">
+            <h2 id="titulo-habitaciones">Habitaciones</h2>
+            <p><span class="punto ocupada"></span>Ocupada <span class="punto libre"></span>Disponible</p>
+          </div>
+          <ul class="habitaciones-lista" id="habitaciones-lista"></ul>
+        </section>
       </main>
     </div>
   </div>
@@ -225,7 +247,7 @@
       <div class="editor-campos">
         <label class="campo-completo">Nombre completo<input name="nombre_completo" required maxlength="150"></label>
         <label>Cédula<input name="identificacion" required maxlength="30"></label>
-        <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date"></label>
+        <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" data-fecha-facil></label>
         <label>Género<select name="genero"><option value=""></option><option>Femenino</option><option>Masculino</option></select></label>
         <label>Nacionalidad<input name="nacionalidad" maxlength="60"></label>
         <label>Estado civil<select name="estado_civil"><option value=""></option><option>Soltera</option><option>Soltero</option><option>Casada</option><option>Casado</option><option>Divorciada</option><option>Divorciado</option><option>Viuda</option><option>Viudo</option><option>Unión libre</option></select></label>
@@ -348,6 +370,11 @@
         filtroHab.replaceChildren(new Option('Todas', ''), new Option('Sin habitación', 'sin'),
           ...habitaciones.map(h => new Option(h.ocupada_por ? `${h.numero} · ocupada` : `${h.numero} · libre`, h.numero)));
         filtroHab.value = elegida;
+        $('habitaciones-lista').replaceChildren(...habitaciones.map(h => {
+          const li = nodo('li', h.ocupada_por ? 'ocupada' : 'libre');
+          li.append(nodo('strong', '', `Habitación ${h.numero}`), nodo('span', '', h.ocupada_por || 'Disponible'));
+          return li;
+        }));
         $('estado').replaceChildren(new Option('Todos', ''));
         $('genero').replaceChildren(new Option('Todos', ''));
         llenarFiltro($('estado'), residentes.map(x => x.estado));
@@ -415,6 +442,7 @@
     });
   })();
   </script>
+  <script src="../../assets/js/fecha-facil.js"></script>
   <script src="../../assets/js/app.js"></script>
 <script src="../../assets/js/menu-unificado.js"></script>
 </body>
