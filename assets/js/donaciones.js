@@ -79,17 +79,32 @@
 
   function elegirPeriodo(tipo) {
     periodo = tipo;
-    document.querySelectorAll('[data-periodo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.periodo === tipo)));
+    $('periodo').value = tipo;
     document.querySelectorAll('.fechas-propias').forEach(l => { l.hidden = tipo !== 'otro'; });
+    if (tipo === 'otro') mostrarMasFiltros(true);
     const rango = rangoPeriodo(tipo);
     if (rango) [filtros.elements.desde.value, filtros.elements.hasta.value] = rango;
+    contarFiltros();
+  }
+
+  function mostrarMasFiltros(abrir) {
+    $('filtros-extra').hidden = !abrir;
+    $('mas-filtros').setAttribute('aria-expanded', String(abrir));
+  }
+
+  // Cuántos filtros de "Más filtros" están en uso (se muestra en el botón).
+  function contarFiltros() {
+    const e = filtros.elements;
+    const n = [e.categoria.value, e.destino.value, e.estado.value !== 'ACTIVA', periodo === 'otro'].filter(Boolean).length;
+    $('contador-filtros').textContent = n;
+    $('contador-filtros').hidden = !n;
   }
 
   function textoPeriodo() {
     const d = filtros.elements.desde.value, h = filtros.elements.hasta.value;
-    if (!d && !h) return 'De todo el historial.';
-    if (d && h) return `Del ${fechaCorta(d)} al ${fechaCorta(h)}.`;
-    return d ? `Desde el ${fechaCorta(d)}.` : `Hasta el ${fechaCorta(h)}.`;
+    if (!d && !h) return 'Todo el historial';
+    if (d && h) return `${fechaCorta(d)} al ${fechaCorta(h)}`;
+    return d ? `Desde el ${fechaCorta(d)}` : `Hasta el ${fechaCorta(h)}`;
   }
 
   // ------------------------------------------------------------ donaciones
@@ -192,11 +207,19 @@
       const tr = el('tr');
       const donante = el('td', 'celda-donante');
       donante.append(el('strong', '', item.donante), el('span', '', item.metodo || ''));
-      const tipo = el('td');
-      tipo.append(insignia(material ? 'En especie' : 'Dinero', material ? 'material' : 'monetaria'));
-      const detalle = el('td', material ? 'celda-detalle' : '', material ? (item.descripcion || '—') : moneda(item.monto));
-      const clasif = el('td', 'celda-clasificacion');
-      clasif.append(el('strong', '', item.categoria || 'Sin clasificar'), el('span', '', item.destino || 'Sin destino'));
+      const donacion = el('td', 'celda-donacion');
+      donacion.append(insignia(material ? 'En especie' : 'Dinero', material ? 'material' : 'monetaria'));
+      if (material) {
+        const articulos = el('span', 'articulos', item.descripcion || 'Sin descripción');
+        articulos.title = item.descripcion || '';
+        donacion.append(articulos);
+      } else {
+        donacion.append(el('span', 'monto', moneda(item.monto)));
+      }
+      const destino = el('td', 'celda-destino');
+      destino.append(el('strong', '', item.destino || 'Sin destino'), el('span', '', material ? (item.categoria || 'Sin clasificar') : 'Dinero'));
+      const fecha = el('td', 'celda-fecha', fechaCorta(item.fecha));
+      if (item.responsable) fecha.append(el('span', '', 'por ' + item.responsable));
       const estado = el('td');
       estado.append(insignia(item.estado === 'ACTIVA' ? 'Activa' : 'Anulada', item.estado === 'ACTIVA' ? 'activa' : 'anulada'));
       const acciones = el('td', 'acciones-celda');
@@ -204,12 +227,12 @@
       if (item.estado === 'ACTIVA') {
         if (puede('donaciones.modificar')) acciones.append(boton('Editar', () => editar(item), 'btn-tabla', `Editar donación de ${item.donante}`));
       }
-      tr.append(donante, tipo, detalle, clasif, el('td', '', fechaCorta(item.fecha)), el('td', 'celda-responsable', item.responsable || '—'), estado, acciones);
+      tr.append(donante, donacion, destino, fecha, estado, acciones);
       tbody.append(tr);
     }
     if (!registros.length) {
       const td = el('td', 'vacio', 'No hay donaciones con estos filtros. Pruebe con otro período o limpie los filtros.');
-      td.colSpan = 8;
+      td.colSpan = 6;
       const tr = el('tr');
       tr.append(td);
       tbody.append(tr);
@@ -237,6 +260,7 @@
     $('total').textContent = moneda(res.total_monetario);
     $('cantidad').textContent = res.cantidad;
     $('cantidad-detalle').textContent = `${res.monetarias} en dinero · ${res.materiales} en especie`;
+    contarFiltros();
     $('promedio').textContent = moneda(res.promedio);
     $('donantes-cantidad').textContent = res.donantes;
     $('periodo-texto').textContent = textoPeriodo();
@@ -418,8 +442,12 @@
   $('cerrar-detalle').onclick = () => $('detalle-d').close();
   filtros.addEventListener('submit', e => { e.preventDefault(); recargar(true); });
   filtros.addEventListener('input', e => recargar(e.target.name !== 'q'));
-  filtros.addEventListener('change', e => { if (e.target.type === 'date') elegirPeriodo('otro'); recargar(true); });
-  document.querySelectorAll('[data-periodo]').forEach(b => b.addEventListener('click', () => { elegirPeriodo(b.dataset.periodo); recargar(true); }));
+  filtros.addEventListener('change', e => {
+    if (e.target.id === 'periodo') elegirPeriodo(e.target.value);
+    else if (e.target.type === 'date') elegirPeriodo('otro');
+    recargar(true);
+  });
+  $('mas-filtros').onclick = () => mostrarMasFiltros($('filtros-extra').hidden);
   $('limpiar').onclick = limpiarFiltros;
   $('anterior').onclick = () => { pagina--; pintar(); };
   $('siguiente').onclick = () => { pagina++; pintar(); };

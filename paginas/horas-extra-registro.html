@@ -150,6 +150,15 @@
     @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .layout-form { grid-template-columns:minmax(0,1fr); } }
     @media (max-width:980px) { .form-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
     @media (max-width:600px) { .form-grid { grid-template-columns:1fr; } .migas { flex-wrap:wrap; font-size:0.8rem; } .chip-rol { display:none; } .detalle-lista { grid-template-columns:1fr; } .panel-principal { padding:18px; } }
+    /* Tarjeta del colaborador (2 dic) */
+    .chip-colaborador { display:flex !important; align-items:center; gap:14px; padding:14px 20px 14px 14px !important; background:#fff !important; border:1px solid #E2E8ED !important; border-radius:14px !important; box-shadow:0 1px 2px rgba(16,24,40,.04) !important; min-width:0; max-width:100%; line-height:1.35 !important; }
+    .chip-colaborador[hidden] { display:none !important; }
+    .colab-avatar { flex:0 0 44px; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:#2F4156; color:#fff; font-weight:700; font-size:.95rem; letter-spacing:.02em; }
+    .colab-datos { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .colab-nombre { color:#2F4156; font-size:.95rem; font-weight:700; }
+    .colab-puesto { color:#64788A; font-size:.84rem; }
+    .colab-horario { display:inline-flex; align-items:center; gap:6px; width:fit-content; margin-top:4px; padding:2px 10px; border-radius:999px; background:#EEF4F7; color:#2F4156; font-size:.8rem; font-weight:600; white-space:nowrap; }
+    .colab-horario::before { content:''; width:12px; height:12px; background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F4156' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
 </head>
@@ -666,12 +675,15 @@
         }
         const { colaborador } = sesion;
         $('info-colaborador').hidden = false;
-        $('info-colaborador').replaceChildren(
-          crear('strong', { texto: colaborador.nombre }),
-          `${colaborador.puesto || 'Sin puesto'} · jornada ${HE.TIPOS[colaborador.jornada].toLowerCase()}`,
-          crear('br'),
-          colaborador.horario ? `Horario ordinario: ${colaborador.horario}` : 'Sin horario ordinario asignado'
+        // Tarjeta del colaborador: iniciales, nombre, puesto y horario.
+        const iniciales = String(colaborador.nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+        const datos = crear('div', { clase: 'colab-datos' });
+        datos.append(
+          crear('strong', { clase: 'colab-nombre', texto: colaborador.nombre }),
+          crear('span', { clase: 'colab-puesto', texto: `${colaborador.puesto || 'Sin puesto'} · Jornada ${HE.TIPOS[colaborador.jornada].toLowerCase()}` }),
+          crear('span', { clase: 'colab-horario', texto: colaborador.horario ? colaborador.horario.replace(/\s*-\s*/, ' – ') : 'Sin horario asignado' })
         );
+        $('info-colaborador').replaceChildren(crear('span', { clase: 'colab-avatar', texto: iniciales }), datos);
         $('tarjeta-formulario').hidden = !sesion.puede('horas.propias.solicitar');
         calcularHoras();
         try {

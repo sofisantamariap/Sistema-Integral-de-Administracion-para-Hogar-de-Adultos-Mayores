@@ -43,9 +43,13 @@ body:has(.fm-sidebar) main h3 { font-size: .98rem !important; font-weight: 700 !
 body:has(.fm-sidebar) main .eyebrow { display: none; }
 
 /* Los textos que escribe la gente nunca rompen el diseño. */
-body:has(.fm-sidebar) main :is(h1, h2, h3, p, li, td, dd, label, strong, small, .pill, .chip, .badge) {
-  overflow-wrap: anywhere;
+body:has(.fm-sidebar) main :is(h1, h2, h3, p, li, td, dd, label, strong, small) {
+  overflow-wrap: break-word;
 }
+/* Fechas, montos y etiquetas cortas nunca se parten en dos líneas. */
+body:has(.fm-sidebar) main :is(.pill, .chip, .badge, .estado, .etiqueta-estado, .estado-solicitud, .fm-nowrap) { white-space: nowrap; }
+/* El contenido nunca se sale de la pantalla hacia la derecha. */
+body:has(.fm-sidebar) :is(.contenido, .workspace) { min-width: 0; }
 body:has(.fm-sidebar) main :is(td, th) { min-width: 0; }
 
 /* ---------- Espaciado general ---------- */

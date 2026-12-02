@@ -523,6 +523,21 @@
 
         .detalle-solicitud strong { color: var(--azul-oscuro); }
 
+        .ver-secciones summary {
+            cursor: pointer;
+            color: var(--azul-acero);
+            font-weight: 600;
+            margin-top: 4px;
+            list-style: none;
+            width: fit-content;
+        }
+        .ver-secciones summary::-webkit-details-marker { display: none; }
+        .ver-secciones summary::after { content: " ▾"; font-size: .7rem; }
+        .ver-secciones[open] summary::after { content: " ▴"; }
+        .mas-atendidas-zona { display: flex; justify-content: center; padding-top: 12px; }
+        .mas-atendidas-zona [hidden] { display: none; }
+        #filas-atendidas tr[hidden] { display: none; }
+
         .secciones-rol {
             display: flex;
             flex-wrap: wrap;
@@ -804,7 +819,7 @@
             }
         }
     </style>
-<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
+<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202b">
 </head>
 
 <body>
@@ -1050,6 +1065,7 @@
                             <tbody id="filas-atendidas"></tbody>
                         </table>
                     </div>
+                    <div class="mas-atendidas-zona"><button type="button" class="btn-secondary" id="mas-atendidas" hidden>Mostrar más</button></div>
                 </div>
             </section>
 
@@ -1411,11 +1427,23 @@
         $('contador-atendidas').textContent = atendidas.length ? String(atendidas.length) : '';
         $('filas-solicitudes').replaceChildren(...lista.map(fila));
         $('filas-atendidas').replaceChildren(...atendidas.map(filaAtendida));
+        limitarAtendidas(5);
         $('vacio-pendientes').classList.toggle('hidden', lista.length > 0);
         $('tabla-pendientes').classList.toggle('hidden', !lista.length);
         $('vacio-atendidas').classList.toggle('hidden', atendidas.length > 0);
         $('tabla-atendidas').classList.toggle('hidden', !atendidas.length);
         rolesActivos = rolesFormulario.length ? rolesFormulario : datos.roles;
+    }
+
+    // Muestra solo las más recientes; el resto aparece con "Mostrar más".
+    function limitarAtendidas(cantidad) {
+        const filas = [...$('filas-atendidas').children];
+        filas.forEach((tr, i) => { tr.hidden = i >= cantidad; });
+        const boton = $('mas-atendidas');
+        const ocultas = filas.length - Math.min(cantidad, filas.length);
+        boton.hidden = ocultas <= 0;
+        boton.textContent = `Mostrar ${Math.min(ocultas, 10)} más`;
+        boton.onclick = () => limitarAtendidas(cantidad + 10);
     }
 
     function mostrarPestana(cual) {
@@ -1445,9 +1473,13 @@
             linea.append('Rol actual: ', nodo('strong', '', roles));
             detalle.append(linea);
             if (s.secciones.length) {
+                // Lista plegable: solo se abre si se quiere ver qué secciones puede usar.
+                const mas = nodo('details', 'ver-secciones');
+                mas.append(nodo('summary', '', `Ver qué puede usar (${s.secciones.length})`));
                 const chips = nodo('div', 'secciones-rol');
                 chips.append(...s.secciones.map(nombre => nodo('span', '', nombre)));
-                detalle.append(nodo('div', '', 'Puede usar:'), chips);
+                mas.append(chips);
+                detalle.append(mas);
             } else {
                 detalle.append(nodo('div', '', 'Solo ve el panel principal.'));
             }

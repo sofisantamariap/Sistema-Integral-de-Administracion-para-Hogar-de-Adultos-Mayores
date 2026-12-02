@@ -161,8 +161,38 @@
     .vacio { text-align:center; color:var(--texto-secundario); padding:28px 12px; }
     @media (max-width:980px) { .resumen-4 { grid-template-columns:repeat(2, minmax(0,1fr)); } }
     @media (max-width:640px) { .resumen-4, .fila-2, .datos-detalle, .segmentado { grid-template-columns:1fr; } .panel-principal { padding:18px 16px; } }
+    /* ---- Diseño ordenado (2 dic) ---- */
+    .filtros-card { padding:16px 18px !important; }
+    #filtros .fm-buscar { flex:1 1 280px; }
+    #filtros .filtro-corto { flex:0 1 190px; min-width:150px; display:block; }
+    #filtros .filtro-corto select { width:100%; }
+    #filtros #mas-filtros { display:inline-flex; align-items:center; gap:6px; }
+    #filtros .fm-filtros-extra { flex-basis:100%; }
+    #filtros .fm-filtros-extra label { font-size:.82rem; color:var(--fm-suave, #64788A); font-weight:600; }
+    #filtros .fm-filtros-extra input, #filtros .fm-filtros-extra select { width:100%; }
+    .limpiar-zona { display:flex; align-items:flex-end; padding-bottom:6px; }
+    .filtro-donante { background:#F3F6F8 !important; }
+    .resumen-4 .subvalor:empty { display:none; }
+    .tabla-wrap table { min-width:720px !important; }
+    .celda-donante strong { font-weight:600; }
+    .celda-donante span { display:block; margin-top:2px; }
+    .celda-donacion .badge { margin-bottom:4px; }
+    .celda-donacion .monto { display:block; font-weight:600; color:var(--azul-oscuro); white-space:nowrap; }
+    .celda-donacion .articulos { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--texto-secundario); font-size:.86rem; max-width:340px; }
+    .celda-destino { color:var(--texto-secundario); font-size:.86rem; }
+    .celda-destino strong { display:block; color:var(--azul-oscuro); font-weight:600; font-size:.88rem; }
+    .celda-fecha { white-space:nowrap; }
+    .celda-fecha span { display:block; color:var(--texto-secundario); font-size:.8rem; white-space:normal; max-width:160px; }
+    .badge.monetaria, .badge.material, .badge.activa, .badge.anulada { background:#EEF2F5 !important; color:#263445 !important; }
+    .badge.activa::before, .badge.anulada::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; vertical-align:1px; background:#1F7A4D; }
+    .badge.anulada::before { background:#A3B1BC; }
+    .badge.anulada { color:#64788A !important; }
+    .paginador { padding:14px 0 0 !important; }
+    .paso-form { margin:18px 0 10px !important; font-size:.75rem !important; text-transform:uppercase; letter-spacing:.06em; color:#64788A !important; padding-top:14px; border-top:1px solid #E2E8ED; }
+    #form-donacion .segmentado { margin-bottom:4px; }
+    @media (max-width:700px) { #filtros .filtro-corto { flex:1 1 140px; } }
   </style>
-<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
+<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202b">
 </head>
 <body>
   <div class="vista-dashboard">
@@ -197,7 +227,7 @@
         <section class="encabezado">
           <div>
             <h1>Control de donaciones</h1>
-            <p>Registro de donaciones y donantes, con su clasificación, destino y responsable.</p>
+            <p>Lo que se recibe, de quién y para qué se usa.</p>
           </div>
           <div class="encabezado-acciones">
             <button class="btn-secundario" type="button" id="exportar" hidden>Exportar a Excel</button>
@@ -215,39 +245,43 @@
 
         <div id="panel-donaciones" role="tabpanel" aria-labelledby="tab-donaciones">
           <section class="card filtros-card" aria-label="Filtros">
-            <div class="periodos" role="group" aria-label="Período">
-              <span class="periodos-etiqueta">Período</span>
-              <button type="button" class="chip" data-periodo="mes" aria-pressed="true">Este mes</button>
-              <button type="button" class="chip" data-periodo="anterior" aria-pressed="false">Mes anterior</button>
-              <button type="button" class="chip" data-periodo="anio" aria-pressed="false">Este año</button>
-              <button type="button" class="chip" data-periodo="todo" aria-pressed="false">Todo</button>
-              <button type="button" class="chip" data-periodo="otro" aria-pressed="false">Elegir fechas</button>
-            </div>
-            <form id="filtros" class="filtros-don">
-              <label class="crece">Buscar<input name="q" type="search" placeholder="Donante o descripción" autocomplete="off"></label>
-              <label class="fechas-propias" hidden>Desde<input name="desde" type="date"></label>
-              <label class="fechas-propias" hidden>Hasta<input name="hasta" type="date"></label>
-              <label>Tipo<select name="tipo"><option value="">Todos</option><option value="MONETARIA">Dinero</option><option value="MATERIAL">En especie</option></select></label>
-              <label>Clasificación<select name="categoria" id="filtro-categoria"><option value="">Todas</option></select></label>
-              <label>Destino<select name="destino" id="filtro-destino"><option value="">Todos</option></select></label>
-              <label>Estado<select name="estado"><option value="ACTIVA">Activas</option><option value="ANULADA">Anuladas</option><option value="">Todas</option></select></label>
+            <form id="filtros" class="fm-filtros" role="search">
+              <label class="fm-buscar"><span class="sr-only">Buscar</span><input name="q" type="search" placeholder="Buscar por donante o descripción" maxlength="100" autocomplete="off"></label>
+              <label class="filtro-corto"><span class="sr-only">Período</span>
+                <select id="periodo">
+                  <option value="mes">Este mes</option>
+                  <option value="anterior">Mes anterior</option>
+                  <option value="anio">Este año</option>
+                  <option value="todo">Todo el historial</option>
+                  <option value="otro">Elegir fechas…</option>
+                </select>
+              </label>
+              <label class="filtro-corto"><span class="sr-only">Tipo</span><select name="tipo"><option value="">Dinero y especie</option><option value="MONETARIA">Solo dinero</option><option value="MATERIAL">Solo en especie</option></select></label>
+              <button type="button" class="btn-secundario" id="mas-filtros" aria-expanded="false" aria-controls="filtros-extra">Más filtros<span class="fm-contador" id="contador-filtros" hidden></span></button>
+              <div class="fm-filtros-extra" id="filtros-extra" hidden>
+                <label class="fechas-propias" hidden>Desde<input name="desde" type="date"></label>
+                <label class="fechas-propias" hidden>Hasta<input name="hasta" type="date"></label>
+                <label>Clasificación<select name="categoria" id="filtro-categoria"><option value="">Todas</option></select></label>
+                <label>Destino<select name="destino" id="filtro-destino"><option value="">Todos</option></select></label>
+                <label>Estado<select name="estado"><option value="ACTIVA">Activas</option><option value="ANULADA">Anuladas</option><option value="">Todas</option></select></label>
+                <div class="limpiar-zona"><button type="button" class="link" id="limpiar">Limpiar filtros</button></div>
+              </div>
               <input type="hidden" name="id_donante">
-              <button type="button" class="btn-secundario" id="limpiar">Limpiar filtros</button>
             </form>
             <p class="filtro-donante" id="filtro-donante" hidden></p>
           </section>
 
           <section class="resumen-grid resumen-4" aria-live="polite">
-            <article class="tarjeta"><div class="label">Total en dinero</div><div class="valor" id="total">—</div><div class="subvalor" id="periodo-texto">Del período elegido.</div></article>
+            <article class="tarjeta"><div class="label">Total en dinero</div><div class="valor" id="total">—</div><div class="subvalor" id="periodo-texto"></div></article>
             <article class="tarjeta"><div class="label">Donaciones</div><div class="valor" id="cantidad">—</div><div class="subvalor" id="cantidad-detalle"></div></article>
-            <article class="tarjeta"><div class="label">Promedio en dinero</div><div class="valor" id="promedio">—</div><div class="subvalor">Por donación en dinero.</div></article>
-            <article class="tarjeta"><div class="label">Donantes</div><div class="valor" id="donantes-cantidad">—</div><div class="subvalor">Personas o empresas distintas.</div></article>
+            <article class="tarjeta"><div class="label">Promedio por donación</div><div class="valor" id="promedio">—</div><div class="subvalor">Solo en dinero</div></article>
+            <article class="tarjeta"><div class="label">Donantes</div><div class="valor" id="donantes-cantidad">—</div><div class="subvalor">Personas o empresas</div></article>
           </section>
 
           <section class="card">
             <div class="card-titulo"><h2>Listado de donaciones</h2><span id="conteo" class="conteo"></span></div>
             <div class="tabla-wrap"><table>
-              <thead><tr><th>Donante</th><th>Tipo</th><th>Monto o artículos</th><th>Clasificación y destino</th><th>Fecha</th><th>Registrado por</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <thead><tr><th>Donante</th><th>Donación</th><th>Destino</th><th>Fecha</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
               <tbody id="donaciones"></tbody></table></div>
             <div class="paginador">
               <span id="pagina-texto"></span>
@@ -277,23 +311,23 @@
             <fieldset class="segmentado">
               <legend>¿Qué se donó?</legend>
               <label><input type="radio" name="tipo" value="MONETARIA" checked><span>Dinero</span></label>
-              <label><input type="radio" name="tipo" value="MATERIAL"><span>En especie (artículos)</span></label>
+              <label><input type="radio" name="tipo" value="MATERIAL"><span>Artículos (en especie)</span></label>
             </fieldset>
+            <h3 class="paso-form">Datos de la donación</h3>
             <div class="campo"><label for="donante-d">Donante</label>
-              <input id="donante-d" name="donante" maxlength="150" list="lista-donantes" autocomplete="off" required placeholder="Escriba el nombre; si es nuevo se registra solo">
+              <input id="donante-d" name="donante" maxlength="150" list="lista-donantes" autocomplete="off" required placeholder="Nombre de la persona o empresa">
               <datalist id="lista-donantes"></datalist>
               <span class="ayuda-campo" id="ayuda-donante"></span>
             </div>
             <div class="fila-2">
-              <div class="campo" id="campo-monto"><label for="monto-d">Monto en colones</label><input id="monto-d" name="monto" type="number" inputmode="decimal" min="0.01" max="999999999999.99" step="0.01" required></div>
+              <div class="campo" id="campo-monto"><label for="monto-d">Monto (₡)</label><input id="monto-d" name="monto" type="number" inputmode="decimal" min="0.01" max="999999999999.99" step="0.01" required placeholder="0"></div>
               <div class="campo" id="campo-categoria" hidden><label for="categoria-d">Clasificación</label><select id="categoria-d" name="categoria"></select></div>
               <div class="campo"><label for="fecha-d">Fecha</label><input id="fecha-d" name="fecha" type="date" required></div>
             </div>
-            <div class="fila-2">
-              <div class="campo"><label for="metodo-d">Método de recepción</label><select id="metodo-d" name="metodo" required></select></div>
-              <div class="campo"><label for="destino-d">Destino</label><select id="destino-d" name="destino"></select></div>
-            </div>
-            <div class="campo"><label for="descripcion-d" id="etiqueta-descripcion">Descripción (opcional)</label><textarea id="descripcion-d" name="descripcion" maxlength="1000" placeholder="Ejemplo: 10 paquetes de arroz de 2 kg"></textarea></div>
+            <div class="campo"><label for="metodo-d">Cómo se recibió</label><select id="metodo-d" name="metodo" required></select></div>
+            <h3 class="paso-form">Uso</h3>
+            <div class="campo"><label for="destino-d">Destino</label><select id="destino-d" name="destino"></select></div>
+            <div class="campo"><label for="descripcion-d" id="etiqueta-descripcion">Descripción (opcional)</label><textarea id="descripcion-d" name="descripcion" maxlength="1000" rows="3" placeholder="Ejemplo: 10 paquetes de arroz de 2 kg"></textarea></div>
             <p id="error-registro" class="error-registro" role="alert" hidden></p>
             <div class="dialogo-acciones">
               <button type="button" class="btn-pagina" id="cancelar-d">Cancelar</button>

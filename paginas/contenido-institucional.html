@@ -125,8 +125,21 @@
     .foto-zona label.btn-secundario { width:auto; font-size:.9rem; color:var(--azul-oscuro); }
     .error-form { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:#fff1f1; color:#a53b3b; font-size:.88rem; }
     @media (max-width:700px) { .fila-2 { grid-template-columns:1fr; } .item { grid-template-columns:64px 1fr; } .item-acciones { grid-column:1 / -1; justify-content:flex-start; } .panel-principal { padding:18px 16px; } }
+    /* ---- Diseño ordenado (2 dic) ---- */
+    .ver-publica { gap:6px; white-space:nowrap; }
+    .panel { max-width:1000px; }
+    .panel > h2 { padding-bottom:14px; border-bottom:1px solid #E2E8ED; margin-bottom:0 !important; }
+    .bloque-form { display:grid; grid-template-columns:minmax(180px, 240px) minmax(0, 1fr); gap:28px; padding:22px 0; border-bottom:1px solid #E2E8ED; }
+    .bloque-texto h3 { margin:0 0 4px; font-size:.95rem !important; }
+    .bloque-texto p { margin:0; color:#64788A; font-size:.86rem; line-height:1.45; }
+    .bloque-campos .campo:last-child { margin-bottom:0; }
+    .bloque-campos textarea { min-height:0; }
+    .acciones-form { position:sticky; bottom:0; padding:16px 0 0; background:#fff; }
+    .campo .contador-letras { align-self:flex-end; font-size:.75rem; color:#8A9AA8; font-weight:500; margin-top:-2px; }
+    .campo .contador-letras.cerca { color:#9A5B00; }
+    @media (max-width:800px) { .bloque-form { grid-template-columns:1fr; gap:12px; } }
   </style>
-<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
+<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202b">
 </head>
 <body>
   <div class="vista-dashboard">
@@ -161,9 +174,9 @@
         <section class="encabezado">
           <div>
             <h1>Página institucional</h1>
-            <p>Lo que se publica aquí aparece en la página web pública de la Fundación.</p>
+            <p>Edite lo que las personas ven en la página web de la Fundación.</p>
           </div>
-          <a class="btn-secundario" href="/fundacion" target="_blank" rel="noopener">Ver página pública</a>
+          <a class="btn-secundario ver-publica" href="/fundacion" target="_blank" rel="noopener">Ver página pública <span aria-hidden="true">↗</span></a>
         </section>
 
         <div id="aviso" class="aviso" role="status" hidden></div>
@@ -173,57 +186,105 @@
         <section class="card panel" id="panel-institucional" hidden>
           <h2>Información institucional</h2>
           <form class="form-seccion" data-seccion="institucional">
-            <div class="campo"><label for="i-lema">Lema</label><input id="i-lema" name="lema" maxlength="150"></div>
-            <div class="campo"><label for="i-quienes">Quiénes somos</label><textarea id="i-quienes" name="quienes_somos" maxlength="2000" rows="5"></textarea></div>
-            <div class="fila-2">
-              <div class="campo"><label for="i-mision">Misión</label><textarea id="i-mision" name="mision" maxlength="1000"></textarea></div>
-              <div class="campo"><label for="i-vision">Visión</label><textarea id="i-vision" name="vision" maxlength="1000"></textarea></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Presentación</h3><p>Lo primero que se lee al entrar a la página.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="i-lema">Lema</label><input id="i-lema" name="lema" maxlength="150" placeholder="Una frase corta"></div>
+                <div class="campo"><label for="i-quienes">Quiénes somos</label><textarea id="i-quienes" name="quienes_somos" maxlength="2000" rows="4"></textarea></div>
+              </div>
             </div>
-            <div class="campo"><label for="i-valores">Valores</label><textarea id="i-valores" name="valores" maxlength="1000" placeholder="Escriba un valor por línea"></textarea></div>
-            <div class="campo"><label for="i-historia">Historia</label><textarea id="i-historia" name="historia" maxlength="3000" rows="6"></textarea></div>
-            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar información</button></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Propósito</h3><p>Misión, visión y valores de la Fundación.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="i-mision">Misión</label><textarea id="i-mision" name="mision" maxlength="1000" rows="3"></textarea></div>
+                <div class="campo"><label for="i-vision">Visión</label><textarea id="i-vision" name="vision" maxlength="1000" rows="3"></textarea></div>
+                <div class="campo"><label for="i-valores">Valores</label><textarea id="i-valores" name="valores" maxlength="1000" rows="3" placeholder="Un valor por línea"></textarea></div>
+              </div>
+            </div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Historia</h3><p>Cómo nació la Fundación. Es opcional.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="i-historia" class="sr-only">Historia</label><textarea id="i-historia" name="historia" maxlength="3000" rows="5"></textarea></div>
+              </div>
+            </div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar cambios</button></div>
           </form>
         </section>
 
         <section class="card panel" id="panel-contacto" hidden>
           <h2>Contacto y ubicación</h2>
           <form class="form-seccion" data-seccion="contacto">
-            <div class="campo"><label for="c-direccion">Dirección</label><input id="c-direccion" name="direccion" maxlength="250"></div>
-            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input id="c-mapa" name="mapa" type="text" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://maps.app.goo.gl/..."></div>
-            <div class="fila-2">
-              <div class="campo"><label for="c-telefono">Teléfono</label><input id="c-telefono" name="telefono" maxlength="40"></div>
-              <div class="campo"><label for="c-whatsapp">WhatsApp</label><input id="c-whatsapp" name="whatsapp" maxlength="40"></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Ubicación</h3><p>Dónde queda la Fundación.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="c-direccion">Dirección</label><input id="c-direccion" name="direccion" maxlength="250"></div>
+                <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input id="c-mapa" name="mapa" type="text" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://maps.app.goo.gl/..."></div>
+              </div>
             </div>
-            <div class="fila-2">
-              <div class="campo"><label for="c-correo">Correo</label><input id="c-correo" name="correo" type="email" maxlength="150"></div>
-              <div class="campo"><label for="c-horario">Horario de atención</label><input id="c-horario" name="horario" maxlength="200" placeholder="Lunes a viernes, 8:00 a. m. a 4:00 p. m."></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Teléfonos y correo</h3><p>Cómo comunicarse con la Fundación.</p></div>
+              <div class="bloque-campos">
+                <div class="fila-2">
+                  <div class="campo"><label for="c-telefono">Teléfono</label><input id="c-telefono" name="telefono" maxlength="40"></div>
+                  <div class="campo"><label for="c-whatsapp">WhatsApp</label><input id="c-whatsapp" name="whatsapp" maxlength="40"></div>
+                </div>
+                <div class="fila-2">
+                  <div class="campo"><label for="c-correo">Correo</label><input id="c-correo" name="correo" type="email" maxlength="150"></div>
+                  <div class="campo"><label for="c-horario">Horario de atención</label><input id="c-horario" name="horario" maxlength="200" placeholder="Lunes a viernes, 8:00 a. m. a 4:00 p. m."></div>
+                </div>
+              </div>
             </div>
-            <div class="fila-2">
-              <div class="campo"><label for="c-facebook">Facebook (opcional)</label><input id="c-facebook" name="facebook" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="facebook.com/sufundacion"></div>
-              <div class="campo"><label for="c-instagram">Instagram (opcional)</label><input id="c-instagram" name="instagram" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="@sufundacion"></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Redes sociales</h3><p>Opcional.</p></div>
+              <div class="bloque-campos">
+                <div class="fila-2">
+                  <div class="campo"><label for="c-facebook">Facebook (opcional)</label><input id="c-facebook" name="facebook" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="facebook.com/sufundacion"></div>
+                  <div class="campo"><label for="c-instagram">Instagram (opcional)</label><input id="c-instagram" name="instagram" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="@sufundacion"></div>
+                </div>
+              </div>
             </div>
-            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar contacto</button></div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar cambios</button></div>
           </form>
         </section>
 
         <section class="card panel" id="panel-donar" hidden>
           <h2>Información para donar</h2>
           <form class="form-seccion" data-seccion="donar">
-            <div class="campo"><label for="d-texto">Texto de invitación</label><textarea id="d-texto" name="texto" maxlength="1500"></textarea></div>
-            <div class="fila-2">
-              <div class="campo"><label for="d-sinpe">Número SINPE Móvil</label><input id="d-sinpe" name="sinpe" maxlength="40"></div>
-              <div class="campo"><label for="d-sinpe-nombre">SINPE a nombre de</label><input id="d-sinpe-nombre" name="sinpe_nombre" maxlength="120"></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Invitación</h3><p>Texto corto que invita a donar.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="d-texto">Texto de invitación</label><textarea id="d-texto" name="texto" maxlength="1500"></textarea></div>
+              </div>
             </div>
-            <div class="fila-2">
-              <div class="campo"><label for="d-banco">Banco</label><input id="d-banco" name="banco" maxlength="80"></div>
-              <div class="campo"><label for="d-iban">Cuenta IBAN</label><input id="d-iban" name="cuenta_iban" maxlength="40"></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>SINPE Móvil</h3><p>Para donaciones rápidas desde el celular.</p></div>
+              <div class="bloque-campos">
+                <div class="fila-2">
+                  <div class="campo"><label for="d-sinpe">Número SINPE Móvil</label><input id="d-sinpe" name="sinpe" maxlength="40"></div>
+                  <div class="campo"><label for="d-sinpe-nombre">SINPE a nombre de</label><input id="d-sinpe-nombre" name="sinpe_nombre" maxlength="120"></div>
+                </div>
+              </div>
             </div>
-            <div class="fila-2">
-              <div class="campo"><label for="d-titular">Titular de la cuenta</label><input id="d-titular" name="titular" maxlength="120"></div>
-              <div class="campo"><label for="d-cedula">Cédula jurídica</label><input id="d-cedula" name="cedula_juridica" maxlength="30"></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Cuenta bancaria</h3><p>Para transferencias.</p></div>
+              <div class="bloque-campos">
+                <div class="fila-2">
+                  <div class="campo"><label for="d-banco">Banco</label><input id="d-banco" name="banco" maxlength="80"></div>
+                  <div class="campo"><label for="d-iban">Cuenta IBAN</label><input id="d-iban" name="cuenta_iban" maxlength="40"></div>
+                </div>
+                <div class="fila-2">
+                  <div class="campo"><label for="d-titular">Titular de la cuenta</label><input id="d-titular" name="titular" maxlength="120"></div>
+                  <div class="campo"><label for="d-cedula">Cédula jurídica</label><input id="d-cedula" name="cedula_juridica" maxlength="30"></div>
+                </div>
+              </div>
             </div>
-            <div class="campo"><label for="d-especie">Qué se recibe en especie</label><textarea id="d-especie" name="especie" maxlength="1500" placeholder="Ejemplo: pañales para adulto, leche, artículos de limpieza"></textarea></div>
-            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar información para donar</button></div>
+            <div class="bloque-form">
+              <div class="bloque-texto"><h3>Donaciones en especie</h3><p>Qué artículos se reciben.</p></div>
+              <div class="bloque-campos">
+                <div class="campo"><label for="d-especie">Qué se recibe en especie</label><textarea id="d-especie" name="especie" maxlength="1500" placeholder="Ejemplo: pañales para adulto, leche, artículos de limpieza"></textarea></div>
+              </div>
+            </div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar cambios</button></div>
           </form>
         </section>
 

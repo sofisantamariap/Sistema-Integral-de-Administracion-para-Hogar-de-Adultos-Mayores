@@ -86,6 +86,21 @@
       const valores = datos[form.dataset.seccion] || {};
       for (const campo of form.elements) if (campo.name) campo.value = valores[campo.name] || '';
     });
+    document.querySelectorAll('.form-seccion textarea[maxlength]').forEach(actualizarContador);
+  }
+
+  // Contador de letras debajo de cada texto largo (aparece al acercarse al máximo).
+  function actualizarContador(campo) {
+    let nota = campo.parentElement.querySelector('.contador-letras');
+    if (!nota) {
+      nota = el('span', 'contador-letras');
+      nota.setAttribute('aria-live', 'polite');
+      campo.after(nota);
+      campo.addEventListener('input', () => actualizarContador(campo));
+    }
+    const max = Number(campo.maxLength), usado = campo.value.length;
+    nota.textContent = usado > max * 0.6 ? `${usado} de ${max} caracteres` : '';
+    nota.classList.toggle('cerca', usado > max * 0.9);
   }
 
   document.querySelectorAll('.form-seccion').forEach(form => form.addEventListener('submit', async e => {

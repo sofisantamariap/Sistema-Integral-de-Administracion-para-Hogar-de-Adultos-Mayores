@@ -91,3 +91,18 @@ dialog{padding:0;overflow:hidden}
 .u-nombre{display:block}.u-roles{max-width:360px}.pager{gap:12px}
 .lista-roles{display:grid;gap:2px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #search-users{padding:16px}
+/* ---- Detalle del rol ordenado (2 dic): sin espacio vacío a la derecha ---- */
+.workspace,#roles-view,.split,#role-details{min-width:0}
+.role-list{position:sticky;top:16px}
+.details-head{display:block}
+.details-head h2{margin:0 0 6px}
+.role-desc{margin:0 0 4px;max-width:75ch;line-height:1.5}
+.role-meta{margin:0}
+.role-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0;padding-bottom:22px;border-bottom:1px solid #E2E8ED}
+.perm-titulo{margin:22px 0 12px!important}
+#role-details details{max-width:none}
+#role-details .fm-plegables{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-items:start}
+#role-details .fm-plegable[open]{grid-column:1/-1}
+#role-details .fm-plegable>summary{padding:14px 16px}
+#role-details .fm-plegable-cuerpo{columns:3 240px}
+@media(max-width:1100px){.role-list{position:static}}
