@@ -77,8 +77,7 @@
     .filtros-don {display:flex;gap:12px;flex-wrap:wrap;align-items:end}
     .filtros-don label {flex:1;min-width:130px} button {font:inherit;cursor:pointer}
     #aviso {padding:14px;background:#ffedd6;border-radius:12px;margin-bottom:16px}
-    #donaciones button {padding:6px 9px;border:1px solid #c8d9e6;border-radius:7px;background:#f4f8fa;margin:3px}
-    dialog {border:1px solid #c8d9e6;border-radius:16px;padding:24px;color:#2f4156;max-width:min(720px,95vw)}
+        dialog {border:1px solid #c8d9e6;border-radius:16px;padding:24px;color:#2f4156;max-width:min(720px,95vw)}
     dialog::backdrop {background:rgba(28,46,73,.45)} pre {white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
     [hidden] {display:none!important} :focus-visible {outline:2px solid #567c8d;outline-offset:2px}
     @media(max-width:1100px){.grid-2 {grid-template-columns:minmax(0,1fr)}}
@@ -104,6 +103,57 @@
     .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
     .error-registro { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff1f1; color: #a53b3b; font-size: .86rem; }
     #texto-detalle { margin: 0; padding: 18px 22px 22px; line-height: 1.6; }
+
+    /* Mejoras de uso: pestañas, períodos rápidos, botones claros y detalle legible. */
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .encabezado-acciones { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn-secundario { display:inline-flex; align-items:center; justify-content:center; padding:11px 16px; border-radius:14px; border:1px solid rgba(86,124,141,0.3); background:var(--blanco); color:var(--azul-oscuro); font-weight:700; }
+    .btn-secundario:hover { background:#eef4f8; }
+    .btn-primary:disabled, .btn-secundario:disabled { opacity:.6; cursor:wait; }
+    .pestanas { display:flex; gap:6px; margin:0 0 16px; border-bottom:1px solid rgba(86,124,141,0.2); }
+    .pestanas button { padding:11px 18px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--texto-secundario); font-weight:700; font-size:.95rem; }
+    .pestanas button[aria-selected="true"] { color:var(--azul-oscuro); border-bottom-color:var(--azul-oscuro); }
+    .filtros-card { margin-bottom:18px; padding:18px 22px; }
+    .periodos { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+    .periodos-etiqueta { font-size:.82rem; font-weight:700; color:var(--texto-secundario); margin-right:4px; }
+    .chip { padding:8px 14px; border-radius:999px; border:1px solid rgba(86,124,141,0.3); background:var(--blanco); color:var(--azul-oscuro); font-weight:600; font-size:.86rem; }
+    .chip[aria-pressed="true"] { background:var(--azul-oscuro); color:var(--blanco); border-color:var(--azul-oscuro); }
+    .filtros-don { align-items:end; }
+    .filtros-don label { display:flex; flex-direction:column; gap:6px; flex:1 1 140px; }
+    .filtros-don label.crece { flex:2 1 220px; }
+    .filtro-donante { margin:12px 0 0; padding:10px 12px; border-radius:10px; background:var(--durazno-claro); font-size:.88rem; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .resumen-4 { grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .card-titulo { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .card-titulo h2 { margin:0; }
+    .conteo { color:var(--texto-secundario); font-size:.86rem; }
+    #buscar-donante { min-width:220px; width:auto; }
+    .acciones-celda { white-space:nowrap; text-align:right; }
+    .btn-tabla { padding:8px 12px; }
+    .celda-clasificacion strong { display:block; font-size:.86rem; }
+    .celda-clasificacion span, .celda-responsable { color:var(--texto-secundario); font-size:.82rem; }
+    .segmentado { border:0; padding:0; margin:0 0 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .segmentado legend { font-size:.82rem; color:var(--texto-secundario); font-weight:700; margin-bottom:8px; padding:0; }
+    .segmentado label { cursor:pointer; position:relative; }
+    .segmentado input { position:absolute; opacity:0; pointer-events:none; width:1px; }
+    .segmentado span { display:block; padding:12px; border-radius:12px; border:1px solid rgba(86,124,141,0.3); text-align:center; font-weight:700; color:var(--azul-oscuro); background:#fbfdff; }
+    .segmentado input:checked + span { background:var(--azul-oscuro); color:var(--blanco); border-color:var(--azul-oscuro); }
+    .segmentado input:focus-visible + span { outline:2px solid var(--azul-acero); outline-offset:2px; }
+    .fila-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .ayuda-campo { font-size:.8rem; color:var(--texto-secundario); min-height:1em; }
+    #form-donante { padding:18px 22px 22px; }
+    .detalle-cuerpo { padding:18px 22px 22px; }
+    .detalle-cuerpo h3 { margin:18px 0 10px; font-size:.82rem; text-transform:uppercase; letter-spacing:.05em; color:var(--texto-secundario); }
+    .datos-detalle { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 20px; margin:0; }
+    .datos-detalle div { display:flex; flex-direction:column; gap:2px; }
+    .datos-detalle .completo { grid-column:1 / -1; }
+    .datos-detalle dt { font-size:.76rem; font-weight:700; color:var(--texto-secundario); }
+    .datos-detalle dd { margin:0; overflow-wrap:anywhere; }
+    .linea-tiempo { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+    .linea-tiempo li { padding:10px 12px; border-left:3px solid var(--azul-claro); background:#f7fafc; border-radius:0 10px 10px 0; font-size:.88rem; }
+    .linea-tiempo small { display:block; color:var(--texto-secundario); margin-bottom:3px; }
+    .vacio { text-align:center; color:var(--texto-secundario); padding:28px 12px; }
+    @media (max-width:980px) { .resumen-4 { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+    @media (max-width:640px) { .resumen-4, .fila-2, .datos-detalle, .segmentado { grid-template-columns:1fr; } .panel-principal { padding:18px 16px; } }
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -140,57 +190,143 @@
         <section class="encabezado">
           <div>
             <h1>Control de donaciones</h1>
-            <p>Seguimiento del ingreso, tipo de aporte y método de pago de cada donación.</p>
+            <p>Registro de donaciones y donantes, con su clasificación, destino y responsable.</p>
           </div>
-          <button class="btn-primary" type="button" id="nuevo-d">Registrar donación</button>
+          <div class="encabezado-acciones">
+            <button class="btn-secundario" type="button" id="exportar" hidden>Exportar a Excel</button>
+            <button class="btn-primary" type="button" id="nuevo-d" hidden>Registrar donación</button>
+          </div>
         </section>
 
         <div id="aviso" role="status" hidden></div>
         <a class="pendientes-visitantes" id="pendientes-visitantes" href="visitas-donaciones.html?seccion=g-donaciones" hidden></a>
-        <section class="resumen-grid">
-          <article class="tarjeta"><div class="label">Total monetario del mes</div><div class="valor" id="total">—</div><div class="subvalor">Aportes activos en colones.</div></article>
-          <article class="tarjeta"><div class="label">Donaciones del mes</div><div class="valor" id="cantidad">—</div><div class="subvalor">Monetarias y materiales activas.</div></article>
-          <article class="tarjeta"><div class="label">Promedio monetario del mes</div><div class="valor" id="promedio">—</div><div class="subvalor">Solo donaciones monetarias activas.</div></article>
-        </section>
-        <section class="card" style="margin-bottom:18px">
-          <h2>Buscar donaciones</h2>
-          <form id="filtros" class="filtros-don">
-            <label>Donante<input name="q"></label>
-            <label>Tipo<select name="tipo"><option value="">Todos</option><option value="MONETARIA">Monetaria</option><option value="MATERIAL">Material</option></select></label>
-            <label>Estado<select name="estado"><option value="">Todos</option><option value="ACTIVA">Activa</option><option value="ANULADA">Anulada</option></select></label>
-            <label>Desde<input name="desde" type="date"></label><label>Hasta<input name="hasta" type="date"></label>
-            <button class="btn-primary">Buscar</button>
-          </form>
-        </section>
-        <section class="card">
-          <h2>Listado de donaciones</h2>
-          <div class="tabla-wrap"><table>
-            <thead><tr><th>Donante</th><th>Tipo</th><th>Monto o artículos</th><th>Fecha</th><th>Método</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody id="donaciones"></tbody></table></div>
-          <div class="paginador">
-            <span id="conteo"></span>
-            <div><button type="button" class="btn-pagina" id="anterior">Anterior</button><button type="button" class="btn-pagina" id="siguiente">Siguiente</button></div>
-          </div>
-        </section>
-        <dialog id="dialogo-registro" class="dialogo">
-          <div id="tarjeta-registro">
-            <div class="dialogo-cabecera"><h2 id="titulo-registro">Registrar donación</h2><button type="button" class="btn-pagina" id="cerrar-registro">Cerrar</button></div>
-            <form id="form-donacion">
-              <div class="campo"><label for="tipo-d">Tipo de donación</label><select id="tipo-d" name="tipo"><option value="MONETARIA">Monetaria</option><option value="MATERIAL">Material</option></select></div>
-              <div class="campo"><label for="donante-d">Donante</label><input id="donante-d" name="donante" maxlength="150" required></div>
-              <div class="campo" id="campo-monto"><label for="monto-d">Monto en colones</label><input id="monto-d" name="monto" type="number" min="0.01" max="999999999999.99" step="0.01" required></div>
-              <div class="campo"><label for="descripcion-d">Descripción del aporte</label><textarea id="descripcion-d" name="descripcion" maxlength="1000"></textarea></div>
-              <div class="campo"><label for="fecha-d">Fecha</label><input id="fecha-d" name="fecha" type="date" required></div>
-              <div class="campo"><label for="metodo-d">Método de recepción</label><select id="metodo-d" name="metodo" required></select></div>
-              <p id="error-registro" class="error-registro" role="alert" hidden></p>
-              <div class="dialogo-acciones">
-                <button type="button" class="btn-pagina" id="cancelar-d">Cancelar</button>
-                <button class="btn-primary" id="guardar-d">Guardar donación</button>
-              </div>
+
+        <nav class="pestanas" role="tablist" aria-label="Secciones de donaciones">
+          <button type="button" role="tab" id="tab-donaciones" aria-selected="true" aria-controls="panel-donaciones">Donaciones</button>
+          <button type="button" role="tab" id="tab-donantes" aria-selected="false" aria-controls="panel-donantes">Donantes</button>
+        </nav>
+
+        <div id="panel-donaciones" role="tabpanel" aria-labelledby="tab-donaciones">
+          <section class="card filtros-card" aria-label="Filtros">
+            <div class="periodos" role="group" aria-label="Período">
+              <span class="periodos-etiqueta">Período</span>
+              <button type="button" class="chip" data-periodo="mes" aria-pressed="true">Este mes</button>
+              <button type="button" class="chip" data-periodo="anterior" aria-pressed="false">Mes anterior</button>
+              <button type="button" class="chip" data-periodo="anio" aria-pressed="false">Este año</button>
+              <button type="button" class="chip" data-periodo="todo" aria-pressed="false">Todo</button>
+              <button type="button" class="chip" data-periodo="otro" aria-pressed="false">Elegir fechas</button>
+            </div>
+            <form id="filtros" class="filtros-don">
+              <label class="crece">Buscar<input name="q" type="search" placeholder="Donante o descripción" autocomplete="off"></label>
+              <label class="fechas-propias" hidden>Desde<input name="desde" type="date"></label>
+              <label class="fechas-propias" hidden>Hasta<input name="hasta" type="date"></label>
+              <label>Tipo<select name="tipo"><option value="">Todos</option><option value="MONETARIA">Dinero</option><option value="MATERIAL">En especie</option></select></label>
+              <label>Clasificación<select name="categoria" id="filtro-categoria"><option value="">Todas</option></select></label>
+              <label>Destino<select name="destino" id="filtro-destino"><option value="">Todos</option></select></label>
+              <label>Estado<select name="estado"><option value="ACTIVA">Activas</option><option value="ANULADA">Anuladas</option><option value="">Todas</option></select></label>
+              <input type="hidden" name="id_donante">
+              <button type="button" class="btn-secundario" id="limpiar">Limpiar filtros</button>
             </form>
+            <p class="filtro-donante" id="filtro-donante" hidden></p>
+          </section>
+
+          <section class="resumen-grid resumen-4" aria-live="polite">
+            <article class="tarjeta"><div class="label">Total en dinero</div><div class="valor" id="total">—</div><div class="subvalor" id="periodo-texto">Del período elegido.</div></article>
+            <article class="tarjeta"><div class="label">Donaciones</div><div class="valor" id="cantidad">—</div><div class="subvalor" id="cantidad-detalle"></div></article>
+            <article class="tarjeta"><div class="label">Promedio en dinero</div><div class="valor" id="promedio">—</div><div class="subvalor">Por donación en dinero.</div></article>
+            <article class="tarjeta"><div class="label">Donantes</div><div class="valor" id="donantes-cantidad">—</div><div class="subvalor">Personas o empresas distintas.</div></article>
+          </section>
+
+          <section class="card">
+            <div class="card-titulo"><h2>Listado de donaciones</h2><span id="conteo" class="conteo"></span></div>
+            <div class="tabla-wrap"><table>
+              <thead><tr><th>Donante</th><th>Tipo</th><th>Monto o artículos</th><th>Clasificación y destino</th><th>Fecha</th><th>Registrado por</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody id="donaciones"></tbody></table></div>
+            <div class="paginador">
+              <span id="pagina-texto"></span>
+              <div><button type="button" class="btn-pagina" id="anterior">Anterior</button><button type="button" class="btn-pagina" id="siguiente">Siguiente</button></div>
+            </div>
+          </section>
+        </div>
+
+        <div id="panel-donantes" role="tabpanel" aria-labelledby="tab-donantes" hidden>
+          <section class="card">
+            <div class="card-titulo">
+              <h2>Donantes registrados</h2>
+              <div class="encabezado-acciones">
+                <input id="buscar-donante" type="search" placeholder="Buscar donante" aria-label="Buscar donante" autocomplete="off">
+                <button class="btn-primary" type="button" id="nuevo-donante" hidden>Registrar donante</button>
+              </div>
+            </div>
+            <div class="tabla-wrap"><table>
+              <thead><tr><th>Donante</th><th>Tipo</th><th id="th-contacto">Contacto</th><th>Donaciones</th><th>Total en dinero</th><th>Última</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody id="donantes"></tbody></table></div>
+          </section>
+        </div>
+
+        <dialog id="dialogo-registro" class="dialogo">
+          <div class="dialogo-cabecera"><h2 id="titulo-registro">Registrar donación</h2><button type="button" class="btn-pagina" id="cerrar-registro">Cerrar</button></div>
+          <form id="form-donacion" novalidate>
+            <fieldset class="segmentado">
+              <legend>¿Qué se donó?</legend>
+              <label><input type="radio" name="tipo" value="MONETARIA" checked><span>Dinero</span></label>
+              <label><input type="radio" name="tipo" value="MATERIAL"><span>En especie (artículos)</span></label>
+            </fieldset>
+            <div class="campo"><label for="donante-d">Donante</label>
+              <input id="donante-d" name="donante" maxlength="150" list="lista-donantes" autocomplete="off" required placeholder="Escriba el nombre; si es nuevo se registra solo">
+              <datalist id="lista-donantes"></datalist>
+              <span class="ayuda-campo" id="ayuda-donante"></span>
+            </div>
+            <div class="fila-2">
+              <div class="campo" id="campo-monto"><label for="monto-d">Monto en colones</label><input id="monto-d" name="monto" type="number" inputmode="decimal" min="0.01" max="999999999999.99" step="0.01" required></div>
+              <div class="campo" id="campo-categoria" hidden><label for="categoria-d">Clasificación</label><select id="categoria-d" name="categoria"></select></div>
+              <div class="campo"><label for="fecha-d">Fecha</label><input id="fecha-d" name="fecha" type="date" required></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="metodo-d">Método de recepción</label><select id="metodo-d" name="metodo" required></select></div>
+              <div class="campo"><label for="destino-d">Destino</label><select id="destino-d" name="destino"></select></div>
+            </div>
+            <div class="campo"><label for="descripcion-d" id="etiqueta-descripcion">Descripción (opcional)</label><textarea id="descripcion-d" name="descripcion" maxlength="1000" placeholder="Ejemplo: 10 paquetes de arroz de 2 kg"></textarea></div>
+            <p id="error-registro" class="error-registro" role="alert" hidden></p>
+            <div class="dialogo-acciones">
+              <button type="button" class="btn-pagina" id="cancelar-d">Cancelar</button>
+              <button class="btn-primary" id="guardar-d">Guardar donación</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="dialogo-donante" class="dialogo">
+          <div class="dialogo-cabecera"><h2 id="titulo-donante">Registrar donante</h2><button type="button" class="btn-pagina" id="cerrar-donante">Cerrar</button></div>
+          <form id="form-donante" novalidate>
+            <div class="fila-2">
+              <div class="campo"><label for="dn-nombre">Nombre</label><input id="dn-nombre" name="nombre" maxlength="150" required></div>
+              <div class="campo"><label for="dn-tipo">Tipo</label><select id="dn-tipo" name="tipo_donante"><option value="PERSONA">Persona</option><option value="EMPRESA">Empresa u organización</option></select></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="dn-identificacion">Identificación (opcional)</label><input id="dn-identificacion" name="identificacion" maxlength="30"></div>
+              <div class="campo"><label for="dn-telefono">Teléfono (opcional)</label><input id="dn-telefono" name="telefono" type="tel" maxlength="20"></div>
+            </div>
+            <div class="campo"><label for="dn-correo">Correo (opcional)</label><input id="dn-correo" name="correo" type="email" maxlength="150"></div>
+            <div class="campo"><label for="dn-direccion">Dirección (opcional)</label><input id="dn-direccion" name="direccion" maxlength="200"></div>
+            <div class="campo"><label for="dn-notas">Notas (opcional)</label><textarea id="dn-notas" name="notas" maxlength="500"></textarea></div>
+            <div class="campo" id="campo-estado-donante" hidden><label for="dn-estado">Estado</label><select id="dn-estado" name="estado"><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select></div>
+            <p id="error-donante" class="error-registro" role="alert" hidden></p>
+            <div class="dialogo-acciones">
+              <button type="button" class="btn-pagina" id="cancelar-donante">Cancelar</button>
+              <button class="btn-primary" id="guardar-donante">Guardar donante</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="detalle-d" class="dialogo">
+          <div class="dialogo-cabecera"><h2 id="detalle-titulo">Detalle de la donación</h2><button type="button" class="btn-pagina" id="cerrar-detalle">Cerrar</button></div>
+          <div class="detalle-cuerpo">
+            <dl class="datos-detalle" id="detalle-datos"></dl>
+            <h3>Historial de cambios</h3>
+            <ol class="linea-tiempo" id="detalle-historial"></ol>
+            <div class="dialogo-acciones" id="detalle-acciones"></div>
           </div>
         </dialog>
-        <dialog id="detalle-d" class="dialogo"><div class="dialogo-cabecera"><h2>Detalle e historial</h2><button type="button" class="btn-pagina" id="cerrar-detalle">Cerrar</button></div><pre id="texto-detalle"></pre></dialog>
       </main>
     </div>
   </div>

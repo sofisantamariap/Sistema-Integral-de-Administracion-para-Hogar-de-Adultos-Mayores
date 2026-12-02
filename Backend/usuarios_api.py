@@ -519,6 +519,8 @@ def aprobar_solicitud(id_solicitud):
                 actor = service().require(cursor, actor_id(), "usuarios.roles")
                 fila = _solicitud_pendiente(cursor, id_solicitud)
                 rol = rol or fila[7]
+                if rol.upper() == cuentas.PUESTO_POR_ASIGNAR.upper():
+                    return jsonify({"ok": False, "error": "Elija el rol que tendrá esta persona."}), 400
                 cursor.execute("SELECT ID_ROL, NOMBRE_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL) = UPPER(:rol) AND ESTADO = 'ACTIVO'", rol=rol)
                 fila_rol = cursor.fetchone()
                 if not fila_rol:
@@ -549,9 +551,11 @@ def aprobar_solicitud(id_solicitud):
                                    usuario=fila[5], contrasena=fila[6], nuevo_id=nuevo_id)
                     id_usuario = nuevo_id.getvalue()[0]
                 cursor.execute("INSERT INTO USUARIOS_ROLES (ID_USUARIO, ID_ROL) VALUES (:u, :r)", u=id_usuario, r=fila_rol[0])
+                # Guarda el puesto que asignó Administración (la persona ya no lo elige).
                 cursor.execute("""UPDATE SOLICITUDES_CUENTA SET ESTADO = 'APROBADA', RESUELTO_POR = :actor,
-                        FECHA_RESOLUCION = SYSTIMESTAMP, ID_USUARIO_CREADO = :u WHERE ID_SOLICITUD = :id""",
-                               actor=actor["id_usuario"], u=id_usuario, id=id_solicitud)
+                        FECHA_RESOLUCION = SYSTIMESTAMP, ID_USUARIO_CREADO = :u, ROL_SOLICITADO = :rol
+                        WHERE ID_SOLICITUD = :id""",
+                               actor=actor["id_usuario"], u=id_usuario, rol=fila_rol[1], id=id_solicitud)
                 _, secciones = _acceso_de_usuario(cursor, id_usuario)
                 service().audit(cursor, actor["id_usuario"], "USUARIOS", id_usuario, "APROBAR_SOLICITUD_CUENTA",
                                 None, {"usuario": fila[5], "rol": fila_rol[1]},

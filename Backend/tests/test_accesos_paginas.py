@@ -38,11 +38,13 @@ PAGES = [
     'horas-extra.html', 'horas-extra-registro.html', 'control-donaciones.html',
     'reportes-estadisticas.html', 'contenido-institucional.html',
 ]
+# Páginas que abre cada uno de los cinco roles con sus permisos iniciales.
 ACCESS = {
     'Administrador': set(PAGES),
-    'Secretaria': {'dashboard.html', 'gestion-personal.html', 'adultos-mayores/listado.html', 'horas-extra.html', 'horas-extra-registro.html'},
-    'Enfermeria': {'dashboard.html', 'gestion-personal.html', 'adultos-mayores/listado.html', 'horas-extra-registro.html'},
-    'Funcionario': {'dashboard.html', 'gestion-personal.html', 'horas-extra.html', 'horas-extra-registro.html'},
+    'Colaborador': {'dashboard.html', 'gestion-personal.html', 'horas-extra.html', 'horas-extra-registro.html', 'reportes-estadisticas.html'},
+    'Empleado': {'dashboard.html', 'gestion-personal.html', 'adultos-mayores/listado.html', 'horas-extra-registro.html'},
+    'Secretario': {'dashboard.html', 'gestion-personal.html', 'adultos-mayores/listado.html', 'horas-extra-registro.html'},
+    'Funcionario': {'dashboard.html', 'gestion-personal.html', 'horas-extra-registro.html'},
 }
 
 

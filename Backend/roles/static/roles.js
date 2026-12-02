@@ -35,7 +35,7 @@ async function reload() {
     const filtro = $('#user-role-filter');
     if (filtro) {
       const elegido = filtro.value;
-      filtro.innerHTML = '<option value="">Todos los roles</option>' + state.catalog.roles.map(r => `<option value="${r.id_rol}">${esc(r.nombre_rol)}</option>`).join('');
+      filtro.innerHTML = '<option value="">Todos los roles</option>' + state.catalog.roles.map(r => `<option value="${r.id_rol}">${esc(r.nombre_rol)}${r.estado !== 'ACTIVO' ? ' (inactivo)' : ''}</option>`).join('');
       filtro.value = elegido;
     }
     renderRoles();
@@ -52,22 +52,38 @@ function renderRoles() {
   if (!state.catalog?.roles) return;
   const query = $('#role-search').value.toLocaleLowerCase();
   const roles = state.catalog.roles.filter(r => (r.nombre_rol + ' ' + r.descripcion).toLocaleLowerCase().includes(query));
-  $('#role-count').textContent = '(' + state.catalog.roles.length + ')';
-  $('#roles-list').innerHTML = roles.map(r => `<button class="role-item ${r.id_rol === state.selected ? 'selected' : ''}" data-role="${r.id_rol}" aria-pressed="${r.id_rol === state.selected}"><strong>${esc(r.nombre_rol)}</strong><small>${r.permisos.length} permisos asignados</small></button>`).join('') || '<p class="empty">No hay roles que coincidan.</p>';
+  const activos = state.catalog.roles.filter(r => r.estado === 'ACTIVO').length;
+  const inactivos = state.catalog.roles.length - activos;
+  $('#role-count').textContent = `(${activos} activos${inactivos ? ' · ' + inactivos + ' inactivos' : ''})`;
+  $('#roles-list').innerHTML = roles.map(r => `<button class="role-item ${r.id_rol === state.selected ? 'selected' : ''} ${r.estado !== 'ACTIVO' ? 'inactive' : ''}" data-role="${r.id_rol}" aria-pressed="${r.id_rol === state.selected}"><strong>${esc(r.nombre_rol)}${r.estado !== 'ACTIVO' ? ' <span class="pill off">Inactivo</span>' : ''}</strong><small>${r.permisos.length} permisos · ${r.usuarios ?? 0} ${r.usuarios === 1 ? 'usuario' : 'usuarios'}</small></button>`).join('') || '<p class="empty">No hay roles que coincidan.</p>';
   const role = state.catalog.roles.find(r => r.id_rol === state.selected);
   if (!role) { $('#role-details').innerHTML = '<p>No hay roles. Cree el primero para comenzar.</p>'; return; }
-  $('#role-details').innerHTML = `<div class="details-head"><div><h2>${esc(role.nombre_rol)}</h2><p>${esc(role.descripcion || 'Sin descripción')}</p></div>${can('roles.modificar') ? '<button id="edit-role">Editar datos</button>' : ''}</div><h3>Permisos del rol</h3><p class="hint">Los permisos no asignados se deniegan. Los marcados como sensibles requieren autorización expresa.</p>${permissionGroups(role.permisos, false)}${can('roles.permisos') ? '<div class="actions"><button id="edit-permissions" class="primary">Modificar permisos</button></div>' : ''}`;
+  const activo = role.estado === 'ACTIVO';
+  const botones = [
+    can('roles.modificar') ? '<button type="button" id="edit-role">Editar datos</button>' : '',
+    can('roles.permisos') ? '<button type="button" id="edit-permissions" class="primary">Modificar permisos</button>' : '',
+    can('roles.estado') && !(activo && role.protegido) ? `<button type="button" id="toggle-role" class="${activo ? 'warn' : 'ok'}">${activo ? 'Desactivar rol' : 'Activar rol'}</button>` : '',
+    can('roles.estado') && !role.protegido ? '<button type="button" id="delete-role" class="danger">Eliminar rol</button>' : '',
+  ].join('');
+  // Solo se muestran los permisos asignados; la lista completa se abre en una ventana.
+  const asignados = state.catalog.permisos.filter(p => role.permisos.includes(p.id_permiso));
+  const grupos = new Map();
+  for (const p of asignados) { const m = p.modulo || 'Otros'; if (!grupos.has(m)) grupos.set(m, []); grupos.get(m).push(p); }
+  const resumen = [...grupos].map(([m, lista]) => `<div class="perm-summary"><strong>${esc(m)}</strong><div>${lista.map(p => `<span class="pill">${esc(p.descripcion || p.nombre_permiso)}</span>`).join('')}</div></div>`).join('');
+  const n = role.usuarios ?? 0;
+  $('#role-details').innerHTML = `<div class="details-head"><div><h2>${esc(role.nombre_rol)} <span class="pill ${activo ? 'on' : 'off'}">${activo ? 'Activo' : 'Inactivo'}</span></h2><p>${esc(role.descripcion || 'Sin descripción')}</p><p class="muted small">${n} ${n === 1 ? 'usuario tiene' : 'usuarios tienen'} este rol${activo ? '' : ' · Mientras esté inactivo no concede accesos.'}${role.protegido ? ' · Es el rol de las cuentas nuevas: no se puede desactivar ni eliminar.' : ''}</p></div></div>
+    ${botones ? `<div class="role-actions">${botones}</div>` : ''}
+    <div class="perm-head"><h3>Permisos del rol (${asignados.length} de ${state.catalog.permisos.length})</h3><button type="button" id="view-permissions" class="link">Ver todos los permisos</button></div>
+    ${resumen || '<p class="hint">Este rol todavía no tiene permisos.</p>'}`;
   $('#edit-role')?.addEventListener('click', () => openEditor('role', role));
-  const status = document.createElement('p');
-  status.textContent = 'Estado: ' + role.estado + (role.estado === 'INACTIVO' ? ' · Este rol no concede accesos.' : '');
-  $('#role-details').prepend(status);
-  if (can('roles.estado')) {
-    const toggle = document.createElement('button');
-    toggle.textContent = role.estado === 'ACTIVO' ? 'Desactivar rol' : 'Activar rol';
-    toggle.addEventListener('click', () => openEditor('status', role));
-    status.append(' ', toggle);
-  }
   $('#edit-permissions')?.addEventListener('click', () => openEditor('permissions', role));
+  $('#toggle-role')?.addEventListener('click', () => openEditor('status', role));
+  $('#delete-role')?.addEventListener('click', () => openEditor('delete', role));
+  $('#view-permissions').addEventListener('click', () => {
+    $('#viewer-title').textContent = 'Permisos · ' + role.nombre_rol;
+    $('#viewer-body').innerHTML = '<p class="hint">✓ asignado · — no asignado. Los permisos no asignados se deniegan.</p>' + permissionGroups(role.permisos, false);
+    $('#viewer').showModal();
+  });
 }
 function permissionGroups(selected, editable) {
   const groups = new Map();
@@ -85,12 +101,15 @@ function permissionGroups(selected, editable) {
 function openEditor(kind, record = null) {
   state.edit = {kind, record};
   $('#editor-form').reset(); $('#editor-error').hidden = true;
-  const titles = {new:'Crear rol', role:'Modificar rol', permissions:'Modificar permisos', assign:'Asignar roles', status:'Cambiar estado del rol'};
+  const titles = {new:'Crear rol', role:'Modificar rol', permissions:'Modificar permisos', assign:'Asignar roles', status:'Cambiar estado del rol', delete:'Eliminar rol'};
   $('#editor-title').textContent = titles[kind] + (record ? ' · ' + (record.nombre_rol || record.nombre_completo) : '');
   if (kind === 'new' || kind === 'role') {
     $('#editor-fields').innerHTML = `<label>Nombre del rol<input id="role-name" required minlength="2" maxlength="100" value="${esc(record?.nombre_rol || '')}"></label><label>Descripción<textarea id="role-description" maxlength="500" rows="3">${esc(record?.descripcion || '')}</textarea></label>${kind === 'new' ? '<p class="hint">El nuevo rol empieza sin permisos. Luego podrá asignarlos desde “Modificar permisos”.</p>' : ''}`;
   } else if (kind === 'permissions') {
     $('#editor-fields').innerHTML = '<p class="hint">Marque los accesos autorizados para este rol. Administrar su asignación no concede esos accesos a su propia cuenta.</p>' + permissionGroups(record.permisos, true);
+  } else if (kind === 'delete') {
+    const n = record.usuarios || 0;
+    $('#editor-fields').innerHTML = `<p class="hint danger-hint">El rol se elimina de forma definitiva${n ? ` y se quita a ${n} ${n === 1 ? 'usuario' : 'usuarios'}, que perderán esos permisos` : ''}. No se puede deshacer; si solo quiere suspenderlo, use “Desactivar rol”. El cambio queda en el historial.</p>`;
   } else if (kind === 'status') {
     $('#editor-fields').textContent = record.estado === 'ACTIVO'
       ? 'Al desactivar el rol, deja de conceder accesos a todos sus usuarios. Se conservan las asignaciones y el historial. Confirme el cambio indicando el motivo.'
@@ -102,6 +121,8 @@ function openEditor(kind, record = null) {
       return `<label class="check-row"><input type="checkbox" name="assigned-role" value="${r.id_rol}" ${checked ? 'checked' : ''} ${!checked && !grantable ? 'disabled' : ''}><span>${esc(r.nombre_rol)} <small class="muted">${r.permisos.length} permisos${!checked && !grantable ? ' · Requiere otro administrador autorizado' : ''}</small></span></label>`;
     }).join('');
   }
+  $('#save-edit').textContent = kind === 'delete' ? 'Eliminar definitivamente' : 'Guardar cambios';
+  $('#save-edit').classList.toggle('danger', kind === 'delete');
   $('#editor').showModal();
 }
 async function save(event) {
@@ -115,6 +136,8 @@ async function save(event) {
   } else if (kind === 'permissions') {
     data.permisos = [...document.querySelectorAll('[name="permission"]:checked')].map(el => Number(el.value));
     path = `roles/${record.id_rol}/permisos`;
+  } else if (kind === 'delete') {
+    path = `roles/${record.id_rol}`; method = 'DELETE';
   } else if (kind === 'status') {
     data.estado = record.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
     path = `roles/${record.id_rol}/estado`;
@@ -125,11 +148,12 @@ async function save(event) {
   state.busy = true; $('#save-edit').disabled = true; $('#cancel-edit').disabled = true; $('#save-edit').textContent = 'Guardando…';
   try {
     const result = await api(path, method, data);
-    $('#editor').close(); if (result.id_rol) state.selected = result.id_rol;
-    notice('Cambios guardados en Oracle y registrados en el historial.');
+    $('#editor').close();
+    if (kind === 'delete') state.selected = null; else if (result.id_rol) state.selected = result.id_rol;
+    notice(kind === 'delete' ? `Rol ${record.nombre_rol} eliminado. Quedó registrado en el historial.` : 'Cambios guardados en Oracle y registrados en el historial.');
     await reload(); if (state.view === 'users') await loadUsers();
   } catch (error) { $('#editor-error').textContent = error.message; $('#editor-error').hidden = false; }
-  finally { state.busy = false; $('#save-edit').disabled = false; $('#cancel-edit').disabled = false; $('#save-edit').textContent = 'Guardar cambios'; }
+  finally { state.busy = false; $('#save-edit').disabled = false; $('#cancel-edit').disabled = false; $('#save-edit').textContent = kind === 'delete' ? 'Eliminar definitivamente' : 'Guardar cambios'; }
 }
 function pager(name, result) {
   const size = result.size || 30;
@@ -184,7 +208,8 @@ function frase(h) {
     const rol = datos?.nombre_rol || previo?.nombre_rol || 'un rol';
     const verbos = {CREAR: `creó el rol ${rol}`, MODIFICAR: `cambió el nombre o la descripción del rol ${rol}`,
       ACTIVAR: `activó el rol ${rol}`, DESACTIVAR: `desactivó el rol ${rol}`, CAMBIAR_PERMISOS: `cambió los permisos del rol ${rol}`,
-      PERMISOS: `cambió los permisos del rol ${rol}`};
+      PERMISOS: `cambió los permisos del rol ${rol}`, ELIMINAR: `eliminó el rol ${rol}`,
+      ESTADO: datos?.estado === 'INACTIVO' ? `desactivó el rol ${rol}` : `activó el rol ${rol}`};
     texto = verbos[accion] || (accion.startsWith('MIGRACION') ? `actualizó los permisos del rol ${rol}` : `${accionLegible(accion).toLowerCase()} el rol ${rol}`);
     if (Array.isArray(datos?.permisos) && Array.isArray(previo?.permisos) && /PERMISO|MIGRACION/.test(accion)) {
       const mas = datos.permisos.filter(x => !previo.permisos.includes(x)).length;
@@ -231,6 +256,7 @@ $('#role-search').addEventListener('input',()=>{if(state.catalog)renderRoles();}
 $('#reload').addEventListener('click',async()=>{await reload();if(state.catalog?.roles)notice('Lista de roles actualizada.');});
 $('#logout').addEventListener('click',async()=>{try{await api('logout','POST',{});window.location.assign('/login');}catch(error){notice(error.message,true);}});
 $('#cancel-edit').addEventListener('click',()=>$('#editor').close());
+$('#close-viewer').addEventListener('click',()=>$('#viewer').close());
 $('#editor').addEventListener('cancel',event=>{if(state.busy)event.preventDefault();});
 $('#editor-form').addEventListener('submit',save);
 $('#search-users').addEventListener('submit',event=>{event.preventDefault();state.usersPage=1;loadUsers();});

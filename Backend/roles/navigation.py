@@ -25,6 +25,7 @@ PAGES = {
     # Todos ven su propio cálculo; el del equipo se valida en la API (horas.aprobar + personal.sensible).
     'calculo-salarial.html': frozenset({'horas.propias.consultar', 'horas.aprobar', 'personal.sensible'}),
     'control-donaciones.html': frozenset({'donaciones.consultar', 'donantes.gestionar'}),
+    'donacion-comprobante.html': frozenset({'donaciones.comprobantes', 'donaciones.consultar'}),
     'reportes-estadisticas.html': frozenset({'reportes.generales', 'reportes.residentes', 'reportes.asistencia', 'reportes.donaciones'}),
     'contenido-institucional.html': frozenset({
         'contenido.institucional', 'contenido.donaciones', 'consultas.consultar',

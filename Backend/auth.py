@@ -515,32 +515,19 @@ def _cuenta_desde_solicitud_antigua(identificador, contrasena):
             solicitud["contrasena"], "ACTIVO"), None
 
 
-def _roles_para_registro():
-    with obtener_conexion() as conexion:
-        with conexion.cursor() as cursor:
-            return cuentas.roles_solicitables(cursor)
-
-
 @auth_bp.route("/registro", methods=["GET", "POST"])
 def registro():
     """Pantalla "Crear cuenta".
 
     La cuenta se crea activa con el rol básico "Visitante" (sin información interna), así la
-    persona entra de una vez. El puesto que pidió queda como solicitud: cuando Administración
-    la aprueba, se le asigna ese rol y ve lo que le corresponde.
+    persona entra de una vez. La persona NO elige su puesto: queda una solicitud "Por asignar"
+    y Administración decide el rol al aprobarla.
     """
     if current_user.is_authenticated:
         return _redirigir_al_destino_tras_login()
 
-    try:
-        roles = _roles_para_registro()
-    except oracledb.Error as error:
-        current_app.logger.error("Error al cargar roles para registro: %s", error)
-        flash("No se pudo abrir el registro en este momento. Intente más tarde.", "error")
-        return redirect(url_for("auth.login"))
-
     if request.method == "GET":
-        return render_template("registro.html", roles=roles, datos={})
+        return render_template("registro.html", datos={})
 
     datos_form = request.form.to_dict()
     datos_form.pop("contrasena", None)
@@ -548,14 +535,14 @@ def registro():
 
     def error(mensaje, codigo=400):
         flash(mensaje, "error")
-        return render_template("registro.html", roles=roles, datos=datos_form), codigo
+        return render_template("registro.html", datos=datos_form), codigo
 
     if not _csrf_valido(request.form.get("csrf_token")):
         return error("Su sesión de formulario expiró, intente nuevamente.")
-    if not roles:
-        return error("Todavía no hay puestos disponibles para solicitar. Comuníquese con Administración.", 409)
 
-    datos, mensaje = cuentas.validar_solicitud(request.form, roles)
+    # Se ignora cualquier "rol" enviado: el puesto solo lo asigna Administración.
+    formulario = {k: v for k, v in request.form.items() if k != "rol"}
+    datos, mensaje = cuentas.validar_solicitud(formulario)
     if mensaje:
         return error(mensaje)
 

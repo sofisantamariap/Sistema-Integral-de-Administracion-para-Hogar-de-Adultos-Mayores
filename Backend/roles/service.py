@@ -3,6 +3,9 @@ import json
 from contextlib import contextmanager
 from .policy import CORE, DEFAULTS
 
+# Rol con el que entra toda cuenta nueva: no se puede desactivar ni eliminar.
+PROTECTED = {"VISITANTE"}
+
 
 class DomainError(Exception):
     def __init__(self, message, status=400):
@@ -147,7 +150,14 @@ class RolesService:
     def overview(self, user_id):
         with self.connect() as connection, connection.cursor() as cursor:
             actor = self.require(cursor, user_id, "roles.consultar")
-            roles = [self.role(cursor, r["id_rol"]) for r in rows(cursor, "SELECT id_rol FROM roles WHERE estado='ACTIVO' ORDER BY LOWER(nombre_rol)")]
+            # Incluye los roles inactivos para poder volver a activarlos.
+            roles = [self.role(cursor, r["id_rol"]) for r in rows(cursor,
+                "SELECT id_rol FROM roles ORDER BY CASE WHEN estado='ACTIVO' THEN 0 ELSE 1 END, LOWER(nombre_rol)")]
+            usuarios = {r["id_rol"]: r["total"] for r in rows(cursor,
+                "SELECT id_rol, COUNT(*) AS total FROM usuarios_roles GROUP BY id_rol")}
+            for role in roles:
+                role["usuarios"] = usuarios.get(role["id_rol"], 0)
+                role["protegido"] = role["nombre_rol"].upper() in PROTECTED
             permissions = rows(cursor, "SELECT id_permiso,nombre_permiso,descripcion,modulo FROM permisos ORDER BY modulo,nombre_permiso")
             return {"roles": roles, "permisos": permissions, "actor": {**actor, "permisos": sorted(actor["permisos"])}}
 
@@ -248,6 +258,8 @@ class RolesService:
         with self.write(user_id, 'roles.estado') as (cursor, actor):
             before = self.role(cursor, role_id)
             self.check_revision(before, data)
+            if desired == 'INACTIVO' and before['nombre_rol'].upper() in PROTECTED:
+                raise DomainError('El rol Visitante no se puede desactivar: es el rol con el que entran las cuentas nuevas.', 409)
             if desired == 'ACTIVO' and before['estado'] != desired:
                 codes = [r['nombre_permiso'] for r in rows(cursor,
                     'SELECT p.nombre_permiso FROM permisos p JOIN roles_permisos rp ON rp.id_permiso=p.id_permiso WHERE rp.id_rol=:id', id=role_id)]
@@ -257,6 +269,21 @@ class RolesService:
             after = self.role(cursor, role_id)
             self.audit(cursor, user_id, 'ROLES', role_id, 'ESTADO', before, after, data.get('motivo'))
             return after
+
+    def delete_role(self, user_id, role_id, data):
+        with self.write(user_id, 'roles.estado') as (cursor, actor):
+            before = self.role(cursor, role_id)
+            self.check_revision(before, data)
+            if before['nombre_rol'].upper() in PROTECTED:
+                raise DomainError('El rol Visitante no se puede eliminar: es el rol con el que entran las cuentas nuevas.', 409)
+            before['usuarios'] = [r['id_usuario'] for r in rows(cursor,
+                'SELECT id_usuario FROM usuarios_roles WHERE id_rol=:id ORDER BY id_usuario', id=role_id)]
+            cursor.execute('DELETE FROM usuarios_roles WHERE id_rol=:id', id=role_id)
+            cursor.execute('DELETE FROM roles_permisos WHERE id_rol=:id', id=role_id)
+            cursor.execute('DELETE FROM roles WHERE id_rol=:id', id=role_id)
+            self.preserve_admin(cursor)
+            self.audit(cursor, user_id, 'ROLES', role_id, 'ELIMINAR', before, {'nombre_rol': before['nombre_rol']}, data.get('motivo'))
+            return {'ok': True, 'id_rol': role_id, 'nombre_rol': before['nombre_rol']}
 
     def history(self, user_id, page=1):
         with self.connect() as connection, connection.cursor() as cursor:

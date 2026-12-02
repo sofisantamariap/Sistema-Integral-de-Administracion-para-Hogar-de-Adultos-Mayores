@@ -131,6 +131,11 @@ def main():
     preparar_cuentas(obtener_conexion)
     from preparar_visitantes import preparar_visitantes
     preparar_visitantes(obtener_conexion)
+    # Tablas de Donaciones/donantes y de la página institucional (sin ellas esas pantallas dan error).
+    from preparar_donaciones import preparar_donaciones
+    preparar_donaciones(obtener_conexion)
+    from preparar_sitio import preparar_sitio
+    preparar_sitio(obtener_conexion)
     from preparar_residentes import preparar_residentes
     preparar_residentes(obtener_conexion)
     from datos_practica_auto import asegurar_datos_practica

@@ -6,7 +6,7 @@
   const ICONS={visitas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 17.2s-2.8-1.6-2.8-3.4a1.5 1.5 0 0 1 2.8-.8 1.5 1.5 0 0 1 2.8.8c0 1.8-2.8 3.4-2.8 3.4z"/></svg>',inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',reloj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',residentes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-7.5L12 6l8 6.5V20"/><path d="M9.5 20v-5h5v5"/></svg>',personal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.4c2.4-.3 4.3 1.2 4.9 4"/></svg>',horas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 4.8 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 4.8-4 8.5s4 4.5 4 8.5"/></svg>',admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',reportes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="13" width="3" height="4" rx="1"/></svg>',donaciones:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.3 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.3-3.5-8.5S9.7 5.9 12 3.5z"/></svg>',salir:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l4-4-4-4M14 12H4"/></svg>'};
   const entries = [
 {name:'Adultos mayores',icon:'residentes',children:[['Registrar residente','adultos-mayores/index.html'],['Listado y expedientes','adultos-mayores/listado.html']]},
-    {name:'Gestión del personal',icon:'personal',children:[['Reporte de asistencia','personal:asistencia'],['Permisos laborales','personal:permisos'],['Vacaciones','personal:vacaciones'],['Horarios','personal:horarios']]},
+    {name:'Gestión del personal',icon:'personal',children:[['Colaboradores','personal:equipo'],['Asistencia del equipo','personal:asistencia'],['Solicitudes del equipo','personal:solicitudes'],['Mis solicitudes','personal:mi-personal']]},
     {name:'Horas extra',icon:'horas',children:[['Mis horas extra','horas-extra-registro.html'],['Aprobar horas extra','horas-extra.html'],['Cálculo salarial','calculo-salarial.html']]},
     {name:'Administración',icon:'admin',children:[['Gestión de usuarios','gestion-usuarios.html'],['Roles y permisos','/roles/'],['Asignación de roles','role:users'],['Historial de cambios','role:history']]}
   ];
@@ -39,7 +39,9 @@
       for(const [label,target] of group.children) {
         let item;
         if(target.startsWith('personal:')) {
-          item=link(label,PERSONAL+'?accion='+target.slice(9)+'#'+target.slice(9),'',true);
+          // Cada opción abre una pestaña distinta de Gestión del personal (mismos nombres que las pestañas).
+          item=link(label,PERSONAL+'#'+target.slice(9),'',true);
+          item.classList.remove('fm-active');
           item.dataset.personal=target.slice(9);
         } else if(target.startsWith('role:')) {
           const view=target.slice(5);
@@ -88,12 +90,8 @@
         if(pages && (url.pathname.startsWith('/paginas/')||url.pathname==='/roles/')) a.hidden=!pages.has(url.pathname);
         const p=a.dataset.personal;
         if(p) {
-          let tab='';
-          if(p==='asistencia')tab=attendance?'asistencia':'';
-          if(p==='permisos'||p==='vacaciones')tab=manages?'solicitudes':(owns?'mi-personal':'');
-          if(p==='horarios')tab=team&&perms.has('personal.horarios')?'equipo':'';
-          if(!tab) a.hidden=true;
-          else {a.href=PERSONAL+'?accion='+p+'#'+tab;if(location.pathname===PERSONAL && new URLSearchParams(location.search).get('accion')===p)a.classList.add('fm-active');}
+          const permitido={equipo:team,asistencia:attendance,solicitudes:manages||Boolean(s.es_administrador),'mi-personal':owns}[p];
+          a.hidden=!permitido || (pages && !pages.has(PERSONAL));
         }
         if(a.dataset.roleView) {
           const p=a.dataset.roleView==='users'?'usuarios.roles':'auditoria.consultar';
@@ -103,7 +101,16 @@
       for(const g of nav.querySelectorAll('.fm-group')) {
         g.hidden=![...g.querySelectorAll('a,button[data-view]')].some(a=>!a.hidden);
       }
+      marcarPestana();
     }
+    // Resalta en el menú la pestaña de Gestión del personal que está abierta.
+    function marcarPestana(tab) {
+      if(location.pathname!==PERSONAL) return;
+      tab=tab||location.hash.slice(1)||document.querySelector('#tabs-personal [aria-current="page"]')?.dataset.tab||'';
+      for(const a of nav.querySelectorAll('a[data-personal]')) a.classList.toggle('fm-active',a.dataset.personal===tab);
+    }
+    window.addEventListener('hashchange',()=>marcarPestana());
+    document.addEventListener('fm:pestana',e=>marcarPestana(e.detail));
     // El menú se muestra ya filtrado: primero con la sesión guardada de la página anterior
     // (así no aparecen y desaparecen opciones) y luego se confirma con el servidor.
     const listo=()=>nav.classList.remove('fm-espera');
@@ -255,14 +262,15 @@
     if (s) {
       const clave = `cuenta-${s.id_solicitud || s.rol}-${s.estado}`;
       const dias = s.fecha_resolucion ? (Date.now() - new Date(s.fecha_resolucion)) / 86400000 : 0;
+      const sinPuesto = !s.rol || s.rol.toUpperCase() === 'POR ASIGNAR';
       if (s.estado === 'APROBADA' && dias <= DIAS_AVISO) {
-        items.push({ clave, tipo: 'ok', titulo: `Su solicitud para el puesto ${s.rol} fue aprobada`,
+        items.push({ clave, tipo: 'ok', titulo: `Administración le asignó el puesto ${s.rol}`,
           texto: 'Ya tiene las opciones de su puesto en el menú.' });
       } else if (s.estado === 'PENDIENTE') {
-        items.push({ clave, tipo: 'info', titulo: `Su solicitud para el puesto ${s.rol} está en revisión`,
-          texto: 'Cuando Administración la apruebe, verá aquí las opciones de su puesto.' });
+        items.push({ clave, tipo: 'info', titulo: sinPuesto ? 'Su cuenta está en revisión' : `Su solicitud para el puesto ${s.rol} está en revisión`,
+          texto: 'Cuando Administración le asigne su puesto, verá aquí las opciones que le corresponden.' });
       } else if (s.estado === 'RECHAZADA' && dias <= DIAS_AVISO) {
-        items.push({ clave, tipo: 'error', titulo: `Su solicitud para el puesto ${s.rol} no fue aprobada`,
+        items.push({ clave, tipo: 'error', titulo: sinPuesto ? 'Su cuenta no fue aprobada' : `Su solicitud para el puesto ${s.rol} no fue aprobada`,
           texto: s.observacion ? `Motivo: ${s.observacion}` : 'Si cree que es un error, comuníquese con Administración.' });
       }
     }
@@ -271,7 +279,7 @@
       const clase = p.clase_solicitud === 'VACACIONES' ? 'vacaciones' : 'permiso';
       items.push({ clave: `permiso-${p.id_permiso}`, tipo: aprobado ? 'ok' : 'error', marcarEn: ['/api/personal/notificaciones/leidas', p.id_permiso],
         titulo: `Su solicitud de ${clase} fue ${aprobado ? 'aprobada' : 'rechazada'}`,
-        texto: `Del ${fecha(p.fecha_inicio)} al ${fecha(p.fecha_fin)}.`, enlace: '/paginas/gestion-personal.html#actividad' });
+        texto: `Del ${fecha(p.fecha_inicio)} al ${fecha(p.fecha_fin)}.`, enlace: '/paginas/gestion-personal.html#mi-personal' });
     });
     ((horas && horas.items) || []).forEach(h => {
       const aprobado = h.estado === 'APROBADO';

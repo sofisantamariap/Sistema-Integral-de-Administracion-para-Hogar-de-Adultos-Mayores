@@ -334,6 +334,20 @@
       gap: 8px;
     }
 
+    /* Botones claros: la acción principal resalta y las de riesgo se ven en rojo. */
+    .accion.principal, .accion.aprobar { background: var(--azul-oscuro); color: var(--blanco); }
+    .accion.peligro, .accion.rechazar { background: #fff1f1; color: #a53b3b; border: 1px solid #f0c4c4; }
+    body main .accion.principal, body main .accion.aprobar,
+    body:has(.fm-sidebar) main .accion.principal, body:has(.fm-sidebar) main .accion.aprobar { background: var(--azul-oscuro); color: var(--blanco); }
+    body main .accion.peligro, body main .accion.rechazar,
+    body:has(.fm-sidebar) main .accion.peligro, body:has(.fm-sidebar) main .accion.rechazar { background: #fff1f1; color: #a53b3b; border: 1px solid #f0c4c4; }
+    .accion:hover { filter: brightness(0.96); }
+    .acciones-fila { white-space: nowrap; }
+    .acciones-fila .accion + .accion { margin-left: 6px; }
+    tr.fila-clic { cursor: pointer; }
+    tr.fila-clic:hover td { background: #f7fafc; }
+    #ficha-desactivar { margin-right: auto; }
+
     .filtros {
       display: grid;
       grid-template-columns: 1.2fr 0.9fr auto;
@@ -437,7 +451,12 @@
     .campo-check input { width: 18px; height: 18px; }
     .campo-ancho { grid-column: 1 / -1; }
     .corregir-detalle { margin: 12px 0 14px; padding: 10px 14px; border-radius: 10px; background: #f4f7fa; font-size: .92rem; }
-    .asistencia-motivo { display: block; color: #567C8D; font-size: .78rem; margin-top: 2px; }
+    .asistencia-motivo {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+      overflow: hidden; max-width: 260px; margin-top: 6px;
+      color: #567C8D; font-size: .78rem; line-height: 1.35;
+      overflow-wrap: anywhere; word-break: break-word; white-space: normal;
+    }
     dialog.ficha::backdrop { background: rgba(28, 40, 58, .45); }
     .ficha-cabecera {
       position: sticky; top: 0; z-index: 1;
@@ -635,11 +654,59 @@
     #asistencia-resumen:empty{display:none}
     .tabla-wrap.recien-consultado{animation:consulta-ok 1.2s ease}
     @keyframes consulta-ok{0%{box-shadow:0 0 0 3px rgba(46,125,96,.45)}100%{box-shadow:0 0 0 0 rgba(46,125,96,0)}}
-    .nota-ley { background: #EEF3F7; border-radius: 16px; padding: 14px 18px; margin: 0 0 16px; color: #2F4156; }
-    .nota-ley p { margin: 4px 0 0; font-size: .9rem; color: #567C8D; }
-    .registrar-permiso { background: #fff; border-radius: 20px; padding: 14px 18px; margin: 0 0 16px; box-shadow: 0 8px 24px rgba(47,65,86,.07); }
-    .registrar-permiso summary { cursor: pointer; font-weight: 700; color: #2F4156; }
+    .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .solicitudes-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .solicitudes-cabecera h2 { margin: 0; }
+    a.btn-secundario { text-decoration: none; display: inline-flex; align-items: center; }
+    #asistencia-manual { margin: 0 0 18px; }
+    #asistencia-manual[hidden] { display: none; }
+    .filtros-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .filtros-fila .chips-estado { margin: 0; }
+    /* Mis solicitudes */
+    .aviso-cuenta:empty { display: none; }
+    .aviso-cuenta { background: #fff3dc; color: #8a5a00; border-radius: 14px; padding: 12px 16px; margin: 0 0 16px; font-weight: 600; }
+    .novedades { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      background: #EEF3F7; border-left: 4px solid #567C8D; border-radius: 14px; padding: 12px 16px; margin: 0 0 16px; color: #2F4156; }
+    .novedades ul { margin: 4px 0 0; padding-left: 18px; color: #567C8D; }
+    .mi-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .resumen-tarjeta { background: #fff; border-radius: 20px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(47,65,86,.07); display: flex; flex-direction: column; gap: 4px; }
+    .resumen-etiqueta { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #567C8D; }
+    .resumen-numero { font-size: 2rem; color: #2F4156; line-height: 1.1; }
+    .resumen-numero small { font-size: 1rem; font-weight: 600; color: #567C8D; }
+    .resumen-detalle { font-size: .88rem; color: #567C8D; }
+    .tarjeta-form { background: #fff; border-radius: 20px; padding: 20px 22px; margin: 0 0 18px; box-shadow: 0 8px 24px rgba(47,65,86,.07); }
+    .tarjeta-form h3 { margin: 0 0 14px; color: #2F4156; }
+    .form-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .form-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .form-pie p { margin: 0; color: #567C8D; font-size: .9rem; flex: 1 1 260px; }
+    .form-botones { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+    .historial-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .historial-cabecera h3 { margin: 0; }
+    .historial-filtros { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabla-plana { box-shadow: none; border: 1px solid #E3EBF1; }
+    @media (max-width: 980px) {
+      .form-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .mi-resumen, .form-grid-4 { grid-template-columns: 1fr; }
+      .form-botones, .form-botones button { width: 100%; }
+    }
+    .solicitudes-cabecera:has(+ .registrar-permiso.hidden) #abrir-registro-permiso { display: none; }
+    .registrar-permiso { background: #fff; border-radius: 20px; padding: 18px 20px; margin: 0 0 18px; box-shadow: 0 8px 24px rgba(47,65,86,.07); }
+    .registrar-permiso:not([open]) { display: none; }
+    .registrar-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; color: #2F4156; }
+    .registrar-titulo span { font-size: .85rem; color: #567C8D; }
     .registrar-permiso form { margin-top: 14px; }
+    .solicitudes-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .segmentos { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #fff; padding: 4px; border-radius: 14px; box-shadow: 0 4px 14px rgba(47,65,86,.06); }
+    .segmentos button { border: 0; background: transparent; color: #567C8D; font: inherit; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .segmentos button:hover { color: #2F4156; background: #EEF3F7; }
+    .segmentos button[aria-pressed="true"] { background: #2F4156; color: #fff; }
+    .segmentos .conteo { font-size: .75rem; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #EEF3F7; color: #2F4156; text-align: center; }
+    .segmentos .conteo:empty { display: none; }
+    .segmentos button[aria-pressed="true"] .conteo { background: rgba(255,255,255,.2); color: #fff; }
+    #solicitudes-total { color: #567C8D; text-align: center; padding: 28px 12px; background: #fff; border-radius: 20px; margin: 0; }
+    #solicitudes-total:empty { display: none; }
     .registrar-permiso .campo-ancho { grid-column: 1 / -1; }
     .registrar-permiso .acciones-form { display: flex; align-items: center; gap: 12px; }
     .texto-exito { color: #2E7D4F; font-weight: 600; } .texto-error { color: #B3261E; font-weight: 600; }
@@ -651,6 +718,41 @@
     .cuenta-resumen dd { margin: 2px 0 0; font-weight: 600; color: #2F4156; overflow-wrap: anywhere; }
     @media (max-width: 800px) { .cuenta-resumen { grid-template-columns: 1fr 1fr; } }
     .fecha-facil { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+    .filtros-simples { display: grid; gap: 14px; margin-bottom: 14px; }
+    .barra-dia { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .barra-dia .selector-dia { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 999px; padding: 6px; box-shadow: 0 4px 14px rgba(47,65,86,.08); }
+    .dia-centro { display: flex; flex-direction: column; align-items: center; min-width: 250px; }
+    .dia-centro strong { font-size: 1.1rem; color: #2F4156; }
+    .dia-centro input { border: 0; background: transparent; color: #567C8D; font-size: .85rem; padding: 0; text-align: center; width: auto; box-shadow: none; }
+    .barra-dia .dia-flecha { width: 44px; height: 44px; border-radius: 50%; font-size: 1.6rem; }
+    .boton-hoy { border: 0; background: #FFEDD6; color: #2F4156; border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+    .modo-vista { display: inline-flex; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 4px 14px rgba(47,65,86,.08); margin-left: auto; }
+    .modo-vista button { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font-weight: 700; color: #567C8D; cursor: pointer; }
+    .modo-vista button.activo { background: #2F4156; color: #fff; }
+    .campo-persona { max-width: 420px; }
+    .chips-estado { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips-estado button { border: 1px solid #C8D9E6; background: #fff; color: #2F4156; border-radius: 999px; padding: 8px 14px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+    .chips-estado button b { background: #EEF3F7; border-radius: 999px; padding: 1px 8px; font-size: .85rem; }
+    .chips-estado button.activo { background: #2F4156; color: #fff; border-color: #2F4156; }
+    .chips-estado button.activo b { background: rgba(255,255,255,.2); }
+    .vacio-asistencia { padding: 22px; text-align: center; color: #567C8D; }
+    .vacio-asistencia button { margin-top: 10px; }
+    .cierre-dias { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; color: #567C8D; font-size: .85rem; }
+    .elegir-estado { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .elegir-estado legend { font-weight: 700; color: #2F4156; margin-bottom: 8px; padding: 0; }
+    .elegir-estado label { cursor: pointer; }
+    .elegir-estado input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .elegir-estado .etiqueta { display: inline-block; padding: 10px 18px; border-radius: 999px; font-size: .95rem; font-weight: 700; border: 2px solid transparent; opacity: .55; }
+    .elegir-estado input:checked + .etiqueta { opacity: 1; border-color: currentColor; box-shadow: 0 4px 12px rgba(47,65,86,.12); }
+    .elegir-estado input:focus-visible + .etiqueta { outline: 3px solid #567C8D; outline-offset: 2px; }
+    .aviso-inactivo { display: flex; align-items: center; gap: 14px; background: #F4F1EC; border: 1px solid #E6DCCB; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .aviso-inactivo-icono { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: #8a6d3b; font-size: 1.1rem; flex: none; }
+    .aviso-inactivo > div:nth-child(2) { flex: 1; min-width: 220px; }
+    .aviso-inactivo strong { color: #2F4156; }
+    .aviso-inactivo p { margin: 2px 0 0; color: #6b7c88; font-size: .9rem; }
+    .estado-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; margin-left: 6px; }
+    .estado-pill.activo { background: #e7f6ee; color: #23744c; }
+    .estado-pill.inactivo { background: #EEF0F2; color: #6b7c88; }
     .semana-nav { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; flex-wrap: wrap; }
     .semana-nav strong { min-width: 230px; text-align: center; color: #2F4156; font-size: .95rem; }
     .semana-flecha { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #C8D9E6; background: #fff;
@@ -762,10 +864,6 @@
         <section class="encabezado">
           <div>
             <h1>Gestión del personal</h1>
-            <p>
-              Colaboradores, horarios, asistencia,
-              permisos y vacaciones.
-            </p>
           </div>
         </section>
 
@@ -793,7 +891,7 @@
             data-tab="asistencia"
             type="button"
           >
-            Asistencia
+            Asistencia del equipo
           </button>
 
           <button
@@ -809,7 +907,7 @@
             data-tab="mi-personal"
             type="button"
           >
-            Mi actividad
+            Mis solicitudes
           </button>
         </nav>
 
@@ -823,7 +921,7 @@
               class="btn-primary"
               type="button"
             >
-              Registrar colaborador
+              + Registrar colaborador
             </button>
           </div>
 
@@ -1037,18 +1135,25 @@
             <form id="corregir-form" novalidate>
               <div class="ficha-cabecera">
                 <div>
-                  <h2 id="corregir-titulo">Justificar asistencia</h2>
+                  <h2 id="corregir-titulo">Cambiar estado del día</h2>
                   <p id="corregir-subtitulo"></p>
                 </div>
                 <button type="button" class="accion" id="corregir-cerrar">Cerrar</button>
               </div>
               <div class="ficha-cuerpo">
                 <p id="corregir-detalle" class="corregir-detalle"></p>
-                <label for="corregir-motivo">Motivo de la justificación<textarea id="corregir-motivo" name="observacion" rows="3" maxlength="500" required></textarea></label>
+                <fieldset class="elegir-estado">
+                  <legend>¿Cómo queda el día?</legend>
+                  <label><input type="radio" name="nuevo_estado" value="PUNTUAL"><span class="etiqueta puntual">Puntual</span></label>
+                  <label><input type="radio" name="nuevo_estado" value="TARDANZA"><span class="etiqueta tardanza">Tardanza</span></label>
+                  <label><input type="radio" name="nuevo_estado" value="AUSENCIA"><span class="etiqueta ausencia">Ausente</span></label>
+                  <label><input type="radio" name="nuevo_estado" value="JUSTIFICADA"><span class="etiqueta justificada">Justificado</span></label>
+                </fieldset>
+                <label for="corregir-motivo">Motivo<textarea id="corregir-motivo" name="observacion" rows="3" maxlength="500" required></textarea></label>
                 <p class="ficha-mensaje" id="corregir-mensaje" role="alert"></p>
                 <div class="corregir-acciones">
                   <button type="button" class="accion" id="corregir-cancelar">Cancelar</button>
-                  <button type="submit" class="btn-primary">Justificar</button>
+                  <button type="submit" class="btn-primary">Guardar</button>
                 </div>
               </div>
             </form>
@@ -1065,6 +1170,14 @@
 
             <div class="ficha-cuerpo">
               <p id="ficha-mensaje" class="ficha-mensaje" role="status" aria-live="polite"></p>
+              <div id="ficha-inactivo" class="aviso-inactivo hidden" role="note">
+                <div class="aviso-inactivo-icono" aria-hidden="true">⏸</div>
+                <div>
+                  <strong>Este colaborador está inactivo</strong>
+                  <p>No marca asistencia y no tiene horario ni salario activos. Sus datos y su historial se conservan.</p>
+                </div>
+                <button type="button" class="btn-primary hidden" id="ficha-activar">Activar de nuevo</button>
+              </div>
               <section class="ficha-seccion">
                 <h3>Datos personales</h3>
                 <dl id="detalle-datos" class="ficha-datos"></dl>
@@ -1133,6 +1246,7 @@
               </section>
             </div>
             <footer class="ficha-pie">
+              <button id="ficha-desactivar" type="button" class="accion peligro hidden">Desactivar colaborador</button>
               <p id="ficha-resultado" role="status" aria-live="polite"></p>
               <button id="cerrar-ficha-pie" type="button" class="accion">Cerrar</button>
               <button id="guardar-ficha" type="button" class="btn-primary">Guardar cambios</button>
@@ -1142,79 +1256,18 @@
 
         <!-- ASISTENCIA DEL EQUIPO -->
         <section id="asistencia" class="personal-tab hidden">
-          <h2>Asistencia del equipo</h2>
-
-          <form id="asistencia-filtros">
-            <div class="form-grid">
-              <div class="campo">
-                <label for="a-colaborador">Colaborador</label>
-
-                <select
-                  id="a-colaborador"
-                  name="id_colaborador"
-                >
-                  <option value="">Todos</option>
-                </select>
-              </div>
-
-              <div class="campo" id="campo-dia">
-                <label for="a-dia">Día</label>
-                <div class="selector-dia">
-                  <button type="button" class="dia-flecha" id="dia-anterior" aria-label="Día anterior">&#8249;</button>
-                  <input id="a-dia" type="date">
-                  <button type="button" class="dia-flecha" id="dia-siguiente" aria-label="Día siguiente">&#8250;</button>
-                </div>
-              </div>
-
-              <div class="campo hidden" id="campo-desde">
-                <label for="a-desde">Desde</label>
-                <input id="a-desde" name="desde" type="date">
-              </div>
-
-              <div class="campo hidden" id="campo-hasta">
-                <label for="a-hasta">Hasta</label>
-                <input id="a-hasta" name="hasta" type="date">
-              </div>
-              <div class="campo">
-                <label for="a-estado">Estado de asistencia</label>
-                <select id="a-estado" name="estado">
-                  <option value="">Todos</option>
-                  <option value="PUNTUAL">Puntual</option>
-                  <option value="TARDANZA">Tardanza</option>
-                  <option value="AUSENCIA">Ausencia</option>
-                  <option value="JUSTIFICADA">Justificada</option>
-                </select>
-              </div>
+          <div class="solicitudes-cabecera">
+            <h2>Asistencia del equipo</h2>
+            <div class="form-botones">
+              <button id="cerrar-asistencia" type="button" class="btn-secundario hidden"
+                title="Pone «Ausencia» a quien no marcó en un día laboral que ya pasó.">Marcar ausencias pasadas</button>
+              <button id="abrir-asistencia-manual" type="button" class="btn-primary hidden" aria-expanded="false" aria-controls="asistencia-manual">+ Registrar asistencia</button>
             </div>
-            <div class="filtros-acciones">
-              <button class="btn-primary" type="submit">Consultar reporte</button>
-              <button class="accion" type="button" id="ver-rango">Ver varios días</button>
-              <button id="cerrar-asistencia" type="button" class="accion hidden" title="Marca como ausencia los días laborales pasados en que alguien no registró asistencia">
-                Marcar ausencias sin registro
-              </button>
-            </div>
-          </form>
-          <p id="asistencia-resumen" role="status"></p>
-
-          <section class="tabla-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Colaborador</th>
-                  <th>Fecha</th>
-                  <th>Entrada</th>
-                  <th>Salida</th>
-                  <th>Estado</th>
-                  <th id="asistencia-col-acciones" class="hidden">Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="asistencia-rows"></tbody>
-            </table>
-          </section>
-
+          </div>
           <form
             id="asistencia-manual"
             class="seccion-form"
+            hidden
           >
             <h3>Registrar asistencia</h3>
 
@@ -1276,18 +1329,64 @@
               Guardar asistencia
             </button>
           </form>
+
+          <form id="asistencia-filtros" class="filtros-simples">
+            <div class="barra-dia">
+              <div class="selector-dia">
+                <button type="button" class="dia-flecha" id="dia-anterior" aria-label="Anterior">&#8249;</button>
+                <div class="dia-centro">
+                  <strong id="dia-titulo"></strong>
+                  <input id="a-dia" type="date" aria-label="Elegir fecha">
+                </div>
+                <button type="button" class="dia-flecha" id="dia-siguiente" aria-label="Siguiente">&#8250;</button>
+              </div>
+              <button type="button" class="boton-hoy" id="dia-hoy">Hoy</button>
+              <div class="modo-vista" role="group" aria-label="Ver por">
+                <button type="button" id="modo-dia" class="activo" aria-pressed="true">Un día</button>
+                <button type="button" id="modo-semana" aria-pressed="false">Semana</button>
+              </div>
+            </div>
+            <div class="filtros-fila">
+              <div class="chips-estado" id="chips-estado" role="group" aria-label="Filtrar por estado"></div>
+              <select id="a-colaborador" name="id_colaborador" class="select-compacto" aria-label="Ver solo a un colaborador">
+                <option value="">Todo el equipo</option>
+              </select>
+            </div>
+            <input id="a-desde" name="desde" type="hidden">
+            <input id="a-hasta" name="hasta" type="hidden">
+          </form>
+          <p id="asistencia-resumen" role="status" class="hidden"></p>
+
+          <section class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Fecha</th>
+                  <th>Entrada</th>
+                  <th>Salida</th>
+                  <th>Estado</th>
+                  <th id="asistencia-col-acciones" class="hidden">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="asistencia-rows"></tbody>
+            </table>
+          </section>
+
         </section>
 
         <!-- SOLICITUDES DEL EQUIPO -->
         <section id="solicitudes" class="personal-tab hidden">
-          <h2>Solicitudes del equipo</h2>
-          <section class="nota-ley" aria-label="Vacaciones según la ley">
-            <strong>Vacaciones según el Código de Trabajo</strong>
-            <p>Cada colaborador gana 1 día de vacaciones por mes trabajado: 2 semanas por cada 50 semanas (art. 153).
-              Las vacaciones no se acumulan, se deben disfrutar (art. 159).</p>
-          </section>
+          <div class="solicitudes-cabecera">
+            <h2>Solicitudes del equipo</h2>
+            <button type="button" class="btn-primary" id="abrir-registro-permiso" aria-expanded="false" aria-controls="registrar-permiso-caja">+ Registrar permiso</button>
+          </div>
           <details class="registrar-permiso" id="registrar-permiso-caja">
-            <summary>Registrar permiso o vacaciones a un colaborador</summary>
+            <summary class="visually-hidden">Registrar permiso o vacaciones a un colaborador</summary>
+            <div class="registrar-titulo">
+              <strong>Nuevo permiso o vacaciones</strong>
+              <span title="Código de Trabajo, arts. 153 y 159">Vacaciones: 1 día por mes trabajado, no se acumulan.</span>
+            </div>
             <form id="permiso-equipo-form" class="form-grid">
               <div class="campo">
                 <label for="pe-colaborador">Colaborador</label>
@@ -1373,24 +1472,24 @@
           </template>
           <div id="politica-vacaciones" class="hidden"></div>
 
-          <div class="form-grid">
-            <div class="campo">
-              <label for="solicitudes-estado">Estado de la solicitud</label>
-              <select id="solicitudes-estado">
-                <option value="PENDIENTE">Pendientes</option>
-                <option value="APROBADO">Aprobadas</option>
-                <option value="RECHAZADO">Rechazadas</option>
-                <option value="">Todas</option>
-              </select>
+          <div class="solicitudes-barra">
+            <div class="segmentos" role="group" aria-label="Estado de la solicitud" id="solicitudes-estados">
+              <button type="button" data-estado="PENDIENTE" aria-pressed="true">Pendientes <span class="conteo"></span></button>
+              <button type="button" data-estado="APROBADO" aria-pressed="false">Aprobadas <span class="conteo"></span></button>
+              <button type="button" data-estado="RECHAZADO" aria-pressed="false">Rechazadas <span class="conteo"></span></button>
+              <button type="button" data-estado="" aria-pressed="false">Todas <span class="conteo"></span></button>
             </div>
-            <div class="campo">
-              <label for="solicitudes-clase">Tipo de solicitud</label>
-              <select id="solicitudes-clase">
-                <option value="">Permisos y vacaciones</option>
-                <option value="PERMISO">Permisos</option>
-                <option value="VACACIONES">Vacaciones</option>
-              </select>
-            </div>
+            <select id="solicitudes-estado" class="hidden" aria-hidden="true" tabindex="-1">
+              <option value="PENDIENTE">Pendientes</option>
+              <option value="APROBADO">Aprobadas</option>
+              <option value="RECHAZADO">Rechazadas</option>
+              <option value="">Todas</option>
+            </select>
+            <select id="solicitudes-clase" class="select-compacto" aria-label="Tipo de solicitud">
+              <option value="">Permisos y vacaciones</option>
+              <option value="PERMISO">Solo permisos</option>
+              <option value="VACACIONES">Solo vacaciones</option>
+            </select>
           </div>
 
           <button id="refresh-solicitudes" type="button" class="hidden" aria-hidden="true">Recargar</button>
@@ -1399,59 +1498,43 @@
           <div id="solicitudes-lista"></div>
         </section>
 
-        <!-- ACTIVIDAD PROPIA -->
+        <!-- MIS SOLICITUDES (permisos y vacaciones propios) -->
         <section id="mi-personal" class="personal-tab hidden">
-          <h2>Mi actividad</h2>
-
-          <p id="cuenta-aviso"></p>
-          <section id="notificaciones-personal" class="hidden" aria-live="polite">
-            <h3>Novedades de mis solicitudes</h3>
-            <ul id="notificaciones-lista"></ul>
-            <button id="leer-notificaciones" type="button" class="accion">Marcar como leídas</button>
-          </section>
-
-          <div id="mi-acciones">
-            <h3>Mi marcación de hoy</h3>
-            <p id="mi-marcacion" role="status"></p>
-            <button
-              id="marcar-entrada"
-              class="btn-primary"
-              type="button"
-            >
-              Marcar entrada
-            </button>
-
-            <button
-              id="marcar-salida"
-              class="btn-primary"
-              type="button"
-            >
-              Marcar salida
-            </button>
+          <div class="solicitudes-cabecera">
+            <h2>Mis solicitudes</h2>
+            <a id="ir-mi-asistencia" class="btn-secundario hidden" href="mi-asistencia.html">Marcar entrada o salida</a>
           </div>
 
-          <p id="mi-saldo"></p>
+          <p id="cuenta-aviso" class="aviso-cuenta"></p>
 
-          <button
-            id="refresh-mi"
-            class="accion"
-            type="button"
-          >
-            Actualizar mi actividad
-          </button>
+          <section id="notificaciones-personal" class="novedades hidden" aria-live="polite">
+            <div>
+              <strong>Novedades</strong>
+              <ul id="notificaciones-lista"></ul>
+            </div>
+            <button id="leer-notificaciones" type="button" class="btn-secundario">Entendido</button>
+          </section>
 
-          <form id="solicitud-form" class="seccion-form hidden">
-            <h3>Solicitar permiso o vacaciones</h3>
+          <div class="mi-resumen" id="mi-resumen">
+            <article class="resumen-tarjeta" id="mi-saldo-tarjeta">
+              <span class="resumen-etiqueta">Vacaciones disponibles</span>
+              <strong class="resumen-numero"><span id="mi-saldo-dias">—</span> <small>días</small></strong>
+              <span class="resumen-detalle" id="mi-saldo"></span>
+            </article>
+            <article class="resumen-tarjeta">
+              <span class="resumen-etiqueta">Por aprobar</span>
+              <strong class="resumen-numero"><span id="mi-pendientes">0</span> <small id="mi-pendientes-texto">solicitudes</small></strong>
+              <span class="resumen-detalle">Le avisaremos cuando Administración responda.</span>
+            </article>
+          </div>
 
-            <div class="form-grid">
+          <form id="solicitud-form" class="tarjeta-form hidden">
+            <h3>Nueva solicitud</h3>
+
+            <div class="form-grid form-grid-4">
               <div class="campo">
                 <label for="s-clase">Solicitud</label>
-
-                <select
-                  id="s-clase"
-                  name="clase_solicitud"
-                  required
-                >
+                <select id="s-clase" name="clase_solicitud" required>
                   <option value="PERMISO">Permiso</option>
                   <option value="VACACIONES">Vacaciones</option>
                 </select>
@@ -1459,12 +1542,8 @@
 
               <div class="campo" id="campo-tipo-permiso">
                 <label for="s-tipo">Tipo de permiso</label>
-
-                <select
-                  id="s-tipo"
-                  name="tipo_permiso"
-                >
-                  <option value="">Seleccione un tipo</option>
+                <select id="s-tipo" name="tipo_permiso">
+                  <option value="">Seleccione</option>
                   <option value="MEDICO">Médico</option>
                   <option value="PERSONAL">Personal</option>
                   <option value="OTRO">Otro</option>
@@ -1473,106 +1552,60 @@
 
               <div class="campo">
                 <label for="s-inicio">Desde</label>
-
-                <input
-                  id="s-inicio"
-                  name="fecha_inicio"
-                  type="date"
-                  required
-                >
+                <input id="s-inicio" name="fecha_inicio" type="date" required>
               </div>
 
               <div class="campo">
                 <label for="s-fin">Hasta</label>
-
-                <input
-                  id="s-fin"
-                  name="fecha_fin"
-                  type="date"
-                  required
-                >
+                <input id="s-fin" name="fecha_fin" type="date" required>
               </div>
 
-              <div class="campo">
+              <div class="campo campo-ancho">
                 <label for="s-motivo">Motivo</label>
-
-                <input
-                  id="s-motivo"
-                  name="motivo"
-                  type="text"
-                  maxlength="500"
-                  required
-                >
+                <input id="s-motivo" name="motivo" type="text" maxlength="500" required placeholder="Ej.: cita médica, trámite personal…">
               </div>
             </div>
 
-            <p id="solicitud-resumen" role="status" aria-live="polite"></p>
-            <button id="calcular-solicitud" class="accion" type="button">Consultar días solicitados</button>
-            <button class="btn-primary" type="submit">
-              Enviar solicitud
-            </button>
+            <div class="form-pie">
+              <p id="solicitud-resumen" role="status" aria-live="polite"></p>
+              <div class="form-botones">
+                <button id="calcular-solicitud" class="btn-secundario" type="button">¿Cuántos días son?</button>
+                <button class="btn-primary" type="submit">Enviar solicitud</button>
+              </div>
+            </div>
           </form>
 
-          <div id="historial-propio">
-          <h3>Historial de permisos y vacaciones</h3>
-
-          <p>
-            Las decisiones del administrador se notifican aquí.
-            Actualice para consultar el estado.
-          </p>
-          <div class="form-grid">
-            <div class="campo">
-              <label for="historial-clase">Tipo de solicitud</label>
-              <select id="historial-clase">
-                <option value="">Permisos y vacaciones</option>
-                <option value="PERMISO">Permisos</option>
-                <option value="VACACIONES">Vacaciones</option>
-              </select>
+          <div id="historial-propio" class="tarjeta-form">
+            <div class="historial-cabecera">
+              <h3>Historial</h3>
+              <div class="historial-filtros">
+                <select id="historial-clase" class="select-compacto" aria-label="Tipo de solicitud">
+                  <option value="">Permisos y vacaciones</option>
+                  <option value="PERMISO">Solo permisos</option>
+                  <option value="VACACIONES">Solo vacaciones</option>
+                </select>
+                <select id="historial-estado" class="select-compacto" aria-label="Estado">
+                  <option value="">Todos los estados</option>
+                  <option value="PENDIENTE">Pendientes</option>
+                  <option value="APROBADO">Aprobadas</option>
+                  <option value="RECHAZADO">Rechazadas</option>
+                </select>
+              </div>
             </div>
-            <div class="campo">
-              <label for="historial-estado">Estado</label>
-              <select id="historial-estado">
-                <option value="">Todos</option>
-                <option value="PENDIENTE">Pendiente</option>
-                <option value="APROBADO">Aprobado</option>
-                <option value="RECHAZADO">Rechazado</option>
-              </select>
-            </div>
-          </div>
 
-          <section class="tabla-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Solicitud</th>
-                  <th>Tipo</th>
-                  <th>Desde</th>
-                  <th>Hasta</th>
-                  <th>Días</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody id="mi-solicitudes"></tbody>
-            </table>
-          </section>
-          </div>
-          <div id="asistencia-propia">
-          <h3>Mi asistencia por semana</h3>
-          <div class="semana-nav" id="mi-semana"></div>
-
-          <section class="tabla-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th>Entrada</th>
-                  <th>Salida</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody id="mi-asistencia"></tbody>
-            </table>
-          </section>
+            <section class="tabla-wrap tabla-plana">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Solicitud</th>
+                    <th>Fechas</th>
+                    <th>Días</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="mi-solicitudes"></tbody>
+              </table>
+            </section>
           </div>
         </section>
       </main>
@@ -1580,7 +1613,7 @@
   </div>
 
   <script defer src="../assets/js/fecha-facil.js"></script>
-  <script defer src="../assets/js/personal.js?v=20261117c"></script>
-<script src="../assets/js/menu-unificado.js"></script>
+  <script defer src="../assets/js/personal.js?v=20261201a"></script>
+<script src="../assets/js/menu-unificado.js?v=20261201a"></script>
 </body>
 </html>

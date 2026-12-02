@@ -465,6 +465,27 @@
       width: 15px;
       height: 15px;
     }
+    /* Botones de acción con texto: más fáciles de reconocer que los íconos solos. */
+    .btn-accion {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-accion.aprobar { background: var(--azul-oscuro); color: #fff; }
+    .btn-accion.aprobar:hover { background: #24364a; }
+    .btn-accion.rechazar { background: #fff1f1; color: #a53b3b; border-color: #f0c4c4; }
+    .btn-accion.rechazar:hover { background: #ffe4e4; }
+    .btn-accion.neutro { background: #e3edf3; color: var(--azul-oscuro); }
+    .btn-accion.neutro:hover { background: #d4e3ec; }
+    .detalle-acciones { display: flex; gap: 8px; margin-right: auto; }
+    #tabla-horas .fila-clic { cursor: pointer; }
+    #tabla-horas .fila-clic:hover td { background: #f7fafc; }
+    .acciones { flex-wrap: nowrap; }
 
     .paginacion {
       display: flex;
@@ -529,7 +550,35 @@
     .calce { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
     .calce-info { background: #eaf1fb; color: #3a5f8f; }
     .calce-alerta { background: #fff4e0; color: #9a6400; }
-    .motivo-celda { max-width: 220px; }
+    .motivo-celda { max-width: 200px; }
+    .modal-card.detalle-card { padding: 0; overflow: hidden; max-width: 560px; }
+    .detalle-cabecera { display: flex; align-items: flex-start; gap: 12px; background: #2F4156; color: #fff; padding: 18px 22px; }
+    .detalle-cabecera > div { flex: 1; }
+    .detalle-cabecera h3 { margin: 2px 0 0; color: #fff; font-size: 1.25rem; }
+    .detalle-kicker { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #C8D9E6; font-weight: 700; }
+    .detalle-cabecera .modal-close { color: #fff; background: rgba(255,255,255,.12); border-radius: 50%; }
+    .detalle-cabecera .badge { margin-top: 4px; }
+    .detalle-cuerpo { padding: 18px 22px 4px; display: grid; gap: 16px; max-height: 65vh; overflow: auto; }
+    .detalle-persona { background: #EEF3F7; border-radius: 14px; padding: 12px 16px; display: grid; gap: 2px; }
+    .detalle-persona small { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #567C8D; font-weight: 700; }
+    .detalle-persona strong { font-size: 1.08rem; color: #2F4156; }
+    .detalle-persona span { font-size: .82rem; color: #567C8D; }
+    .detalle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 0; padding-bottom: 16px; border-bottom: 1px solid #DCE6EE; }
+    .detalle-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .detalle-grid dt { font-size: .78rem; color: #567C8D; }
+    .detalle-grid dd { margin: 2px 0 0; font-weight: 700; color: #2F4156; }
+    .detalle-bloque h4 { margin: 0 0 6px; font-size: .95rem; color: #2F4156; }
+    .detalle-bloque p { margin: 0; color: #3c5566; }
+    .detalle-caja { background: #F6F9FB; border-radius: 12px; padding: 10px 14px; }
+    .detalle-card .detalle-calculo { background: #EEF3F7; border-radius: 14px; padding: 14px 16px; margin: 0; }
+    .detalle-card .modal-actions { padding: 14px 22px 18px; margin: 0; }
+    #tabla-horas td { vertical-align: middle; }
+    #tabla-horas .fecha-celda, #tabla-horas .horario-celda { white-space: nowrap; }
+    #tabla-horas .horas small { display: block; color: var(--azul-acero, #567C8D); font-size: .78rem; font-weight: 500; margin-top: 2px; }
+    #tabla-horas .acciones { display: flex; gap: 6px; justify-content: flex-start; flex-wrap: nowrap; }
+    #tabla-horas .acciones .icon-btn { width: 34px; height: 34px; }
+    #tabla-horas .calce { display: table; margin-top: 4px; }
+    #tabla-horas .colaborador { min-width: 170px; }
     .motivo-celda small { display: block; color: var(--texto-secundario); font-size: 0.78rem; margin-top: 2px; }
     .celda-vacia { color: var(--texto-secundario); text-align: center; padding: 26px 16px; }
     .monto { font-weight: 700; white-space: nowrap; }
@@ -782,7 +831,8 @@
             <select id="fecha">
               <option value="7">Últimos 7 días</option>
               <option value="30">Últimos 30 días</option>
-              <option value="mes" selected>Este mes</option>
+              <option value="mes">Este mes</option>
+              <option value="anio" selected>Últimos 12 meses</option>
               <option value="anterior">Mes anterior</option>
               <option value="personalizado">Personalizado</option>
             </select>
@@ -818,14 +868,13 @@
                   <th>Fecha</th>
                   <th>Horario</th>
                   <th>Horas</th>
-                  <th>Tipo</th>
                   <th>Motivo</th>
                   <th>Estado</th>
                   <th>Monto</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody id="tabla-horas"><tr><td colspan="9" class="celda-vacia">No hay registros cargados desde la base de datos.</td></tr></tbody>
+              <tbody id="tabla-horas"><tr><td colspan="8" class="celda-vacia">No hay registros cargados desde la base de datos.</td></tr></tbody>
             </table>
           </div>
           <div class="paginacion" id="paginacion" hidden></div>
@@ -903,14 +952,38 @@
 
   <!-- Detalle de un registro -->
   <div class="modal-overlay" id="modal-detalle" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="titulo-detalle">Detalle de la solicitud</h3>
+    <div class="modal-card detalle-card">
+      <div class="detalle-cabecera">
+        <div>
+          <span class="detalle-kicker">Horas extra</span>
+          <h3 id="titulo-detalle">Detalle de la solicitud</h3>
+        </div>
+        <span id="detalle-estado"></span>
         <button class="modal-close" type="button" data-close-modal aria-label="Cerrar">×</button>
       </div>
-      <dl class="detalle-lista" id="contenido-detalle"></dl>
-      <div class="detalle-calculo" id="calculo-detalle"></div>
+      <div class="detalle-cuerpo">
+        <div class="detalle-persona">
+          <small>Colaborador</small>
+          <strong id="detalle-nombre"></strong>
+          <span id="detalle-registro"></span>
+        </div>
+        <dl class="detalle-grid" id="contenido-detalle"></dl>
+        <section class="detalle-bloque">
+          <h4>Motivo</h4>
+          <p class="detalle-caja" id="detalle-motivo"></p>
+        </section>
+        <section class="detalle-bloque" id="detalle-obs-bloque">
+          <h4>Observaciones</h4>
+          <p id="detalle-obs"></p>
+        </section>
+        <section class="detalle-bloque" id="detalle-revision" hidden>
+          <h4>Revisión</h4>
+          <p class="detalle-caja" id="detalle-revision-texto"></p>
+        </section>
+        <div class="detalle-calculo" id="calculo-detalle"></div>
+      </div>
       <div class="modal-actions">
+        <span id="detalle-acciones" class="detalle-acciones"></span>
         <a class="btn-guardar" id="enlace-comprobante" href="#" target="_blank" rel="noopener" hidden>Ver comprobante</a>
         <button class="btn-cancelar" type="button" data-close-modal>Cerrar</button>
       </div>
@@ -998,6 +1071,8 @@
         const hoy = HE.hoy();
         const opcion = $('fecha').value;
         if (opcion === '7' || opcion === '30') return { desde: HE.sumarDias(hoy, -(Number(opcion) - 1)), hasta: hoy };
+        // Así ninguna solicitud pendiente de meses anteriores queda escondida.
+        if (opcion === 'anio') return { desde: HE.sumarDias(hoy, -365), hasta: hoy };
         if (opcion === 'anterior') return HE.rangoDeMes(HE.mesAnterior(hoy.slice(0, 7)));
         if (opcion === 'personalizado') return { desde: $('desde').value, hasta: $('hasta').value };
         return HE.rangoDeMes(hoy.slice(0, 7));
@@ -1060,7 +1135,8 @@
         '✕': trazo('<path d="M6 6l12 12M18 6 6 18"/>'),
         '✎': trazo('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
         '🗑': trazo('<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
-        '🧾': trazo('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')
+        '🧾': trazo('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+        'ⓘ': trazo('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
       };
 
       function botonIcono(texto, etiqueta, clase, accion, item) {
@@ -1070,27 +1146,44 @@
         return boton;
       }
 
+      // Botones con texto (no solo íconos): la decisión principal a la vista y lo demás en "Ver".
+      function botonTexto(texto, clase, accion, item) {
+        const boton = crear('button', { type: 'button', clase: `btn-accion ${clase}`, texto, 'aria-label': `${texto}: ${item.colaborador}` });
+        boton.addEventListener('click', () => Promise.resolve(accion(item)).catch(error => mostrarAviso(error.message)));
+        return boton;
+      }
+
       function accionesDe(item) {
         const acciones = crear('div', { clase: 'acciones' });
-        if (item.estado === 'PENDIENTE') {
-          if (item.puede_resolver) {
-            acciones.append(
-              botonIcono('✓', 'Aprobar', 'aprobar', registro => abrirResolucion(registro, 'APROBADO'), item),
-              botonIcono('✕', 'Rechazar', 'rechazar', registro => abrirResolucion(registro, 'RECHAZADO'), item)
-            );
-          }
-          if (puede(item, 'horas.propias.modificar', 'horas.modificar')) {
-            acciones.append(botonIcono('✎', 'Editar', 'detalle', abrirEdicion, item));
-          }
-          if (puede(item, 'horas.propias.eliminar', 'horas.desactivar')) {
-            acciones.append(botonIcono('🗑', 'Desactivar', 'borrar', desactivar, item));
-          }
+        if (item.estado === 'PENDIENTE' && item.puede_resolver) {
+          acciones.append(
+            botonTexto('Aprobar', 'aprobar', registro => abrirResolucion(registro, 'APROBADO'), item),
+            botonTexto('Rechazar', 'rechazar', registro => abrirResolucion(registro, 'RECHAZADO'), item)
+          );
+        } else if (item.estado === 'PENDIENTE' && puede(item, 'horas.propias.modificar', 'horas.modificar')) {
+          acciones.append(botonTexto('Editar', 'neutro', abrirEdicion, item));
         }
-        acciones.append(botonIcono('ⓘ', 'Ver detalle', 'detalle', verDetalle, item));
         if (item.estado === 'APROBADO' && puede(item, 'horas.propias.exportar', 'horas.reportar')) {
-          acciones.append(botonIcono('🧾', 'Comprobante', 'detalle', abrirComprobante, item));
+          acciones.append(botonTexto('Comprobante', 'neutro', abrirComprobante, item));
         }
+        // Si ya hay botones de decisión, "Ver" se hace con un clic en la fila (ahorra espacio).
+        if (!acciones.children.length) acciones.append(botonTexto('Ver', 'neutro', verDetalle, item));
         return acciones;
+      }
+
+      // Acciones secundarias dentro del detalle (editar o desactivar una solicitud pendiente).
+      function accionesDetalle(detalle) {
+        const item = estado.registros.find(r => r.id === detalle.id) || detalle;
+        const caja = $('detalle-acciones');
+        caja.replaceChildren();
+        if (detalle.estado !== 'PENDIENTE') return;
+        const cerrarY = accion => async registro => { HE.cerrarModal($('modal-detalle')); await accion(registro); };
+        if (puede(item, 'horas.propias.eliminar', 'horas.desactivar')) caja.append(botonTexto('Desactivar', 'rechazar', cerrarY(desactivar), item));
+        if (puede(item, 'horas.propias.modificar', 'horas.modificar')) caja.append(botonTexto('Editar', 'neutro', cerrarY(abrirEdicion), item));
+        if (item.puede_resolver) {
+          caja.append(botonTexto('Rechazar', 'rechazar', cerrarY(r => abrirResolucion(r, 'RECHAZADO')), item),
+            botonTexto('Aprobar', 'aprobar', cerrarY(r => abrirResolucion(r, 'APROBADO')), item));
+        }
       }
 
       function celdaColaborador(item) {
@@ -1115,19 +1208,28 @@
       }
 
       // Horas extra con el horario del colaborador a la par, para ver si calzan.
+      // Tabla limpia: solo lo importante. La jornada completa y el motivo largo están en "Ver detalle".
       function celdaHorario(item) {
         const celda = crear('td', { clase: 'horario-celda' }, `${item.hora_inicio} – ${item.hora_fin}`);
-        if (item.jornada) {
-          celda.append(crear('small', { texto: `Jornada ${item.jornada}${item.dias_jornada ? ' · ' + diasJornada(item.dias_jornada) : ''}` }));
-        }
-        const calce = CALCE[item.calce_jornada];
-        if (calce) celda.append(crear('span', { clase: `calce ${calce[1]}`, texto: calce[0] }));
+        if (item.jornada) celda.title = `Jornada ${item.jornada}${item.dias_jornada ? ' · ' + diasJornada(item.dias_jornada) : ''}`;
+        if (item.calce_jornada === 'CHOCA') celda.append(crear('span', { clase: 'calce calce-alerta', texto: 'Choca con su jornada' }));
         return celda;
       }
+      const FECHA_TABLA = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const fechaCorta = iso => iso ? FECHA_TABLA.format(new Date(iso.slice(0, 10) + 'T00:00:00Z')).replace('.', '') : '—';
 
       function celdaMonto(item) {
         if (item.estado === 'RECHAZADO' || item.monto === null) return crear('td', { clase: 'monto', texto: '—' });
         return crear('td', { clase: 'monto' }, formato.dinero(item.monto), item.monto_estimado ? crear('small', { texto: 'estimado' }) : null);
+      }
+
+      // Toda la fila abre el detalle (menos los botones y el nombre, que tienen su propia acción).
+      function filaClic(item, fila) {
+        fila.addEventListener('click', evento => {
+          if (evento.target.closest('button, a, select, input')) return;
+          verDetalle(item).catch(error => mostrarAviso(error.message));
+        });
+        return fila;
       }
 
       function pintarTabla() {
@@ -1136,21 +1238,18 @@
         const inicio = (estado.pagina - 1) * POR_PAGINA;
         const pagina = filas.slice(inicio, inicio + POR_PAGINA);
         if (!pagina.length) {
-          HE.filaVacia(tbody, 9, 'No hay solicitudes con los filtros seleccionados.');
+          HE.filaVacia(tbody, 8, 'No hay solicitudes con los filtros seleccionados.');
         } else {
-          tbody.replaceChildren(...pagina.map(item => crear('tr', {},
+          tbody.replaceChildren(...pagina.map(item => filaClic(item, crear('tr', { clase: 'fila-clic', title: 'Clic para ver el detalle' },
             crear('td', {}, celdaColaborador(item)),
-            crear('td', { texto: formato.fecha(item.fecha) }),
+            crear('td', { clase: 'fecha-celda', texto: fechaCorta(item.fecha) }),
             celdaHorario(item),
-            crear('td', { clase: 'horas', texto: formato.horas(item.horas) }),
-            crear('td', { texto: formato.tipo(item.tipo, item.es_feriado) }),
-            crear('td', { clase: 'motivo-celda' }, item.categoria || '—', crear('small', { texto: item.motivo || '' })),
-            crear('td', {}, HE.insignia(item.estado),
-              item.estado === 'PENDIENTE' && esPropio(item)
-                ? crear('small', { texto: 'Solicitud propia: requiere otro aprobador.' }) : null),
+            crear('td', { clase: 'horas' }, formato.horas(item.horas), crear('small', { texto: formato.tipo(item.tipo, item.es_feriado) })),
+            crear('td', { clase: 'motivo-celda', title: item.motivo || '' }, item.categoria || '—'),
+            crear('td', { title: item.estado === 'PENDIENTE' && esPropio(item) ? 'Es su propia solicitud: la aprueba otra persona.' : '' }, HE.insignia(item.estado)),
             celdaMonto(item),
             crear('td', {}, accionesDe(item))
-          )));
+          ))));
         }
         HE.paginar($('paginacion'), filas.length, POR_PAGINA, estado.pagina, numero => {
           estado.pagina = numero;
@@ -1387,18 +1486,31 @@
 
       async function verDetalle(item) {
         const detalle = await HE.api(`/registros/${item.id}`);
-        const filas = filasResumen(detalle);
-        filas.push(['Estado', formato.estado(detalle.estado)], ['Registrado', formato.fechaHora(detalle.fecha_registro)]);
-        if (detalle.estado !== 'PENDIENTE') {
-          filas.push(['Revisado por', detalle.resuelto_por || '—'],
-            ['Fecha de revisión', formato.fechaHora(detalle.fecha_resolucion)],
-            ['Observación', detalle.observacion_resolucion || '—']);
+        $('detalle-estado').replaceChildren(HE.insignia(detalle.estado));
+        $('detalle-nombre').textContent = detalle.colaborador;
+        $('detalle-registro').textContent = `Solicitud registrada · ${formato.fechaHora(detalle.fecha_registro)}`;
+        const pares = [
+          ['Fecha', formato.fecha(detalle.fecha)],
+          ['Horario solicitado', `${detalle.hora_inicio} – ${detalle.hora_fin}`],
+          ['Horas', formato.horas(detalle.horas)],
+          ['Tipo', formato.tipo(detalle.tipo, detalle.es_feriado)],
+          ['Su jornada', detalle.jornada ? `${detalle.jornada}${detalle.dias_jornada ? ' · ' + diasJornada(detalle.dias_jornada) : ''}` : 'Sin horario asignado']
+        ];
+        $('contenido-detalle').replaceChildren(...pares.map(([titulo, valor]) => crear('div', {}, crear('dt', { texto: titulo }), crear('dd', { texto: valor }))));
+        $('detalle-motivo').textContent = [detalle.categoria, detalle.motivo].filter(Boolean).join(': ') || '—';
+        $('detalle-obs-bloque').hidden = !detalle.observaciones;
+        $('detalle-obs').textContent = detalle.observaciones || '';
+        const revisada = detalle.estado !== 'PENDIENTE';
+        $('detalle-revision').hidden = !revisada;
+        if (revisada) {
+          $('detalle-revision-texto').textContent = `${formato.estado(detalle.estado)} por ${detalle.resuelto_por || '—'} el ${formato.fechaHora(detalle.fecha_resolucion)}` +
+            (detalle.observacion_resolucion ? `. ${detalle.observacion_resolucion}` : '.');
         }
-        pintarLista($('contenido-detalle'), filas);
         pintarCalculo($('calculo-detalle'), detalle);
         const enlace = $('enlace-comprobante');
         enlace.hidden = !(detalle.estado === 'APROBADO' && puede(detalle, 'horas.propias.exportar', 'horas.reportar'));
         enlace.href = `horas-extra-comprobante.html?id=${detalle.id}`;
+        accionesDetalle(detalle);
         HE.abrirModal($('modal-detalle'));
       }
 

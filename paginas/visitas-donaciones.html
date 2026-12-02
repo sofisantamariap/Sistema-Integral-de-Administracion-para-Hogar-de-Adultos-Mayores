@@ -180,19 +180,36 @@
     .anuncio.con-foto { grid-template-columns: 1fr; padding: 0; overflow: hidden; gap: 0; }
     .anuncio.con-foto .anuncio-icono { display: none; }
     .anuncio.con-foto .anuncio-cuerpo { padding: 18px 20px 20px; }
-    .anuncio-foto { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; display: block; background: #eef3f7; }
-    #lista-g-avisos .anuncio-foto { aspect-ratio: 16 / 6; }
-    #avisos-publicados .anuncio.con-foto { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: stretch; }
-    #avisos-publicados .anuncio.con-foto .anuncio-foto { aspect-ratio: auto; height: 100%; min-height: 220px; max-height: 320px; }
+    .anuncio-foto { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #eef3f7; }
+    #avisos-publicados .anuncio.con-foto { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+    #avisos-publicados .anuncio.con-foto .anuncio-foto { aspect-ratio: 16 / 9; height: auto; }
     #avisos-publicados .anuncio.con-foto .anuncio-cuerpo { padding: 26px 28px; align-content: center; }
     #avisos-publicados .anuncio.con-foto h3 { font-size: 1.3rem; }
     #avisos-publicados .anuncio.con-foto .anuncio-cuerpo > p { font-size: 1.02rem; color: #3c5566; }
-    @media (max-width: 800px) { #avisos-publicados .anuncio.con-foto { grid-template-columns: 1fr; } #avisos-publicados .anuncio.con-foto .anuncio-foto { min-height: 0; aspect-ratio: 16 / 9; } }
+    @media (max-width: 800px) { #avisos-publicados .anuncio.con-foto { grid-template-columns: 1fr; } }
+    .avisos-anteriores { margin-top: 6px; border-top: 1px solid #DCE6EE; padding-top: 12px; }
+    .avisos-anteriores summary { cursor: pointer; font-weight: 700; color: #567C8D; padding: 8px 0; list-style: none; display: flex; align-items: center; gap: 8px; }
+    .avisos-anteriores summary::-webkit-details-marker { display: none; }
+    .avisos-anteriores summary::before { content: '›'; font-size: 1.3rem; line-height: 1; transition: transform .2s; }
+    .avisos-anteriores[open] summary::before { transform: rotate(90deg); }
+    .avisos-anteriores .lista { margin-top: 10px; }
+    .avisos-anteriores .anuncio.con-foto { grid-template-columns: 160px minmax(0, 1fr); align-items: center; }
+    .avisos-anteriores .anuncio-foto { height: 100%; }
+    .recorte-foto { width: min(640px, 94vw); border: 0; border-radius: 20px; padding: 22px; box-shadow: 0 20px 60px rgba(47,65,86,.25); }
+    .recorte-foto::backdrop { background: rgba(47,65,86,.45); }
+    .recorte-foto h2 { margin: 0 0 4px; color: #2F4156; font-size: 1.15rem; }
+    .recorte-foto p { margin: 0 0 14px; color: #567C8D; font-size: .9rem; }
+    .recorte-marco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #EEF3F7; cursor: grab; touch-action: none; }
+    .recorte-marco:active { cursor: grabbing; }
+    .recorte-marco img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; }
+    .recorte-zoom { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: #567C8D; font-size: .85rem; font-weight: 600; }
+    .recorte-zoom input { flex: 1; accent-color: #2F4156; }
+    .recorte-botones { display: flex; justify-content: flex-end; gap: 10px; }
     .etiqueta-foto { font-weight: 700; font-size: .85rem; color: #2F4156; }
     .foto-aviso { display: grid; place-items: center; min-height: 130px; border: 2px dashed #C8D9E6; border-radius: 16px; background: #F8FBFD;
       color: #567C8D; text-align: center; cursor: pointer; overflow: hidden; padding: 0; margin-top: 6px; }
     .foto-aviso:hover { border-color: #567C8D; }
-    .foto-aviso img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
+    .foto-aviso img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
     #av-foto-texto { background: #fff; border: 1px solid #C8D9E6; border-radius: 999px; padding: 8px 18px; font-weight: 700; color: #2F4156; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .anuncio-estado { padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; }
@@ -415,6 +432,16 @@
           </article>
         </section>
       </main>
+      <dialog class="recorte-foto" id="recorte-foto" aria-labelledby="recorte-titulo">
+        <h2 id="recorte-titulo">Acomodar la foto</h2>
+        <p>Arrastre la foto para moverla y use la barra para acercarla. Así la verán los visitantes.</p>
+        <div class="recorte-marco" id="recorte-marco"><img id="recorte-img" alt="" draggable="false"></div>
+        <label class="recorte-zoom">Alejar <input type="range" id="recorte-zoom" min="1" max="3" step="0.01" value="1"> Acercar</label>
+        <div class="recorte-botones">
+          <button type="button" class="btn secundario" id="recorte-cancelar">Cancelar</button>
+          <button type="button" class="btn" id="recorte-usar">Usar esta foto</button>
+        </div>
+      </dialog>
     </div>
   </div>
 
@@ -808,23 +835,58 @@
           crear('div', { clase: 'anuncio-cuerpo' }, cabecera, crear('p', { texto: a.mensaje }), pie));
       }
 
-      // Foto del aviso: se reduce en el navegador (máx. 1280 px, JPG) para que suba rápido.
+      // Foto del aviso: se abre una ventana para acomodarla (arrastrar y acercar) dentro del mismo
+      // marco 16:9 con el que la ven los visitantes. Se guarda recortada (1280 × 720, JPG).
+      const ANCHO_FOTO = 1280, ALTO_FOTO = 720;
       function leerFoto(archivo) {
         return new Promise((resolver, rechazar) => {
           if (!archivo) return resolver(null);
           if (!/^image\/(jpeg|png)$/.test(archivo.type)) return rechazar(new Error('Elija una foto JPG o PNG.'));
           const url = URL.createObjectURL(archivo);
           const img = new Image();
-          img.onload = () => {
-            const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
-            const lienzo = document.createElement('canvas');
-            lienzo.width = Math.round(img.width * escala); lienzo.height = Math.round(img.height * escala);
-            lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-            URL.revokeObjectURL(url);
-            resolver(lienzo.toDataURL('image/jpeg', 0.82));
-          };
+          img.onload = () => acomodarFoto(img).then(dato => { URL.revokeObjectURL(url); resolver(dato); });
           img.onerror = () => { URL.revokeObjectURL(url); rechazar(new Error('No se pudo abrir esa foto.')); };
           img.src = url;
+        });
+      }
+
+      function acomodarFoto(img) {
+        return new Promise(resolver => {
+          const ventana = $('recorte-foto'), marco = $('recorte-marco'), vista = $('recorte-img'), zoom = $('recorte-zoom');
+          vista.src = img.src;
+          zoom.value = '1';
+          ventana.showModal();
+          const W = marco.clientWidth, H = marco.clientHeight;
+          const base = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+          let escala = base, x = 0, y = 0;
+          const limitar = () => {
+            const dw = img.naturalWidth * escala, dh = img.naturalHeight * escala;
+            x = Math.min(0, Math.max(W - dw, x)); y = Math.min(0, Math.max(H - dh, y));
+            vista.style.width = dw + 'px'; vista.style.height = dh + 'px';
+            vista.style.transform = `translate(${x}px, ${y}px)`;
+          };
+          const centrar = nueva => {  // acercar sin perder el centro de lo que se ve
+            const cx = (W / 2 - x) / escala, cy = (H / 2 - y) / escala;
+            escala = nueva; x = W / 2 - cx * escala; y = H / 2 - cy * escala; limitar();
+          };
+          x = (W - img.naturalWidth * escala) / 2; y = (H - img.naturalHeight * escala) / 2; limitar();
+          let arrastre = null;
+          marco.onpointerdown = e => { arrastre = { px: e.clientX, py: e.clientY, x, y }; marco.setPointerCapture(e.pointerId); };
+          marco.onpointermove = e => { if (!arrastre) return; x = arrastre.x + e.clientX - arrastre.px; y = arrastre.y + e.clientY - arrastre.py; limitar(); };
+          marco.onpointerup = marco.onpointercancel = () => { arrastre = null; };
+          zoom.oninput = () => centrar(base * Number(zoom.value));
+          marco.onwheel = e => { e.preventDefault(); zoom.value = Math.min(3, Math.max(1, Number(zoom.value) - e.deltaY / 500)); centrar(base * Number(zoom.value)); };
+          const cerrar = dato => { ventana.close(); $('recorte-usar').onclick = $('recorte-cancelar').onclick = ventana.oncancel = null; resolver(dato); };
+          $('recorte-cancelar').onclick = () => cerrar(null);
+          ventana.oncancel = e => { e.preventDefault(); cerrar(null); };
+          $('recorte-usar').onclick = () => {
+            const lienzo = document.createElement('canvas');
+            lienzo.width = ANCHO_FOTO; lienzo.height = ALTO_FOTO;
+            const ctx = lienzo.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ANCHO_FOTO, ALTO_FOTO);
+            ctx.drawImage(img, -x / escala, -y / escala, W / escala, H / escala, 0, 0, ANCHO_FOTO, ALTO_FOTO);
+            cerrar(lienzo.toDataURL('image/jpeg', 0.85));
+          };
         });
       }
       let fotoAviso = null;
@@ -860,8 +922,12 @@
         if (!$('av-hasta').value) $('av-hasta').value = estado.s.hoy;
         const { items } = await api('/gestion/avisos');
         const lista = $('lista-g-avisos');
-        if (!items.length) { lista.replaceChildren(vacio('Todavía no hay avisos.')); return; }
-        lista.replaceChildren(...items.map(a => {
+        // Arriba solo los avisos que los visitantes están viendo; los retirados y finalizados
+        // quedan guardados en un cuadro aparte que se abre solo si se necesita.
+        const esVigente = a => a.estado === 'PUBLICADO' && a.hasta >= estado.s.hoy;
+        const anteriores = items.filter(a => !esVigente(a));
+        const abierto = $('avisos-anteriores')?.open || false;
+        const tarjetas = items.map(a => {
           const vigente = a.estado === 'PUBLICADO' && a.hasta >= estado.s.hoy;
           let quitar = null;
           if (vigente) {
@@ -886,7 +952,19 @@
             acciones = crear('div', { clase: 'anuncio-acciones' }, foto, quitar);
           }
           return tarjetaAnuncio(a, { estado: estadoTexto, claseEstado: estadoTexto.toLowerCase(), autor: a.autor, accion: acciones, apagado: !vigente });
-        }));
+        });
+        const actuales = tarjetas.filter((_, i) => esVigente(items[i]));
+        const viejas = tarjetas.filter((_, i) => !esVigente(items[i]));
+        const contenido = actuales.length ? actuales : [vacio('No hay avisos publicados en este momento.')];
+        if (anteriores.length) {
+          const caja = crear('details', { clase: 'avisos-anteriores' },
+            crear('summary', { texto: `Avisos retirados o finalizados (${anteriores.length})` }),
+            crear('div', { clase: 'lista' }, ...viejas));
+          caja.id = 'avisos-anteriores';
+          caja.open = abierto;
+          contenido.push(caja);
+        }
+        lista.replaceChildren(...contenido);
       }
 
       async function publicarAviso(ev) {

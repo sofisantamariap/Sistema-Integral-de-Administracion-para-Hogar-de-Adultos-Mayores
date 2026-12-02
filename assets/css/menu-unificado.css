@@ -734,12 +734,12 @@ body:has(.fm-sidebar) main :is(.btn-primary, .btn-principal, .btn-guardar, .btn,
 body:has(.fm-sidebar) dialog :is(.btn-primary, .btn, .btn-secundario, .accion) {
   border-radius: 999px !important;
 }
-body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary) {
+body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary):not(.principal, .aprobar, .peligro, .rechazar) {
   background: var(--fm-tinte-azul) !important;
   color: var(--fm-azul) !important;
   border: 1px solid transparent !important;
 }
-body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary):hover { background: var(--fm-celeste) !important; }
+body:has(.fm-sidebar) main :is(.accion, .btn-secundario, .btn.secundario, button.secondary):not(.principal, .aprobar, .peligro, .rechazar):hover { background: var(--fm-celeste) !important; }
 
 /* Campos: fondo tenue que se aclara al escribir */
 body:has(.fm-sidebar) main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {

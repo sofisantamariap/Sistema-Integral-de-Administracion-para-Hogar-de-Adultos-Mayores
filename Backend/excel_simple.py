@@ -103,3 +103,19 @@ def escribir_xlsx(ruta, hojas):
         z.writestr('xl/styles.xml', estilos)
         for i, (_, encabezados, filas) in enumerate(hojas, start=1):
             z.writestr(f'xl/worksheets/sheet{i}.xml', _hoja(encabezados, filas))
+
+
+def xlsx_bytes(hojas):
+    """Igual que escribir_xlsx, pero devuelve el archivo en memoria (para descargarlo desde la API)."""
+    from io import BytesIO
+    memoria = BytesIO()
+    escribir_xlsx(memoria, hojas)
+    return memoria.getvalue()
+
+
+def respuesta_xlsx(nombre_archivo, hojas):
+    """Respuesta Flask que descarga el libro de Excel con el nombre indicado."""
+    from flask import Response
+    tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    return Response(xlsx_bytes(hojas), mimetype=tipo,
+                    headers={'Content-Disposition': f'attachment; filename="{nombre_archivo}"'})

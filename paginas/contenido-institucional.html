@@ -71,6 +71,60 @@
     .ubicacion-texto p { margin: 0; color: #567C8D; }
     .ubicacion-boton { align-self: flex-start; margin-top: 8px; background: #2F4156; color: #fff; border-radius: 999px; padding: 10px 18px; font-weight: 600; }
     @media (max-width: 800px) { .ubicacion-enlace { grid-template-columns: 1fr; } }
+
+    /* Administración de la página web */
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    [hidden] { display:none !important; }
+    select { width:100%; border:1px solid rgba(86,124,141,0.28); border-radius:12px; padding:11px 12px; font:inherit; background:#fbfdff; color:var(--texto-principal); }
+    button { font:inherit; }
+    .btn-primary:disabled { opacity:.6; cursor:wait; }
+    .btn-secundario { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 16px; border-radius:14px; border:1px solid rgba(86,124,141,0.3); background:var(--blanco); color:var(--azul-oscuro); font-weight:700; cursor:pointer; }
+    .btn-secundario:hover { background:#eef4f8; }
+    .btn-texto { background:none; border:0; padding:6px 0; color:#a53b3b; font-weight:700; cursor:pointer; }
+    .aviso { padding:13px 16px; border-radius:12px; margin-bottom:16px; background:#e9f8ef; color:#2a7b52; font-weight:600; }
+    .aviso.error { background:#fff1f1; color:#a53b3b; }
+    .pestanas { display:flex; gap:4px; flex-wrap:wrap; margin:0 0 18px; border-bottom:1px solid rgba(86,124,141,0.2); }
+    .pestanas button { padding:11px 16px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--texto-secundario); font-weight:700; cursor:pointer; display:inline-flex; gap:8px; align-items:center; }
+    .pestanas button[aria-selected="true"] { color:var(--azul-oscuro); border-bottom-color:var(--azul-oscuro); }
+    .contador { min-width:22px; padding:1px 7px; border-radius:999px; background:#f56c5d; color:#fff; font-size:.75rem; }
+    .panel { max-width:980px; }
+    .fila-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .acciones-form { display:flex; justify-content:flex-end; margin-top:6px; }
+    .card-titulo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .card-titulo h2 { margin:0 0 4px; }
+    .ayuda { margin:0; color:var(--texto-secundario); font-size:.84rem; }
+    .segmento-estado { display:flex; gap:8px; margin-bottom:14px; }
+    .chip { padding:8px 14px; border-radius:999px; border:1px solid rgba(86,124,141,0.3); background:var(--blanco); color:var(--azul-oscuro); font-weight:600; font-size:.86rem; cursor:pointer; }
+    .chip[aria-pressed="true"] { background:var(--azul-oscuro); color:var(--blanco); border-color:var(--azul-oscuro); }
+    .lista-items, .lista-mensajes { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+    .item { display:grid; grid-template-columns:84px 1fr auto; gap:14px; align-items:center; padding:12px; border:1px solid rgba(86,124,141,0.16); border-radius:14px; background:#fbfdff; }
+    .item img, .item .sin-foto { width:84px; height:64px; border-radius:10px; object-fit:cover; background:linear-gradient(145deg, #dceaf4, #eff6f9); display:grid; place-items:center; color:var(--texto-secundario); font-size:.72rem; font-weight:700; }
+    .item strong { display:block; }
+    .item span { color:var(--texto-secundario); font-size:.84rem; }
+    .item .texto-corto { display:block; margin-top:4px; color:#3e5268; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .item-acciones { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .btn-tabla { padding:8px 12px; border:0; border-radius:9px; background:#e3edf3; color:var(--azul-oscuro); font-size:.84rem; font-weight:700; cursor:pointer; }
+    .btn-tabla:hover { background:#d4e3ec; }
+    .btn-tabla.peligro { background:#fff1f1; color:#a53b3b; }
+    .mensaje { padding:16px; border:1px solid rgba(86,124,141,0.16); border-radius:14px; background:#fbfdff; }
+    .mensaje-cabecera { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+    .mensaje-cabecera span { color:var(--texto-secundario); font-size:.84rem; }
+    .mensaje p { margin:0 0 10px; white-space:pre-line; }
+    .mensaje .datos { display:flex; gap:14px; flex-wrap:wrap; font-size:.88rem; margin-bottom:10px; }
+    .mensaje .datos a { color:var(--azul-acero); font-weight:700; }
+    .vacio { padding:26px; text-align:center; color:var(--texto-secundario); border:1px dashed rgba(86,124,141,0.3); border-radius:14px; }
+    dialog.dialogo { width:min(640px, calc(100vw - 32px)); border:0; border-radius:18px; padding:0; box-shadow:0 24px 60px rgba(28,40,58,.25); color:var(--azul-oscuro); }
+    dialog::backdrop { background:rgba(28,46,73,.45); }
+    .dialogo-cabecera { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid #eef3f6; }
+    .dialogo-cabecera h2 { margin:0; font-size:1.15rem; }
+    #form-item { padding:18px 22px 22px; }
+    .dialogo-acciones { display:flex; justify-content:flex-end; gap:10px; margin-top:8px; }
+    .etiqueta-campo { font-size:0.82rem; color:var(--texto-secundario); font-weight:700; }
+    .foto-zona { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+    .foto-zona img { width:140px; height:100px; object-fit:cover; border-radius:12px; }
+    .foto-zona label.btn-secundario { width:auto; font-size:.9rem; color:var(--azul-oscuro); }
+    .error-form { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:#fff1f1; color:#a53b3b; font-size:.88rem; }
+    @media (max-width:700px) { .fila-2 { grid-template-columns:1fr; } .item { grid-template-columns:64px 1fr; } .item-acciones { grid-column:1 / -1; justify-content:flex-start; } .panel-principal { padding:18px 16px; } }
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
 </head>
@@ -107,76 +161,128 @@
         <section class="encabezado">
           <div>
             <h1>Página institucional</h1>
-            <p>Publicaciones, contacto y ubicación de la Fundación.</p>
+            <p>Lo que se publica aquí aparece en la página web pública de la Fundación.</p>
           </div>
-          <button class="btn-primary" type="button">Nueva publicación</button>
+          <a class="btn-secundario" href="/fundacion" target="_blank" rel="noopener">Ver página pública</a>
         </section>
 
-        <section class="grid-3">
-          <div class="card">
-            <h2>Noticias y publicaciones</h2>
-            <div class="publicacion"><p>No hay publicaciones cargadas.</p></div>
-          </div>
+        <div id="aviso" class="aviso" role="status" hidden></div>
 
-          <div class="card">
-            <h2>Información de contacto</h2>
-            <div class="campo"><label for="c-direccion">Dirección</label><input type="text" id="c-direccion" /></div>
-            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input type="url" id="c-mapa" /></div>
-            <div class="campo"><label>Teléfono</label><input type="text" /></div>
-            <div class="campo"><label>Email</label><input type="text" /></div>
-            <div class="campo"><label>Horario de atención</label><input type="text" /></div>
-          </div>
+        <nav class="pestanas" role="tablist" aria-label="Secciones de la página web" id="pestanas"></nav>
 
-          <div class="card">
-            <h2>Banners e imágenes</h2>
-            <div class="campo"><label>Título del banner</label><input type="text" /></div>
-            <div class="campo"><label>Texto principal</label><textarea></textarea></div>
-            <div class="campo"><label>Archivo</label><input type="text" /></div>
-          </div>
-        </section>
-
-        <section class="card ubicacion" aria-labelledby="titulo-ubicacion">
-          <a class="ubicacion-enlace" id="ubicacion-enlace" target="_blank" rel="noopener noreferrer"
-             href="https://www.google.com/maps/search/?api=1&query=Santo+Domingo+de+Heredia+Costa+Rica">
-            <img src="../assets/img/fondo-login.jpeg" alt="Instalaciones de la Fundación María">
-            <div class="ubicacion-texto">
-              <h2 id="titulo-ubicacion">Visítenos</h2>
-              <p id="ubicacion-direccion">Santo Domingo de Heredia, Costa Rica</p>
-              <span class="ubicacion-boton">Ver en Google Maps ↗</span>
+        <section class="card panel" id="panel-institucional" hidden>
+          <h2>Información institucional</h2>
+          <form class="form-seccion" data-seccion="institucional">
+            <div class="campo"><label for="i-lema">Lema</label><input id="i-lema" name="lema" maxlength="150"></div>
+            <div class="campo"><label for="i-quienes">Quiénes somos</label><textarea id="i-quienes" name="quienes_somos" maxlength="2000" rows="5"></textarea></div>
+            <div class="fila-2">
+              <div class="campo"><label for="i-mision">Misión</label><textarea id="i-mision" name="mision" maxlength="1000"></textarea></div>
+              <div class="campo"><label for="i-vision">Visión</label><textarea id="i-vision" name="vision" maxlength="1000"></textarea></div>
             </div>
-          </a>
+            <div class="campo"><label for="i-valores">Valores</label><textarea id="i-valores" name="valores" maxlength="1000" placeholder="Escriba un valor por línea"></textarea></div>
+            <div class="campo"><label for="i-historia">Historia</label><textarea id="i-historia" name="historia" maxlength="3000" rows="6"></textarea></div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar información</button></div>
+          </form>
         </section>
+
+        <section class="card panel" id="panel-contacto" hidden>
+          <h2>Contacto y ubicación</h2>
+          <form class="form-seccion" data-seccion="contacto">
+            <div class="campo"><label for="c-direccion">Dirección</label><input id="c-direccion" name="direccion" maxlength="250"></div>
+            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input id="c-mapa" name="mapa" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/..."></div>
+            <div class="fila-2">
+              <div class="campo"><label for="c-telefono">Teléfono</label><input id="c-telefono" name="telefono" maxlength="40"></div>
+              <div class="campo"><label for="c-whatsapp">WhatsApp</label><input id="c-whatsapp" name="whatsapp" maxlength="40"></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="c-correo">Correo</label><input id="c-correo" name="correo" type="email" maxlength="150"></div>
+              <div class="campo"><label for="c-horario">Horario de atención</label><input id="c-horario" name="horario" maxlength="200" placeholder="Lunes a viernes, 8:00 a. m. a 4:00 p. m."></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="c-facebook">Facebook (opcional)</label><input id="c-facebook" name="facebook" type="url" maxlength="300" placeholder="https://facebook.com/..."></div>
+              <div class="campo"><label for="c-instagram">Instagram (opcional)</label><input id="c-instagram" name="instagram" type="url" maxlength="300" placeholder="https://instagram.com/..."></div>
+            </div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar contacto</button></div>
+          </form>
+        </section>
+
+        <section class="card panel" id="panel-donar" hidden>
+          <h2>Información para donar</h2>
+          <form class="form-seccion" data-seccion="donar">
+            <div class="campo"><label for="d-texto">Texto de invitación</label><textarea id="d-texto" name="texto" maxlength="1500"></textarea></div>
+            <div class="fila-2">
+              <div class="campo"><label for="d-sinpe">Número SINPE Móvil</label><input id="d-sinpe" name="sinpe" maxlength="40"></div>
+              <div class="campo"><label for="d-sinpe-nombre">SINPE a nombre de</label><input id="d-sinpe-nombre" name="sinpe_nombre" maxlength="120"></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="d-banco">Banco</label><input id="d-banco" name="banco" maxlength="80"></div>
+              <div class="campo"><label for="d-iban">Cuenta IBAN</label><input id="d-iban" name="cuenta_iban" maxlength="40"></div>
+            </div>
+            <div class="fila-2">
+              <div class="campo"><label for="d-titular">Titular de la cuenta</label><input id="d-titular" name="titular" maxlength="120"></div>
+              <div class="campo"><label for="d-cedula">Cédula jurídica</label><input id="d-cedula" name="cedula_juridica" maxlength="30"></div>
+            </div>
+            <div class="campo"><label for="d-especie">Qué se recibe en especie</label><textarea id="d-especie" name="especie" maxlength="1500" placeholder="Ejemplo: pañales para adulto, leche, artículos de limpieza"></textarea></div>
+            <div class="acciones-form"><button class="btn-primary" type="submit">Guardar información para donar</button></div>
+          </form>
+        </section>
+
+        <section class="card panel" id="panel-items" hidden>
+          <div class="card-titulo">
+            <div><h2 id="items-titulo">Publicaciones</h2><p class="ayuda" id="items-ayuda"></p></div>
+            <button class="btn-primary" type="button" id="nuevo-item">Agregar</button>
+          </div>
+          <div class="segmento-estado" role="group" aria-label="Mostrar">
+            <button type="button" class="chip" data-estado="ACTIVO" aria-pressed="true">Publicadas</button>
+            <button type="button" class="chip" data-estado="INACTIVO" aria-pressed="false">Ocultas</button>
+          </div>
+          <ul class="lista-items" id="lista-items"></ul>
+        </section>
+
+        <section class="card panel" id="panel-mensajes" hidden>
+          <div class="card-titulo">
+            <h2>Mensajes recibidos</h2>
+            <div class="segmento-estado" role="group" aria-label="Mostrar mensajes">
+              <button type="button" class="chip" data-mensajes="NUEVA" aria-pressed="true">Por atender</button>
+              <button type="button" class="chip" data-mensajes="ATENDIDA" aria-pressed="false">Atendidos</button>
+            </div>
+          </div>
+          <ul class="lista-mensajes" id="lista-mensajes"></ul>
+        </section>
+
+        <dialog id="dialogo-item" class="dialogo">
+          <div class="dialogo-cabecera"><h2 id="dialogo-item-titulo">Agregar</h2><button type="button" class="btn-secundario" id="cerrar-item">Cerrar</button></div>
+          <form id="form-item" novalidate>
+            <div class="campo"><label for="it-titulo" id="it-titulo-label">Título</label><input id="it-titulo" name="titulo" maxlength="150"></div>
+            <div class="campo" id="campo-texto"><label for="it-texto" id="it-texto-label">Texto</label><textarea id="it-texto" name="texto" maxlength="4000" rows="6"></textarea></div>
+            <div class="fila-2">
+              <div class="campo" id="campo-fecha"><label for="it-fecha">Fecha de publicación</label><input id="it-fecha" name="fecha_publicacion" type="date"></div>
+              <div class="campo"><label for="it-orden">Orden (menor aparece primero)</label><input id="it-orden" name="orden" type="number" min="0" max="9999" value="0"></div>
+            </div>
+            <div class="campo">
+              <span class="etiqueta-campo" id="it-foto-label">Foto (opcional)</span>
+              <div class="foto-zona">
+                <img id="it-vista" alt="" hidden>
+                <div>
+                  <label class="btn-secundario" for="it-imagen">Elegir foto</label>
+                  <input id="it-imagen" type="file" accept="image/jpeg,image/png" class="sr-only">
+                  <button type="button" class="btn-texto" id="it-quitar" hidden>Quitar foto</button>
+                  <p class="ayuda">JPG o PNG. Se ajusta el tamaño automáticamente.</p>
+                </div>
+              </div>
+            </div>
+            <p id="error-item" class="error-form" role="alert" hidden></p>
+            <div class="dialogo-acciones">
+              <button type="button" class="btn-secundario" id="cancelar-item">Cancelar</button>
+              <button class="btn-primary" id="guardar-item">Guardar</button>
+            </div>
+          </form>
+        </dialog>
       </main>
     </div>
   </div>
 
-  <script>
-    // Ubicación: la foto y el botón abren Google Maps. Si se pega el enlace exacto de Google Maps
-    // se usa ese; si no, se busca la dirección escrita.
-    (() => {
-      const direccion = document.getElementById('c-direccion');
-      const mapa = document.getElementById('c-mapa');
-      const enlace = document.getElementById('ubicacion-enlace');
-      const texto = document.getElementById('ubicacion-direccion');
-      const POR_DEFECTO = 'Santo Domingo de Heredia, Costa Rica';
-      const leer = clave => { try { return localStorage.getItem(clave) || ''; } catch (e) { return ''; } };
-      const guardar = (clave, valor) => { try { localStorage.setItem(clave, valor); } catch (e) { /* sin almacenamiento */ } };
-      direccion.value = leer('fm-direccion');
-      mapa.value = leer('fm-mapa');
-      const actualizar = () => {
-        const dir = direccion.value.trim() || POR_DEFECTO;
-        const link = mapa.value.trim();
-        const valido = /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(link);
-        enlace.href = valido ? link : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Fundación María, ' + dir);
-        texto.textContent = dir;
-        guardar('fm-direccion', direccion.value.trim());
-        guardar('fm-mapa', valido ? link : '');
-      };
-      direccion.addEventListener('input', actualizar);
-      mapa.addEventListener('input', actualizar);
-      actualizar();
-    })();
-  </script>
+  <script defer src="/assets/js/contenido-institucional.js"></script>
   <script defer src="/assets/js/app.js"></script>
 <script src="../assets/js/menu-unificado.js"></script>
 </body>

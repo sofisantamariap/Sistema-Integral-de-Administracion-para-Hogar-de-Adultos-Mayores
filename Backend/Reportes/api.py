@@ -172,6 +172,138 @@ def detalle_donaciones():
     return jsonify(items=items)
 
 
+ESTADOS_ASISTENCIA = ('PUNTUAL', 'TARDANZA', 'AUSENCIA', 'JUSTIFICADA')
+NOMBRE_ESTADO = {'PUNTUAL': 'Puntual', 'TARDANZA': 'Tardanza', 'AUSENCIA': 'Ausencia', 'JUSTIFICADA': 'Justificada'}
+
+
+def _dia(valor):
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    return date.fromisoformat(str(valor)[:10]) if valor else None
+
+
+def _hora(valor):
+    if isinstance(valor, datetime):
+        return valor.strftime('%H:%M')
+    texto = str(valor or '')
+    return texto[11:16] if len(texto) >= 16 else texto[:5]
+
+
+def sin_tildes(texto):
+    """Para ordenar alfabéticamente en español (Álvaro antes que Berta)."""
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFD', (texto or '').lower()) if unicodedata.category(c) != 'Mn')
+
+
+def asistencia_del_mes(cur, desde, hasta):
+    filas = rows(cur, """SELECT a.fecha, a.hora_entrada, a.hora_salida, a.estado_asistencia, a.observaciones,
+            c.id_colaborador, c.nombre_completo, c.puesto
+        FROM asistencia a JOIN colaboradores c ON c.id_colaborador = a.id_colaborador
+        WHERE a.fecha >= :desde AND a.fecha < :hasta ORDER BY a.fecha, c.nombre_completo""", desde=desde, hasta=hasta)
+    personas = {}
+    for f in filas:
+        p = personas.setdefault(int(f['id_colaborador']), {
+            'colaborador': f['nombre_completo'], 'puesto': f['puesto'] or '', 'dias': 0,
+            **{e.lower(): 0 for e in ESTADOS_ASISTENCIA}})
+        estado = (f['estado_asistencia'] or '').upper()
+        p['dias'] += 1
+        if estado in ESTADOS_ASISTENCIA:
+            p[estado.lower()] += 1
+    detalle = [{'fecha': _dia(f['fecha']).isoformat(), 'colaborador': f['nombre_completo'], 'puesto': f['puesto'] or '',
+                'entrada': _hora(f['hora_entrada']), 'salida': _hora(f['hora_salida']),
+                'estado': NOMBRE_ESTADO.get((f['estado_asistencia'] or '').upper(), f['estado_asistencia'] or ''),
+                'observaciones': f['observaciones'] or ''} for f in filas]
+    items = sorted(personas.values(), key=lambda p: sin_tildes(p['colaborador']))
+    totales = {e.lower(): sum(p[e.lower()] for p in items) for e in ESTADOS_ASISTENCIA}
+    return {'items': items, 'detalle': detalle, 'totales': totales}
+
+
+def _permitir(actor, area):
+    if not AREAS[area] & actor['permisos']:
+        raise DomainError('No tiene permiso para este reporte.', 403)
+
+
+@bp.get('/asistencia')
+@protected
+def reporte_asistencia():
+    """Resumen mensual de asistencia por colaborador: puntualidad, tardanzas, ausencias y justificaciones."""
+    desde = leer_mes(request.args.get('mes'))
+    hasta = (desde + timedelta(days=32)).replace(day=1)
+    with db() as (cur, actor):
+        _permitir(actor, 'colaboradores')
+        datos = asistencia_del_mes(cur, desde, hasta)
+    datos['mes'] = desde.strftime('%Y-%m')
+    return jsonify(datos)
+
+
+@bp.get('/exportar/<tipo>')
+@protected
+def exportar(tipo):
+    """Descarga el reporte del mes en Excel (.xlsx)."""
+    from excel_simple import respuesta_xlsx
+    desde = leer_mes(request.args.get('mes'))
+    hasta = (desde + timedelta(days=32)).replace(day=1)
+    mes = desde.strftime('%Y-%m')
+    with db() as (cur, actor):
+        if tipo == 'asistencia':
+            _permitir(actor, 'colaboradores')
+            datos = asistencia_del_mes(cur, desde, hasta)
+            hojas = [('Resumen', ['Colaborador', 'Puesto', 'Días registrados', 'Puntual', 'Tardanza', 'Ausencia', 'Justificada'],
+                      [[p['colaborador'], p['puesto'], p['dias'], p['puntual'], p['tardanza'], p['ausencia'], p['justificada']]
+                       for p in datos['items']]),
+                     ('Detalle', ['Fecha', 'Colaborador', 'Puesto', 'Entrada', 'Salida', 'Estado', 'Observaciones'],
+                      [[d['fecha'], d['colaborador'], d['puesto'], d['entrada'], d['salida'], d['estado'], d['observaciones']]
+                       for d in datos['detalle']])]
+        elif tipo == 'horas':
+            _permitir(actor, 'horas')
+            montos = bool({'horas.aprobar', 'personal.sensible'} & actor['permisos'])
+            filas = rows(cur, """SELECT h.fecha, h.hora_inicio, h.hora_fin, h.cantidad_horas, h.tipo_horario, h.es_feriado, h.categoria_motivo,
+                    h.pago_extra, c.nombre_completo, c.puesto
+                FROM horas_extra h JOIN colaboradores c ON c.id_colaborador = h.id_colaborador
+                WHERE h.estado_permiso = 'APROBADO' AND h.fecha >= :desde AND h.fecha < :hasta
+                ORDER BY c.nombre_completo, h.fecha""", desde=desde, hasta=hasta)
+            encabezados = ['Colaborador', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Horas', 'Tipo', 'Motivo']
+            if montos:
+                encabezados.append('Monto (CRC)')
+            datos_filas = []
+            for f in filas:
+                fila = [f['nombre_completo'], f['puesto'] or '', _dia(f['fecha']).isoformat(), _hora(f['hora_inicio']),
+                        _hora(f['hora_fin']), numero(f['cantidad_horas']),
+                        ('Feriado' if f['es_feriado'] in (1, '1', 'S', True) else (f['tipo_horario'] or '').capitalize()),
+                        f['categoria_motivo'] or '']
+                if montos:
+                    fila.append(numero(f['pago_extra']))
+                datos_filas.append(fila)
+            hojas = [('Horas extra aprobadas', encabezados, datos_filas)]
+        elif tipo == 'donaciones':
+            _permitir(actor, 'donaciones')
+            filas = rows(cur, """SELECT fecha, donante, tipo, monto, metodo, descripcion FROM fm_donaciones
+                WHERE estado = 'ACTIVA' AND fecha >= :desde AND fecha < :hasta ORDER BY fecha, id_donacion""",
+                         desde=desde, hasta=hasta)
+            hojas = [('Donaciones', ['Fecha', 'Donante', 'Tipo', 'Monto (CRC)', 'Método', 'Descripción'],
+                      [[_dia(f['fecha']).isoformat(), f['donante'], 'Dinero' if f['tipo'] == 'MONETARIA' else 'En especie',
+                        numero(f['monto']) if f['monto'] is not None else '', f['metodo'],
+                        (f['descripcion'].read() if hasattr(f['descripcion'], 'read') else f['descripcion']) or '']
+                       for f in filas])]
+        elif tipo == 'residentes':
+            _permitir(actor, 'residentes')
+            filas = rows(cur, """SELECT nombre_completo, identificacion, fecha_nacimiento, edad, genero, estado_civil,
+                    tipo_sangre, telefono, estado, habitacion FROM adultos_mayores ORDER BY nombre_completo""")
+            hojas = [('Residentes', ['Nombre', 'Cédula', 'Fecha de nacimiento', 'Edad', 'Género', 'Estado civil',
+                                     'Tipo de sangre', 'Teléfono', 'Estado', 'Habitación'],
+                      [[f['nombre_completo'], f['identificacion'] or '',
+                        _dia(f['fecha_nacimiento']).isoformat() if f['fecha_nacimiento'] else '',
+                        int(f['edad']) if f['edad'] is not None else '', f['genero'] or '', f['estado_civil'] or '',
+                        f['tipo_sangre'] or '', f['telefono'] or '', f['estado'] or '', f['habitacion'] or '']
+                       for f in filas])]
+            mes = hoy().isoformat()
+        else:
+            raise DomainError('Reporte no disponible.', 404)
+    return respuesta_xlsx(f'{tipo}-{mes}.xlsx', hojas)
+
+
 @bp.errorhandler(oracledb.Error)
 def oracle_error(error):
     current_app.logger.error('Reportes: %s', error)

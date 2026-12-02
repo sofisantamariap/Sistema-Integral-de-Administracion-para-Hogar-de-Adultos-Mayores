@@ -166,7 +166,7 @@ def salir(client):
 def solicitud(**cambios):
     datos = {'nombre_completo': 'Persona de Prueba', 'identificacion': '1-2345-6789', 'correo': 'Persona@Prueba.cr',
              'telefono': '8888-8888', 'nombre_usuario': 'persona.prueba', 'contrasena': 'Segura123',
-             'confirmacion': 'Segura123', 'rol': 'funcionario'}
+             'confirmacion': 'Segura123'}
     datos.update(cambios)
     return datos
 
@@ -178,11 +178,11 @@ def api_post(client, url, json):
         token = estado.setdefault('roles_csrf', 'token-de-prueba')
     return client.post(url, json=json, headers={'X-CSRF-Token': token})
 
-def test_formulario_ofrece_roles_activos_sin_administrador(sistema):
+def test_formulario_no_permite_elegir_puesto(sistema):
     client, _, _ = sistema
     html = client.get('/registro').get_data(as_text=True)
-    assert 'Crear cuenta' in html and 'value="Funcionario"' in html and 'value="Visitante"' in html
-    assert 'value="Administrador"' not in html and 'value="Antiguo"' not in html
+    assert 'Crear cuenta' in html and 'name="rol"' not in html
+    assert 'value="Funcionario"' not in html and 'value="Administrador"' not in html
     assert 'href="/registro"' in client.get('/login').get_data(as_text=True)
 
 
@@ -204,21 +204,22 @@ def test_crear_cuenta_entra_de_una_vez_como_visitante(sistema):
     assert estado == 'ACTIVO' and roles == ['Visitante']
     with sqlite3.connect(ruta) as con:
         sol = con.execute('SELECT correo, rol_solicitado, estado, id_usuario_creado, contrasena FROM solicitudes_cuenta').fetchone()
-    assert sol[:4] == ('persona@prueba.cr', 'Funcionario', 'PENDIENTE', uid)
+    assert sol[:4] == ('persona@prueba.cr', 'Por asignar', 'PENDIENTE', uid)
     assert sol[4] != 'Segura123'  # se guarda con hash
-    assert client.get('/api/usuarios/mi-solicitud').json['solicitud'] == {'rol': 'Funcionario', 'estado': 'PENDIENTE', 'observacion': None,
+    assert client.get('/api/usuarios/mi-solicitud').json['solicitud'] == {'rol': 'Por asignar', 'estado': 'PENDIENTE', 'observacion': None,
                                                                          'fecha_resolucion': None}
     salir(client)
     r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'persona.prueba', 'password': 'Segura123'})
     assert r.status_code == 302
 
 
-def test_quien_elige_visitante_no_genera_solicitud(sistema):
+@pytest.mark.parametrize('rol', ['Administrador', 'Funcionario', 'Visitante'])
+def test_rol_enviado_en_el_registro_se_ignora(sistema, rol):
     client, ruta, _ = sistema
-    assert client.post('/registro', data=solicitud(csrf_token=csrf(client), rol='Visitante')).status_code == 302
+    assert client.post('/registro', data=solicitud(csrf_token=csrf(client), rol=rol)).status_code == 302
     assert cuenta(ruta)[1] == ['Visitante']
     with sqlite3.connect(ruta) as con:
-        assert con.execute('SELECT COUNT(*) FROM solicitudes_cuenta').fetchone()[0] == 0
+        assert con.execute('SELECT rol_solicitado FROM solicitudes_cuenta').fetchall() == [('Por asignar',)]
 
 
 def test_sin_rol_visitante_no_se_crea_nada(sistema):
@@ -232,8 +233,6 @@ def test_sin_rol_visitante_no_se_crea_nada(sistema):
 
 
 @pytest.mark.parametrize('cambios, mensaje', [
-    ({'rol': 'Administrador'}, 'Seleccione su puesto'),
-    ({'rol': 'Antiguo'}, 'Seleccione su puesto'),
     ({'confirmacion': 'Distinta123'}, 'no coinciden'),
     ({'contrasena': 'corta', 'confirmacion': 'corta'}, 'al menos 8'),
     ({'contrasena': 'soloLetras', 'confirmacion': 'soloLetras'}, 'letras y números'),
@@ -274,7 +273,8 @@ def test_aprobar_cambia_el_rol_de_la_cuenta(sistema):
     (uid, _), roles = cuenta(ruta)
     assert roles == ['Secretario']  # reemplaza a Visitante
     with sqlite3.connect(ruta) as con:
-        assert con.execute('SELECT estado, id_usuario_creado FROM solicitudes_cuenta').fetchone() == ('APROBADA', uid)
+        assert con.execute('SELECT estado, id_usuario_creado, rol_solicitado FROM solicitudes_cuenta').fetchone() == (
+            'APROBADA', uid, 'Secretario')
         assert con.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0] == 2  # no duplica la cuenta
     assert servicio.auditado
     assert api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={}).status_code == 409
@@ -283,6 +283,17 @@ def test_aprobar_cambia_el_rol_de_la_cuenta(sistema):
     (atendida,) = lista['atendidas']  # queda en el historial como aprobada, con lo que puede ver
     assert atendida['estado'] == 'APROBADA' and atendida['roles_actuales'] == ['Secretario']
     assert 'Listado de residentes' in atendida['secciones'] and atendida['resuelto_por'] == 'Admin'
+
+
+def test_aprobar_exige_elegir_rol(sistema):
+    client, ruta, _ = sistema
+    client.post('/registro', data=solicitud(csrf_token=csrf(client)))
+    salir(client)
+    como_admin(client)
+    sid = client.get('/api/usuarios/solicitudes').json['solicitudes'][0]['id']
+    r = api_post(client, f'/api/usuarios/solicitudes/{sid}/aprobar', json={})
+    assert r.status_code == 400 and 'Elija el rol' in r.json['error']
+    assert cuenta(ruta)[1] == ['Visitante']
 
 
 def test_rechazar_deja_visitante_y_avisa(sistema):
@@ -342,7 +353,7 @@ def test_roles_dinamicos_en_crear_usuario(sistema):
     client, _, _ = sistema
     como_admin(client)
     assert [r['nombre'] for r in client.get('/api/usuarios/roles').json['roles']] == ['Administrador', 'Funcionario', 'Secretario', 'Visitante']
-    assert cuentas.validar_solicitud(solicitud(rol='SECRETARIO'), [{'nombre': 'Secretario'}])[0]['rol'] == 'Secretario'
+    assert cuentas.validar_solicitud(solicitud(rol='SECRETARIO'))[0]['rol'] == cuentas.PUESTO_POR_ASIGNAR
 
 
 def test_cuenta_inactiva_avisa_solo_con_la_contrasena_correcta(sistema):

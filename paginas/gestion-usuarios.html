@@ -1007,8 +1007,8 @@
 
             <!-- SOLICITUDES DE PUESTO (pantalla "Crear cuenta" del login) -->
             <section id="seccion-solicitudes" class="solicitudes hidden" aria-labelledby="titulo-solicitudes">
-                <h2 id="titulo-solicitudes">Solicitudes de puesto</h2>
-                <p>Personas que crearon su cuenta y pidieron un puesto. Mientras se revisa, entran con acceso básico (Visitante).</p>
+                <h2 id="titulo-solicitudes">Cuentas nuevas por asignar puesto</h2>
+                <p>Personas que crearon su cuenta. Elija el rol que tendrá cada una y apruébela; mientras tanto entran con acceso básico (Visitante).</p>
                 <div class="pestanas-solicitudes" role="tablist" aria-label="Solicitudes de puesto">
                     <button type="button" role="tab" id="tab-pendientes" aria-selected="true" aria-controls="panel-pendientes">Por revisar <span id="contador-solicitudes" class="contador"></span></button>
                     <button type="button" role="tab" id="tab-atendidas" aria-selected="false" aria-controls="panel-atendidas">Atendidas <span id="contador-atendidas" class="contador"></span></button>
@@ -1478,6 +1478,11 @@
         const select = document.createElement('select');
         select.setAttribute('aria-label', `Rol para ${s.nombre_completo}`);
         opcionesRol(select, s.rol_solicitado);
+        if (!rolesActivos.some(n => n.toUpperCase() === (s.rol_solicitado || '').toUpperCase())) {
+            const vacia = new Option('Elija un rol…', '', true, true);
+            vacia.disabled = true;
+            select.prepend(vacia);
+        }
         const celdaRol = nodo('td');
         celdaRol.append(select);
 
@@ -1496,6 +1501,11 @@
         aprobar.type = 'button';
         rechazar.type = 'button';
         aprobar.addEventListener('click', async () => {
+            if (!select.value) {
+                aviso(`Elija el rol que tendrá ${s.nombre_completo} antes de aprobar.`, 'error');
+                select.focus();
+                return;
+            }
             aprobar.disabled = true;
             rechazar.disabled = true;
             try {

@@ -30,7 +30,8 @@ def test_no_hay_almacenamiento_de_ejemplos_en_app():
     ('dashboard/index.html', ['/paginas/adultos-mayores/listado.html']),
     ('horas-extra.html', ['form-horas-modal', 'calcularHoras', 'actualizarEstado']),
     ('horas-extra-registro.html', ['form-horas', 'horaInicio', 'horaFin', 'horasTotales']),
-    ('contenido-institucional.html', ['Noticias y publicaciones', 'Información de contacto', 'Banners e imágenes']),
+    ('contenido-institucional.html', ['Información institucional', 'Contacto y ubicación', 'Información para donar',
+                                      'Mensajes recibidos', 'contenido-institucional.js']),
     ('control-donaciones.html', ['Registrar donación', 'Listado de donaciones']),
 ])
 def test_se_conserva_la_estructura_de_los_modulos(name, features):

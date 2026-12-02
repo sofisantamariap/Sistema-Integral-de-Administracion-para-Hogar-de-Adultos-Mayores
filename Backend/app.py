@@ -15,6 +15,7 @@ from Planilla import api as calculo_salarial_api
 from Visitantes import api as visitantes_api
 from Residentes import api as residentes_api
 from Reportes import api as reportes_api
+from Sitio import api as sitio_api
 from roles.integration import integrate_roles
 from roles.api import service, actor_id
 from roles.navigation import allowed_pages
@@ -53,6 +54,7 @@ calculo_salarial_api.init_app(app)
 visitantes_api.init_app(app)
 residentes_api.init_app(app)
 reportes_api.init_app(app)
+sitio_api.init_app(app)
 
 
 @app.after_request
@@ -76,6 +78,12 @@ def inicio():
         )
 
     return redirect(url_for("auth.login"))
+
+
+@app.route("/fundacion")
+def sitio_publico():
+    """Página web pública de la Fundación (no necesita iniciar sesión)."""
+    return send_from_directory(BASE_DIR / "publico", "fundacion.html")
 
 
 @app.route("/paginas/<path:filename>")
@@ -105,14 +113,18 @@ if __name__ == "__main__":
     from preparar_horas_extra import preparar_horas_extra
     from preparar_calculo_salarial import preparar_calculo_salarial
     from preparar_cuentas import preparar_cuentas
+    from preparar_donaciones import preparar_donaciones
     from preparar_visitantes import preparar_visitantes
+    from preparar_sitio import preparar_sitio
     from preparar_residentes import preparar_residentes
     from Personal.cierre import iniciar_cierre
     preparar_personal()
     preparar_horas_extra()
     preparar_calculo_salarial()
     preparar_cuentas()
+    preparar_donaciones()
     preparar_visitantes()
+    preparar_sitio()
     preparar_residentes()
     iniciar_cierre(app)
     puerto = int(os.getenv("FLASK_PORT", "5000"))

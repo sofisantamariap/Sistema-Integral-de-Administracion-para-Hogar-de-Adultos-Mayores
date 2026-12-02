@@ -607,6 +607,17 @@ def edit_attendance(aid):
         day = before['fecha'].date() if isinstance(before['fecha'], datetime) else parse_date(str(before['fecha'])[:10], 'Fecha')
         c = colleague(cur, before['id_colaborador'])
         justify = bool(data.get('justificar'))
+        nuevo_estado = data.get('estado')
+        if nuevo_estado and not data.get('entrada') and not data.get('salida'):
+            # Administración cambia el estado del día (por ejemplo, marcó pero no vino: Ausencia).
+            # Las horas registradas se conservan; el cambio y el motivo quedan en el historial.
+            if nuevo_estado not in ('PUNTUAL', 'TARDANZA', 'AUSENCIA', 'JUSTIFICADA'):
+                raise DomainError('Seleccione un estado válido.')
+            cur.execute('''UPDATE asistencia SET estado_asistencia=:estado, observaciones=:obs
+                WHERE id_asistencia=:aid''', estado=nuevo_estado, obs=reason, aid=aid)
+            service().audit(cur, actor['id_usuario'], 'ASISTENCIA', aid, 'CAMBIAR_ESTADO_ASISTENCIA',
+                            {'estado': before.get('estado_asistencia')}, {'estado': nuevo_estado}, reason)
+            return jsonify(ok=True, estado=nuevo_estado)
         if justify and not data.get('entrada') and not data.get('salida'):
             # Justificar no cambia las marcas: se conservan la entrada y la salida registradas.
             cur.execute('''UPDATE asistencia SET estado_asistencia='JUSTIFICADA', observaciones=:obs

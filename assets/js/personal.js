@@ -145,7 +145,8 @@
           ? field(item)
           : item[field];
 
-        const cell = element('td', value);
+        const cell = value instanceof Node ? element('td') : element('td', value);
+        if (value instanceof Node) cell.append(value);
         cell.dataset.label = labels[index] || '';
         row.append(cell);
       });
@@ -179,6 +180,7 @@
         btn.disabled = false;
       }
     });
+    return btn;
   }
 
   const day = value => value ? value.slice(0, 10) : '—';
@@ -344,9 +346,8 @@
       if (conSalario) {
         const salario = element('td');
         if (colaborador.salario_mensual) {
-          salario.append(document.createTextNode(colones.format(colaborador.salario_mensual) + ' '));
-          button(salario, 'Editar', () => detail(colaborador.id_colaborador, 'ficha-salario'));
-        } else {
+          salario.append(document.createTextNode(colones.format(colaborador.salario_mensual)));
+        } else if (colaborador.estado === 'ACTIVO') {
           button(salario, 'Registrar salario', () => detail(colaborador.id_colaborador, 'ficha-salario'));
         }
         row.append(salario);
@@ -356,24 +357,20 @@
       estado.append(etiqueta(colaborador.estado));
       row.append(estado);
 
+      // Pocas acciones a la vista: la ficha reúne horario, salario, rol, asistencia y activar/desactivar.
       const acciones = element('td');
-      button(acciones, 'Ver ficha', () => detail(colaborador.id_colaborador));
-      if (has('personal.horarios')) {
-        button(acciones, 'Horario', () => detail(colaborador.id_colaborador, 'ficha-horario'));
-      }
-      if (has('personal.modificar') && has('personal.sensible')) {
-        button(acciones, 'Editar', () => editor(colaborador));
-      }
-      if (has('personal.desactivar')) {
-        const activo = colaborador.estado === 'ACTIVO';
-        button(acciones, activo ? 'Desactivar' : 'Activar', async () => {
-          if (!(await fmConfirmar(`¿Desea ${activo ? 'desactivar' : 'activar'} a ${colaborador.nombre_completo}?`, { titulo: activo ? 'Desactivar colaborador' : 'Activar colaborador', aceptar: activo ? 'Sí, desactivar' : 'Sí, activar', peligro: activo }))) return;
-          await api(`/colaboradores/${colaborador.id_colaborador}/estado`, 'PUT', { estado: activo ? 'INACTIVO' : 'ACTIVO' });
-          msg('Estado actualizado.');
-          await loadPeople();
-        });
+      acciones.className = 'acciones-fila';
+      button(acciones, 'Ver ficha', () => detail(colaborador.id_colaborador)).classList.add('principal');
+      if (has('personal.modificar') && has('personal.sensible') && colaborador.estado === 'ACTIVO') {
+        button(acciones, 'Editar datos', () => editor(colaborador));
       }
       row.append(acciones);
+      row.classList.add('fila-clic');
+      row.title = 'Clic para ver la ficha';
+      row.addEventListener('click', evento => {
+        if (evento.target.closest('button, a, input, select')) return;
+        detail(colaborador.id_colaborador).catch(error => msg(error.message));
+      });
       [...row.children].forEach((td, i) => { td.dataset.label = tbody.closest('table').querySelectorAll('thead th:not(.hidden)')[i]?.textContent.trim() || ''; });
       tbody.append(row);
     });
@@ -520,7 +517,38 @@
 
     const colaborador = await api(`/colaboradores/${cid}`);
     $('ficha-nombre').textContent = colaborador.nombre_completo;
-    $('ficha-subtitulo').textContent = [colaborador.puesto, colaborador.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'].filter(Boolean).join(' · ');
+    const activo = colaborador.estado === 'ACTIVO';
+    const pill = element('span', activo ? 'Activo' : 'Inactivo');
+    pill.className = 'estado-pill ' + (activo ? 'activo' : 'inactivo');
+    $('ficha-subtitulo').replaceChildren(colaborador.puesto || '', pill);
+    // Inactivo: se ven sus datos personales, pero no horario, salario, asistencia ni cambios.
+    $('ficha-inactivo').classList.toggle('hidden', activo);
+    $('ficha-activar').classList.toggle('hidden', activo || !has('personal.desactivar'));
+    $('ficha-activar').onclick = async () => {
+      if (!(await fmConfirmar(`¿Activar de nuevo a ${colaborador.nombre_completo}?`, { titulo: 'Activar colaborador', aceptar: 'Sí, activar', peligro: false }))) return;
+      await api(`/colaboradores/${cid}/estado`, 'PUT', { estado: 'ACTIVO' });
+      msg(`${colaborador.nombre_completo} está activo de nuevo.`);
+      await loadPeople();
+      await detail(cid);
+    };
+    $('guardar-ficha').classList.toggle('hidden', !activo);
+    // Desactivar ahora se hace desde la ficha (antes era un botón más en cada fila).
+    const desactivar = $('ficha-desactivar');
+    if (desactivar) {
+      desactivar.classList.toggle('hidden', !activo || !has('personal.desactivar'));
+      desactivar.onclick = async () => {
+        if (!(await fmConfirmar(`¿Desactivar a ${colaborador.nombre_completo}? Deja de marcar asistencia, pero sus datos e historial se conservan.`,
+          { titulo: 'Desactivar colaborador', aceptar: 'Sí, desactivar', peligro: true }))) return;
+        try {
+          await api(`/colaboradores/${cid}/estado`, 'PUT', { estado: 'INACTIVO' });
+          msg(`${colaborador.nombre_completo} quedó inactivo.`);
+          await loadPeople();
+          await detail(cid);
+        } catch (error) {
+          msg(error.message);
+        }
+      };
+    }
 
     const detalle = $('detalle-datos');
     detalle.replaceChildren();
@@ -542,9 +570,9 @@
     grupoCuenta.append(element('dt', 'Cuenta'), element('dd', colaborador.cuenta.map(c => c.nombre_usuario).join(', ') || 'Sin cuenta vinculada'));
     detalle.append(grupoCuenta);
 
-    $('ficha-horario').classList.toggle('hidden', !has('personal.horarios'));
-    $('ficha-rol').classList.toggle('hidden', !(has('personal.modificar') && has('usuarios.roles')));
-    $('ficha-salario').classList.toggle('hidden', !puedeSalario());
+    $('ficha-horario').classList.toggle('hidden', !activo || !has('personal.horarios'));
+    $('ficha-rol').classList.toggle('hidden', !activo || !(has('personal.modificar') && has('usuarios.roles')));
+    $('ficha-salario').classList.toggle('hidden', !activo || !puedeSalario());
     $('s-salario').value = colaborador.salario_mensual || '';
 
     const partesHorario = (colaborador.horario || '').split(' - ');
@@ -561,7 +589,7 @@
     fichaOriginal = valoresFicha();
 
     $('saldo-equipo').textContent = '';
-    if (has('vacaciones.gestionar')) {
+    if (activo && has('vacaciones.gestionar')) {
       try {
         const saldo = await api('/vacaciones/saldo?id_colaborador=' + cid);
         $('saldo-equipo').textContent = textoVacaciones(saldo);
@@ -570,7 +598,7 @@
       }
     }
 
-    const verAsistencia = has('reportes.asistencia') || has('asistencia.gestionar');
+    const verAsistencia = activo && (has('reportes.asistencia') || has('asistencia.gestionar'));
     $('ficha-asistencia').classList.toggle('hidden', !verAsistencia);
     if (verAsistencia) {
       const filas = $('ficha-asistencia-filas');
@@ -611,12 +639,13 @@
     }
   }
 
+  const DIA_CORTO = new Intl.DateTimeFormat('es-CR', { weekday: 'short', day: 'numeric', month: 'short' });
   const attendanceFields = [
     'nombre_completo',
-    item => day(item.fecha),
-    item => hour(item.hora_entrada),
-    item => hour(item.hora_salida),
-    'estado_asistencia'
+    item => item.fecha ? DIA_CORTO.format(new Date(day(item.fecha) + 'T12:00:00')) : '—',
+    item => item.hora_entrada ? hour(item.hora_entrada).slice(0, 5) : '—',
+    item => item.hora_salida ? hour(item.hora_salida).slice(0, 5) : '—',
+    item => etiqueta(item.estado_asistencia)
   ];
 
   const ESTADOS_ASISTENCIA = {
@@ -627,118 +656,126 @@
   };
 
   function accionAsistencia(cell, item) {
-    if (item.estado_asistencia !== 'JUSTIFICADA') {
-      button(cell, 'Justificar', () => openCorrection(item));
-      return;
+    button(cell, 'Cambiar estado', () => openCorrection(item));
+    if (item.observaciones) {
+      const nota = element('span', item.observaciones);
+      nota.className = 'asistencia-motivo';
+      nota.title = item.observaciones; // texto completo al pasar el cursor
+      cell.append(nota);
     }
-    const nota = element('span', item.observaciones ? `Justificado: ${item.observaciones}` : 'Justificado');
-    nota.className = 'asistencia-motivo';
-    cell.append(nota);
   }
 
-  let verRango = false;
+  let verRango = false;          // true = semana completa
   let mostrarTodos = false;
+  let filtroEstado = '';
+  let registrosAsistencia = [];
   const FILAS_VISIBLES = 10;
+  const FECHA_LARGA = new Intl.DateTimeFormat('es-CR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function rangoAsistencia() {
+    const dia = $('a-dia').value || today();
+    if (!verRango) return [dia, dia];
+    const lunes = lunesDe(dia);
+    const domingo = new Date(lunes); domingo.setDate(domingo.getDate() + 6);
+    const hasta = isoLocal(domingo) > today() ? today() : isoLocal(domingo);
+    return [isoLocal(lunes), hasta];
+  }
 
   function moverDia(dias) {
     const actual = new Date(($('a-dia').value || today()) + 'T12:00:00');
-    actual.setDate(actual.getDate() + dias);
-    $('a-dia').value = actual.toISOString().slice(0, 10);
+    actual.setDate(actual.getDate() + (verRango ? dias * 7 : dias));
+    const nuevo = isoLocal(actual);
+    $('a-dia').value = nuevo > today() ? today() : nuevo;
     loadAttendance().catch(error => msg(error.message));
   }
 
-  function cambiarModo() {
-    verRango = !verRango;
-    ['campo-desde', 'campo-hasta'].forEach(id => $(id).classList.toggle('hidden', !verRango));
-    $('campo-dia').classList.toggle('hidden', verRango);
-    $('ver-rango').textContent = verRango ? 'Ver un solo día' : 'Ver varios días';
-    if (verRango) {
-      $('a-hasta').value = $('a-dia').value || today();
-      const inicio = new Date($('a-hasta').value + 'T12:00:00');
-      inicio.setDate(inicio.getDate() - 6);
-      $('a-desde').value = inicio.toISOString().slice(0, 10);
-    }
+  function cambiarModo(semana) {
+    verRango = semana;
+    $('modo-dia').classList.toggle('activo', !semana); $('modo-dia').setAttribute('aria-pressed', String(!semana));
+    $('modo-semana').classList.toggle('activo', semana); $('modo-semana').setAttribute('aria-pressed', String(semana));
     loadAttendance().catch(error => msg(error.message));
   }
 
   async function loadAttendance(todos) {
     mostrarTodos = todos === true;
-    if (!verRango) {
-      $('a-desde').value = $('a-dia').value || today();
-      $('a-hasta').value = $('a-desde').value;
-    }
-    const filtros = formData('asistencia-filtros');
-    const resumen = $('asistencia-resumen');
-    const boton = document.querySelector('#asistencia-filtros button[type="submit"]');
-    const textoBoton = 'Consultar reporte';
-
-    if (!filtros.desde || !filtros.hasta) {
-      resumen.textContent = 'Indique las fechas Desde y Hasta.';
-      return;
-    }
-    if (filtros.hasta < filtros.desde) {
-      resumen.textContent = 'La fecha Hasta debe ser igual o posterior a Desde.';
-      return;
-    }
-
-    resumen.textContent = 'Consultando…';
-    if (boton) boton.textContent = 'Consultando…';
-
-    let data;
+    if (!$('a-dia').value) $('a-dia').value = today();
+    const [desde, hasta] = rangoAsistencia();
+    $('a-desde').value = desde; $('a-hasta').value = hasta;
+    $('dia-titulo').textContent = verRango
+      ? textoSemana(desde, hasta, Math.round((lunesDe(desde) - lunesDe(desde.slice(0, 8) + '01')) / 604800000) + 1).replace(/^Semana \d+: /, 'Semana ')
+      : (desde === today() ? 'Hoy, ' : '') + FECHA_LARGA.format(new Date(desde + 'T12:00:00'));
+    $('dia-siguiente').disabled = hasta >= today();
+    $('dia-hoy').hidden = !verRango && desde === today();
+    const params = { desde, hasta };
+    if ($('a-colaborador').value) params.id_colaborador = $('a-colaborador').value;
+    const filas = $('asistencia-rows');
     try {
-      data = await api('/asistencia?' + new URLSearchParams(filtros));
+      const data = await api('/asistencia?' + new URLSearchParams(params));
+      registrosAsistencia = data.items;
     } catch (error) {
-      resumen.textContent = 'No se pudo consultar el reporte: ' + error.message;
+      filas.replaceChildren(filaVacia('No se pudo cargar la asistencia: ' + error.message));
       throw error;
-    } finally {
-      if (boton) boton.textContent = textoBoton;
     }
+    pintarChips();
+    pintarAsistencia();
+  }
 
+  function pintarChips() {
+    const cuenta = estado => registrosAsistencia.filter(r => r.estado_asistencia === estado).length;
+    const opciones = [['', 'Todos', registrosAsistencia.length],
+      ...['PUNTUAL', 'TARDANZA', 'AUSENCIA', 'JUSTIFICADA'].map(e => [e, ESTADOS_ASISTENCIA[e] || e, cuenta(e)])];
+    $('chips-estado').replaceChildren(...opciones.map(([valor, texto, n]) => {
+      const chip = element('button', texto);
+      chip.type = 'button';
+      chip.append(element('b', String(n)));
+      chip.classList.toggle('activo', filtroEstado === valor);
+      chip.setAttribute('aria-pressed', String(filtroEstado === valor));
+      chip.addEventListener('click', () => { filtroEstado = valor; mostrarTodos = false; pintarChips(); pintarAsistencia(); });
+      return chip;
+    }));
+  }
+
+  function filaVacia(texto, boton) {
+    const tr = element('tr'), td = element('td');
+    td.colSpan = 6;
+    td.className = 'vacio-asistencia';
+    td.append(element('div', texto));
+    if (boton) td.append(boton);
+    tr.append(td);
+    return tr;
+  }
+
+  function pintarAsistencia() {
     const corrige = has('asistencia.gestionar');
     $('asistencia-col-acciones').classList.toggle('hidden', !corrige);
-
-    const visibles = mostrarTodos ? data.items : data.items.slice(0, FILAS_VISIBLES);
-    table(
-      'asistencia-rows',
-      visibles,
-      attendanceFields,
-      corrige ? (cell, item) => accionAsistencia(cell, item) : undefined
-    );
+    const items = filtroEstado ? registrosAsistencia.filter(r => r.estado_asistencia === filtroEstado) : registrosAsistencia;
     const envoltura = $('asistencia-rows').closest('.tabla-wrap');
     envoltura.querySelector('.ver-todos')?.remove();
-    if (data.items.length > visibles.length) {
-      const botonTodos = element('button', `Ver todos (${data.items.length})`);
-      botonTodos.type = 'button';
-      botonTodos.className = 'accion ver-todos';
-      botonTodos.addEventListener('click', () => loadAttendance(true).catch(error => msg(error.message)));
-      envoltura.append(botonTodos);
-    }
-
-    const hora = new Intl.DateTimeFormat('es-CR', {
-      timeZone: 'America/Costa_Rica', hour: '2-digit', minute: '2-digit'
-    }).format(new Date());
-    const periodo = filtros.desde === filtros.hasta
-      ? new Intl.DateTimeFormat('es-CR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(filtros.desde + 'T12:00:00'))
-      : `${day(filtros.desde)} al ${day(filtros.hasta)}`;
-
-    if (!data.items.length) {
-      resumen.textContent = `Sin registros del ${periodo} con esos filtros · consultado ${hora}`;
-      $('asistencia-rows').closest('.tabla-wrap').querySelector('.ver-todos')?.remove();
+    if (!items.length) {
+      const persona = $('a-colaborador').selectedOptions[0];
+      const quien = $('a-colaborador').value ? persona.textContent : 'Nadie del equipo';
+      const cuando = verRango ? 'esta semana' : ($('a-desde').value === today() ? 'hoy' : 'ese día');
+      let texto, boton = null;
+      if (filtroEstado) {
+        texto = `${quien} tiene "${ESTADOS_ASISTENCIA[filtroEstado]}" ${cuando}.`.replace(/^Nadie del equipo tiene/, 'Nadie tiene');
+        if ($('a-colaborador').value) texto = `${quien} no tiene "${ESTADOS_ASISTENCIA[filtroEstado]}" ${cuando}.`;
+        boton = element('button', 'Ver todos los estados');
+        boton.type = 'button'; boton.className = 'accion';
+        boton.addEventListener('click', () => { filtroEstado = ''; pintarChips(); pintarAsistencia(); });
+      } else {
+        texto = $('a-colaborador').value ? `${quien} no tiene marcas ${cuando}.` : `No hay marcas ${cuando}.`;
+      }
+      $('asistencia-rows').replaceChildren(filaVacia(texto, boton));
       return;
     }
-
-    const conteo = Object.entries(data.resumen || {})
-      .filter(([, cantidad]) => cantidad > 0)
-      .map(([estado, cantidad]) => `${ESTADOS_ASISTENCIA[estado] || estado}: ${cantidad}`)
-      .join(' · ');
-    const total = data.items.length === 1 ? '1 registro' : `${data.items.length} registros`;
-    resumen.textContent = `${filtros.desde === filtros.hasta ? periodo.charAt(0).toUpperCase() + periodo.slice(1) : 'Del ' + periodo}: ${total} · ${conteo} · consultado ${hora}`;
-
-    const tabla = $('asistencia-rows').closest('.tabla-wrap');
-    if (tabla) {
-      tabla.classList.remove('recien-consultado');
-      void tabla.offsetWidth;
-      tabla.classList.add('recien-consultado');
+    const visibles = mostrarTodos ? items : items.slice(0, FILAS_VISIBLES);
+    table('asistencia-rows', visibles, attendanceFields, corrige ? (cell, item) => accionAsistencia(cell, item) : undefined);
+    if (items.length > visibles.length) {
+      const botonTodos = element('button', `Ver todos (${items.length})`);
+      botonTodos.type = 'button';
+      botonTodos.className = 'accion ver-todos';
+      botonTodos.addEventListener('click', () => { mostrarTodos = true; pintarAsistencia(); });
+      envoltura.append(botonTodos);
     }
   }
 
@@ -754,8 +791,9 @@
       item.hora_salida ? `salida ${hour(item.hora_salida).slice(0, 5)}` : 'sin salida'
     ].join(' · ');
     const estado = ESTADOS_ASISTENCIA[item.estado_asistencia] || item.estado_asistencia;
-    $('corregir-detalle').textContent = `${marcas} · Estado actual: ${estado}. Al justificar, el día queda como Justificado y las horas no cambian.`;
-    $('corregir-motivo').value = item.observaciones || '';
+    $('corregir-detalle').textContent = `${marcas} · Ahora está como: ${estado}. Las horas marcadas no cambian.`;
+    document.querySelectorAll('input[name="nuevo_estado"]').forEach(r => { r.checked = r.value === item.estado_asistencia; });
+    $('corregir-motivo').value = '';
     $('corregir-mensaje').textContent = '';
     $('corregir-asistencia').showModal();
   }
@@ -768,12 +806,17 @@
         $('corregir-mensaje').textContent = 'Escriba el motivo (mínimo 5 caracteres).';
         return;
       }
+      const elegido = document.querySelector('input[name="nuevo_estado"]:checked')?.value;
+      if (!elegido) {
+        $('corregir-mensaje').textContent = 'Elija cómo queda el día.';
+        return;
+      }
       await api(`/asistencia/${correcting.id_asistencia}`, 'PUT', {
-        justificar: true,
+        estado: elegido,
         observacion: motivo
       });
       $('corregir-asistencia').close();
-      msg(`Día justificado: ${correcting.nombre_completo}.`);
+      msg(`Listo: ${correcting.nombre_completo} quedó como ${ESTADOS_ASISTENCIA[elegido]}.`);
       await loadAttendance();
     } catch (error) {
       $('corregir-mensaje').textContent = error.message;
@@ -851,12 +894,18 @@
   function renderRequests() {
     const state = $('solicitudes-estado').value;
     const kind = $('solicitudes-clase').value;
-    const items = requests.filter(item => (!state || item.estado_aprobacion === state) && (!kind || item.clase_solicitud === kind));
+    const delTipo = requests.filter(item => !kind || item.clase_solicitud === kind);
+    const items = delTipo.filter(item => !state || item.estado_aprobacion === state);
+    document.querySelectorAll('#solicitudes-estados button').forEach(boton => {
+      const estado = boton.dataset.estado;
+      boton.setAttribute('aria-pressed', String(estado === state));
+      const n = delTipo.filter(item => !estado || item.estado_aprobacion === estado).length;
+      boton.querySelector('.conteo').textContent = n ? String(n) : '';
+    });
     const list = $('solicitudes-lista');
     list.replaceChildren();
-    $('solicitudes-total').textContent = items.length
-      ? `${items.length} ${items.length === 1 ? 'solicitud' : 'solicitudes'} en esta vista.`
-      : 'No hay solicitudes con el estado seleccionado.';
+    const vacio = { PENDIENTE: 'No hay solicitudes pendientes. ¡Todo al día!', APROBADO: 'No hay solicitudes aprobadas.', RECHAZADO: 'No hay solicitudes rechazadas.' };
+    $('solicitudes-total').textContent = items.length ? '' : (vacio[state] || 'No hay solicitudes.');
     if (!items.length) return;
 
     const tabla = element('table');
@@ -885,9 +934,10 @@
         select = element('select');
         select.className = 'select-compacto';
         select.setAttribute('aria-label', `Tipo de permiso de ${solicitud.nombre_completo}`);
-        [['', 'Permiso: elegir tipo'], ['MEDICO', 'Permiso médico'], ['PERSONAL', 'Permiso personal'], ['OTRO', 'Otro permiso']]
+        [['MEDICO', 'Permiso médico'], ['PERSONAL', 'Permiso personal'], ['OTRO', 'Otro permiso']]
           .forEach(([valor, texto]) => { const o = element('option', texto); o.value = valor; select.append(o); });
-        if (['MEDICO', 'PERSONAL', 'OTRO'].includes(solicitud.tipo_permiso)) select.value = solicitud.tipo_permiso;
+        // Sin tipo definido se asume "Otro permiso".
+        select.value = ['MEDICO', 'PERSONAL', 'OTRO'].includes(solicitud.tipo_permiso) ? solicitud.tipo_permiso : 'OTRO';
         celdaTipo.append(select);
       } else {
         celdaTipo.textContent = esPermiso
@@ -905,7 +955,7 @@
       if (pendiente) {
         ['APROBADO', 'RECHAZADO'].forEach(estado => {
           const label = estado === 'APROBADO' ? 'Aprobar' : 'Rechazar';
-          button(celdaAcciones, label, async () => {
+          const boton = button(celdaAcciones, label, async () => {
             if (estado === 'APROBADO' && select && !select.value) {
               select.focus();
               throw new Error('Elija el tipo de permiso antes de aprobar.');
@@ -918,6 +968,7 @@
             msg('Solicitud resuelta. El colaborador verá la decisión en su campanita de notificaciones.');
             await loadRequests();
           });
+          boton.classList.add(estado === 'APROBADO' ? 'aprobar' : 'rechazar');
         });
       } else {
         celdaAcciones.textContent = '—';
@@ -942,11 +993,22 @@
     const state = $('historial-estado').value;
     table('mi-solicitudes', ownRequests.filter(item =>
       (!kind || item.clase_solicitud === kind) && (!state || item.estado_aprobacion === state)), [
-      item => leaveLabels[item.clase_solicitud] || item.clase_solicitud,
-      item => leaveLabels[item.tipo_permiso] || item.tipo_permiso,
-      item => dateLabel(item.fecha_inicio), item => dateLabel(item.fecha_fin),
-      'dias_solicitados', item => leaveLabels[item.estado_aprobacion] || item.estado_aprobacion
+      item => item.clase_solicitud === 'PERMISO'
+        ? `Permiso ${(leaveLabels[item.tipo_permiso] || '').toLowerCase()}`.trim()
+        : 'Vacaciones',
+      item => item.fecha_inicio && day(item.fecha_inicio) === day(item.fecha_fin)
+        ? dateLabel(item.fecha_inicio)
+        : `${dateLabel(item.fecha_inicio)} – ${dateLabel(item.fecha_fin)}`,
+      'dias_solicitados',
+      item => {
+        const insignia = element('span', ESTADOS_SOLICITUD[item.estado_aprobacion] || item.estado_aprobacion);
+        insignia.className = `estado-solicitud ${String(item.estado_aprobacion).toLowerCase()}`;
+        return insignia;
+      }
     ]);
+    const pendientes = ownRequests.filter(item => item.estado_aprobacion === 'PENDIENTE').length;
+    $('mi-pendientes').textContent = String(pendientes);
+    $('mi-pendientes-texto').textContent = pendientes === 1 ? 'solicitud' : 'solicitudes';
   }
 
   async function loadMine() {
@@ -954,8 +1016,9 @@
       $('cuenta-aviso').textContent =
         'Su cuenta todavía no está vinculada a un colaborador. ' +
         'Solicite la vinculación al administrador.';
-      document.querySelectorAll('#mi-acciones button, #solicitud-form input, #solicitud-form select, #solicitud-form button')
+      document.querySelectorAll('#solicitud-form input, #solicitud-form select, #solicitud-form button')
         .forEach(node => { node.disabled = true; });
+      $('mi-resumen').classList.add('hidden');
 
       return;
     }
@@ -965,9 +1028,14 @@
       unread = notices.items.slice(0, 100).map(item => item.id_permiso);
       $('notificaciones-lista').replaceChildren();
       notices.items.forEach(item => {
+        const rango = day(item.fecha_inicio) === day(item.fecha_fin)
+          ? `del ${dateLabel(item.fecha_inicio)}`
+          : `del ${dateLabel(item.fecha_inicio)} al ${dateLabel(item.fecha_fin)}`;
+        const esPermiso = item.clase_solicitud === 'PERMISO';
+        const estado = { APROBADO: 'aprobad', RECHAZADO: 'rechazad', PENDIENTE: 'recibid' }[item.estado_aprobacion];
+        const texto = estado ? `fue ${estado}${esPermiso ? 'o' : 'a'}` : `está ${String(item.estado_aprobacion).toLowerCase()}`;
         $('notificaciones-lista').append(element('li',
-          `${item.clase_solicitud === 'PERMISO' ? 'Permiso' : 'Vacaciones'} del ` +
-          `${day(item.fecha_inicio)} al ${day(item.fecha_fin)}: ${item.estado_aprobacion.toLowerCase()}.`
+          `Su ${esPermiso ? 'permiso' : 'solicitud de vacaciones'} ${rango} ${texto}.`
         ));
       });
       $('notificaciones-personal').classList.toggle('hidden', !notices.items.length);
@@ -976,38 +1044,19 @@
       ownRequests = data.items;
       renderOwnRequests();
 
+      $('mi-saldo-tarjeta').classList.toggle('hidden', !has('vacaciones.propias.solicitar'));
       if (has('vacaciones.propias.solicitar')) try {
         const saldo = await api('/vacaciones/saldo');
-
-        $('mi-saldo').textContent = textoVacaciones(saldo);
+        const pendientes = saldo.reservados ? ` · ${saldo.reservados} por aprobar` : '';
+        $('mi-saldo-dias').textContent = String(saldo.disponibles);
+        $('mi-saldo').textContent = `${saldo.acumulados} ganados en el último año · ${saldo.utilizados} tomados${pendientes}`;
+        $('mi-saldo').title = 'Código de Trabajo: 1 día por mes trabajado (art. 153); no se acumulan (art. 159).';
       } catch (error) {
-        $('mi-saldo').textContent = `No se pudo consultar el saldo de vacaciones: ${error.message}`;
+        $('mi-saldo-dias').textContent = '—';
+        $('mi-saldo').textContent = `No se pudo consultar el saldo: ${error.message}`;
       }
-    }
-
-    if (has('asistencia.propia.marcar')) {
-      const fecha = today();
-
-      const params = new URLSearchParams({ propia: '1', desde: fecha, hasta: fecha });
-      const data = await api('/asistencia?' + params);
-      const current = data.items.find(item => day(item.fecha) === fecha);
-      const entered = Boolean(current?.hora_entrada);
-      const exited = Boolean(current?.hora_salida);
-      $('mi-marcacion').textContent = !entered ? 'Todavía no ha registrado su entrada de hoy.'
-        : exited ? `Jornada registrada: ${hour(current.hora_entrada)} a ${hour(current.hora_salida)}.`
-        : `Entrada registrada a las ${hour(current.hora_entrada)}. Falta marcar la salida.`;
-      for (const [id, unavailable] of [['marcar-entrada', entered], ['marcar-salida', !entered || exited]]) {
-        $(id).dataset.unavailable = String(unavailable);
-        $(id).disabled = unavailable;
-      }
-
-      await navegadorSemanas('mi-semana', async (desde, hasta) => {
-        const semana = await api('/asistencia?' + new URLSearchParams({ propia: '1', desde, hasta }));
-        table('mi-asistencia', semana.items, [
-          item => dateLabel(item.fecha), item => hour(item.hora_entrada).slice(0, 5),
-          item => hour(item.hora_salida).slice(0, 5), item => ESTADOS_ASISTENCIA[item.estado_asistencia] || item.estado_asistencia
-        ]);
-      });
+    } else {
+      $('mi-resumen').classList.add('hidden');
     }
   }
 
@@ -1016,6 +1065,7 @@
       if (button.dataset.tab === id) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    document.dispatchEvent(new CustomEvent('fm:pestana', { detail: id }));
     msg('');
     document.querySelectorAll('.personal-tab').forEach(node => {
       node.classList.toggle('hidden', node.id !== id);
@@ -1133,10 +1183,19 @@
       'hidden',
       !has('asistencia.gestionar')
     );
+    $('abrir-asistencia-manual').classList.toggle('hidden', !has('asistencia.gestionar'));
+    $('abrir-asistencia-manual').addEventListener('click', () => {
+      const form = $('asistencia-manual');
+      form.hidden = !form.hidden;
+      $('abrir-asistencia-manual').textContent = form.hidden ? '+ Registrar asistencia' : 'Cerrar';
+      $('abrir-asistencia-manual').setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) $('m-colaborador')?.focus();
+    });
     $('politica-vacaciones').classList.toggle('hidden', !session.es_administrador);
     $('cerrar-asistencia').classList.toggle('hidden', !has('asistencia.gestionar'));
 
-    $('mi-acciones').classList.toggle(
+    // Marcar entrada/salida vive en "Mi asistencia"; aquí solo se deja el acceso directo.
+    $('ir-mi-asistencia').classList.toggle(
       'hidden',
       !has('asistencia.propia.marcar')
     );
@@ -1153,7 +1212,7 @@
         data.items,
         'id_colaborador',
         'nombre_completo',
-        'Todos'
+        'Todo el equipo'
       );
 
       options(
@@ -1222,6 +1281,13 @@
     bind('s-clase', 'change', syncLeaveType);
 
     bind('buscar-btn', 'click', loadPeople);
+    // Filtra mientras escribe y al cambiar el estado, sin tener que tocar "Buscar".
+    let esperaBusqueda;
+    bind('buscar-personal', 'input', () => {
+      clearTimeout(esperaBusqueda);
+      esperaBusqueda = setTimeout(() => loadPeople().catch(error => msg(error.message, true)), 300);
+    });
+    bind('estado-personal', 'change', () => loadPeople().catch(error => msg(error.message, true)));
 
     bind('nuevo-personal', 'click', async () => {
       const necesarios = ['personal.crear', 'personal.sensible', 'usuarios.roles'];
@@ -1288,19 +1354,22 @@
     );
     bind('dia-anterior', 'click', () => moverDia(-1));
     bind('dia-siguiente', 'click', () => moverDia(1));
-    bind('ver-rango', 'click', cambiarModo);
+    bind('dia-hoy', 'click', () => { $('a-dia').value = today(); loadAttendance().catch(error => msg(error.message)); });
+    bind('modo-dia', 'click', () => cambiarModo(false));
+    bind('modo-semana', 'click', () => cambiarModo(true));
     $('a-dia').addEventListener('change', () => loadAttendance().catch(error => msg(error.message)));
-    ['a-colaborador', 'a-estado'].forEach(id => $(id).addEventListener('change', () => loadAttendance().catch(error => msg(error.message))));
+    $('a-colaborador').addEventListener('change', () => loadAttendance().catch(error => msg(error.message)));
     $('m-justificar').addEventListener('change', () => {
       const justificar = $('m-justificar').checked;
       $('campo-m-motivo').classList.toggle('hidden', !justificar);
       $('m-entrada').required = !justificar;
     });
     $('historial-propio').classList.toggle('hidden', !has('ausencias.propias.consultar'));
-    $('asistencia-propia').classList.toggle('hidden', !has('asistencia.propia.marcar'));
     bind('cerrar-asistencia', 'click', async () => {
+      if (!(await fmConfirmar('Se pondrá "Ausencia" a quien no marcó en los días laborales que ya pasaron. ¿Continuar?',
+        { titulo: 'Marcar ausencias', aceptar: 'Sí, marcar', peligro: false }))) return;
       const data = await api('/asistencia/cerrar', 'POST', {});
-      msg(`Cierre completado: ${data.registros_nuevos} registros nuevos.`);
+      msg(data.registros_nuevos ? `Listo: se marcaron ${data.registros_nuevos} ausencias.` : 'Listo: no había ausencias por marcar.');
       await loadAttendance();
     });
     bind('leer-notificaciones', 'click', async () => {
@@ -1308,6 +1377,25 @@
       await loadMine();
     });
     bind('solicitudes-estado', 'change', renderRequests);
+    $('solicitudes-estados')?.addEventListener('click', e => {
+      const boton = e.target.closest('button[data-estado]');
+      if (!boton) return;
+      $('solicitudes-estado').value = boton.dataset.estado;
+      renderRequests();
+    });
+    const cajaRegistro = $('registrar-permiso-caja');
+    const abrirRegistro = $('abrir-registro-permiso');
+    if (cajaRegistro && abrirRegistro) {
+      const sincronizar = () => {
+        abrirRegistro.textContent = cajaRegistro.open ? 'Cerrar' : '+ Registrar permiso';
+        abrirRegistro.setAttribute('aria-expanded', String(cajaRegistro.open));
+      };
+      abrirRegistro.addEventListener('click', () => {
+        cajaRegistro.open = !cajaRegistro.open;
+        if (cajaRegistro.open) $('pe-colaborador')?.focus();
+      });
+      cajaRegistro.addEventListener('toggle', sincronizar);
+    }
     bind('permiso-equipo-form', 'submit', guardarPermisoEquipo);
     bind('pe-clase', 'change', () => $('pe-tipo-campo').classList.toggle('hidden', $('pe-clase').value !== 'PERMISO'));
     bind('politica-form', 'submit', async () => {
@@ -1371,7 +1459,7 @@
       $('m-motivo').value = '';
       $('campo-m-motivo').classList.add('hidden');
       $('m-entrada').required = true;
-      if (!verRango) $('a-dia').value = data.fecha;
+      $('a-dia').value = data.fecha;
       await loadAttendance();
     });
 
@@ -1380,28 +1468,6 @@
       'click',
       loadRequests
     );
-
-    bind(
-      'refresh-mi',
-      'click',
-      loadMine
-    );
-
-    ['entrada', 'salida'].forEach(accion => {
-      bind('marcar-' + accion, 'click', async () => {
-        const data = await api(
-          '/asistencia/marcar',
-          'POST',
-          { accion }
-        );
-
-        msg(
-          `Marcación registrada: ${hour(data.hora)}.`
-        );
-
-        await loadMine();
-      });
-    });
 
     bind('solicitud-form', 'submit', async () => {
       if ($('s-fin').value < $('s-inicio').value) {
@@ -1417,7 +1483,7 @@
       );
 
       msg(
-        `Solicitud enviada: ${data.dias_solicitados} días.`
+        `Solicitud enviada (${data.dias_solicitados} ${data.dias_solicitados === 1 ? 'día' : 'días'}). Queda pendiente de aprobación.`
       );
       $('s-motivo').value = '';
       $('s-tipo').value = '';

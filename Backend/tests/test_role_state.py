@@ -34,3 +34,39 @@ def test_delegation_does_not_grant_medical_access(setup):
     medical = next(p['id_permiso'] for p in catalog if p['nombre_permiso']=='residentes.medico.modificar')
     service.create_role(1,{'nombre':'Equipo médico','permisos':[medical],'motivo':'Acceso clínico autorizado'})
     assert 'residentes.medico.modificar' not in service.identity(1)['permisos']
+
+
+def test_inactive_roles_stay_listed_to_reactivate(setup):
+    service, _ = setup
+    service.change_state(1, 2, {'estado':'INACTIVO','revision':snapshot(service,2)['revision'],'motivo':'Suspensión temporal'})
+    role = snapshot(service, 2)
+    assert role['estado'] == 'INACTIVO' and role['usuarios'] == 1
+
+
+def test_delete_role_removes_assignments_and_audits(setup):
+    service, factory = setup
+    service.delete_role(1, 2, {'revision':snapshot(service,2)['revision'],'motivo':'Rol ya no se usa'})
+    assert all(r['id_rol'] != 2 for r in service.overview(1)['roles'])
+    assert service.identity(2)['permisos'] == []
+    with factory() as c, c.cursor() as cur:
+        cur.execute("SELECT campo_modificado FROM historial_cambios WHERE tabla_afectada='ROLES' AND id_registro=2")
+        assert ('ELIMINAR',) in cur.fetchall()
+
+
+def test_cannot_delete_last_admin_role(setup):
+    service, _ = setup
+    with pytest.raises(DomainError):
+        service.delete_role(1, 1, {'revision':snapshot(service)['revision'],'motivo':'Prueba de borrado'})
+    assert snapshot(service)['estado'] == 'ACTIVO'
+
+
+def test_visitante_cannot_be_deactivated_or_deleted(setup):
+    service, factory = setup
+    with factory() as c:
+        c.raw.execute("INSERT INTO roles(id_rol,nombre_rol,descripcion) VALUES(3,'Visitante','Básico')"); c.commit()
+    role = snapshot(service, 3)
+    assert role['protegido']
+    with pytest.raises(DomainError, match='Visitante'):
+        service.change_state(1, 3, {'estado':'INACTIVO','revision':role['revision'],'motivo':'Cambio de estado'})
+    with pytest.raises(DomainError, match='Visitante'):
+        service.delete_role(1, 3, {'revision':role['revision'],'motivo':'Prueba de borrado'})

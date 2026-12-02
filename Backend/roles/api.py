@@ -140,6 +140,12 @@ def change_state(uid, rid):
     return jsonify(service().change_state(uid, rid, body()))
 
 
+@blueprint.delete('/api/roles/<int:rid>')
+@protected
+def delete(uid, rid):
+    return jsonify(service().delete_role(uid, rid, body()))
+
+
 @blueprint.put('/api/usuarios/<int:target>/roles')
 @protected
 def assign(uid, target):

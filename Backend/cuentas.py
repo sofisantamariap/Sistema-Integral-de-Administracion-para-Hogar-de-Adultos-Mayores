@@ -1,14 +1,16 @@
 """Crear cuenta: validación y consultas compartidas por el login y Gestión de usuarios.
 
 Cualquier persona puede crear su cuenta desde la pantalla "Crear cuenta". Entra de una vez
-con el rol básico "Visitante", que no da acceso a información interna. El puesto que pidió
-queda como solicitud: solo cuando un Administrador la aprueba se le asigna ese rol. El rol
-Administrador nunca se ofrece.
+con el rol básico "Visitante", que no da acceso a información interna. La persona no elige
+su puesto: queda una solicitud "Por asignar" y un Administrador decide el rol al aprobarla.
 """
 import re
 
-ROL_RESERVADO = 'ADMINISTRADOR'
 ROL_BASICO = 'VISITANTE'
+ROL_RESERVADO = 'ADMINISTRADOR'
+# Valor guardado en SOLICITUDES_CUENTA.ROL_SOLICITADO cuando la persona se registra:
+# el puesto lo elige Administración al aprobar.
+PUESTO_POR_ASIGNAR = 'Por asignar'
 PATRON_CORREO = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 PATRON_USUARIO = re.compile(r'^[A-Za-z0-9._-]{3,40}$')
 PATRON_IDENTIFICACION = re.compile(r'^[A-Za-z0-9-]{5,30}$')
@@ -25,16 +27,12 @@ def error_contrasena(clave):
     return None
 
 
-def roles_solicitables(cursor):
-    """Roles activos que una persona puede pedir (todos menos Administrador), con su descripción."""
-    cursor.execute("""SELECT nombre_rol, descripcion FROM roles
-        WHERE estado = 'ACTIVO' AND UPPER(nombre_rol) <> :reservado
-        ORDER BY nombre_rol""", reservado=ROL_RESERVADO)
-    return [{'nombre': fila[0], 'descripcion': fila[1] or ''} for fila in cursor.fetchall()]
+def validar_solicitud(datos):
+    """Devuelve (datos limpios, None) o (None, mensaje de error en lenguaje sencillo).
 
-
-def validar_solicitud(datos, roles_validos):
-    """Devuelve (datos limpios, None) o (None, mensaje de error en lenguaje sencillo)."""
+    La persona no elige su puesto al registrarse: lo asigna Administración, así que la
+    solicitud siempre queda como PUESTO_POR_ASIGNAR (se ignora cualquier "rol" enviado).
+    """
     limpio = {
         'nombre_completo': (datos.get('nombre_completo') or '').strip(),
         'identificacion': (datos.get('identificacion') or '').strip(),
@@ -43,7 +41,6 @@ def validar_solicitud(datos, roles_validos):
         'nombre_usuario': (datos.get('nombre_usuario') or '').strip(),
         'contrasena': datos.get('contrasena') or '',
         'confirmacion': datos.get('confirmacion') or '',
-        'rol': (datos.get('rol') or '').strip(),
     }
     if not 3 <= len(limpio['nombre_completo']) <= 120:
         return None, 'Escriba su nombre completo.'
@@ -60,10 +57,7 @@ def validar_solicitud(datos, roles_validos):
         return None, error_contrasena(clave)
     if clave != limpio['confirmacion']:
         return None, 'Las contraseñas no coinciden.'
-    nombres = {r['nombre'].upper(): r['nombre'] for r in roles_validos}
-    if limpio['rol'].upper() not in nombres:
-        return None, 'Seleccione su puesto en la Fundación.'
-    limpio['rol'] = nombres[limpio['rol'].upper()]
+    limpio['rol'] = PUESTO_POR_ASIGNAR
     limpio['telefono'] = limpio['telefono'] or None
     del limpio['confirmacion']
     return limpio, None

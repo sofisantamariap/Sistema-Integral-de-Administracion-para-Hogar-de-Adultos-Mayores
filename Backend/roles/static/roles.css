@@ -51,3 +51,28 @@ body .fm-sidebar.sidebar{width:252px!important;min-width:252px!important;padding
 .filtro-rol { max-width: 260px !important; flex: 0 1 260px !important; }
 .filtro-rol select { width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #d5e0e8; font: inherit; font-weight: 500; color: #2F4156; background: #fff; margin-top: 8px; }
 @media (max-width: 700px) { .hist-item { grid-template-columns: 34px minmax(0, 1fr); } .hist-cuando { grid-column: 2; text-align: left; } }
+
+
+/* Acciones del rol arriba y ventanas con el botón Guardar siempre visible. */
+.role-actions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.warn{background:#fff6e8;border-color:#f0d3a6;color:#7a4b12;font-weight:600}
+.ok{background:#e5f3eb;border-color:#b5dcc6;color:#205f40;font-weight:600}
+.danger{background:#fff0ef;border-color:#f1c4c0;color:#94352f;font-weight:600}
+#save-edit.danger{background:#b23b33;border-color:#b23b33;color:#fff}
+.link{background:none;border:0;padding:6px 0;color:var(--muted);font-weight:600;text-decoration:underline}
+.pill.on{background:#e5f3eb;color:#205f40}.pill.off{background:#f1f1f1;color:#6b6b6b}
+.role-item.inactive{opacity:.75;border-style:dashed}
+.small{font-size:12.5px;margin:0 0 6px}
+.perm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.perm-head h3{margin:0}
+.perm-summary{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.perm-summary .pill{margin:2px 4px 2px 0}
+.danger-hint{background:#fff0ef;color:#94352f}
+dialog{padding:0;overflow:hidden}
+#editor-form,.viewer-wrap{display:flex;flex-direction:column;max-height:90vh;padding:24px 28px}
+#editor-form h2,.viewer-head{flex-shrink:0}
+.viewer-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.viewer-head h2{margin:0}
+.dialog-scroll{overflow-y:auto;min-height:0;flex:1;padding-right:6px}
+.dialog-foot{flex-shrink:0;border-top:1px solid var(--line);padding-top:14px;margin-top:10px}
+.dialog-foot label{margin-bottom:0}.dialog-foot .actions{margin-top:14px}
+@media(max-width:650px){.perm-summary{grid-template-columns:1fr}.role-actions button{flex:1 1 45%}}

@@ -328,6 +328,14 @@ def test_corregir_o_justificar_asistencia(personal, monkeypatch):
         # Justificar conserva las horas marcadas.
         entrada, salida = con.execute('SELECT hora_entrada, hora_salida FROM asistencia WHERE id_asistencia=7').fetchone()
         assert entrada and salida
+    # Marcó pero no vino: Administración lo pasa a Ausencia (las horas quedan como evidencia).
+    r = send(client, '/asistencia/7', {'estado': 'AUSENCIA', 'observacion': 'Marcó pero no se presentó.'}, 'put')
+    assert r.status_code == 200 and r.json['estado'] == 'AUSENCIA'
+    assert send(client, '/asistencia/7', {'estado': 'INVENTADO', 'observacion': 'Estado que no existe'}, 'put').status_code == 400
+    r = send(client, '/asistencia/7', {'estado': 'PUNTUAL', 'observacion': 'Llegó a tiempo, el reloj falló.'}, 'put')
+    assert r.status_code == 200
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT estado_asistencia FROM asistencia WHERE id_asistencia=7').fetchone()[0] == 'PUNTUAL'
     with client.session_transaction() as state:
         state['id_usuario'] = 2  # sin permiso de gestionar asistencia
     assert send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Intento sin permiso'}, 'put').status_code == 403

@@ -36,6 +36,9 @@ BEGIN
     IF cantidad = 0 THEN
         EXECUTE IMMEDIATE q'[INSERT INTO roles (nombre_rol, descripcion)
             VALUES ('Visitante', 'Cuenta básica sin acceso a información interna. Administración puede ampliar sus permisos.')]';
+    ELSE
+        -- Si alguien lo desactivó, se vuelve a activar: las cuentas nuevas lo necesitan.
+        EXECUTE IMMEDIATE q'[UPDATE roles SET estado = 'ACTIVO' WHERE UPPER(nombre_rol) = 'VISITANTE' AND estado <> 'ACTIVO']';
     END IF;
     COMMIT;
     DBMS_OUTPUT.PUT_LINE('Solicitudes de cuenta y rol Visitante preparados. Se conservaron los datos existentes.');

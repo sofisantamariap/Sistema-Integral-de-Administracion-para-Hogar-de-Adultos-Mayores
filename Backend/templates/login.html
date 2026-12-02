@@ -31,6 +31,7 @@
           id="login-form"
           method="POST"
           action="{{ url_for('auth.login') }}"
+          autocomplete="off"
           novalidate
         >
           <input
@@ -70,9 +71,11 @@
                 name="usuario"
                 type="text"
                 placeholder="Ingresá tu usuario"
-                autocomplete="username"
+                autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
+                readonly
+                data-sin-autocompletar
                 required
               >
             </div>
@@ -98,7 +101,9 @@
                 name="password"
                 type="password"
                 placeholder="Ingresá tu contraseña"
-                autocomplete="current-password"
+                autocomplete="new-password"
+                readonly
+                data-sin-autocompletar
                 required
               >
 
@@ -133,6 +138,10 @@
             <a class="link-secundario" href="{{ url_for('auth.registro') }}">Crear cuenta</a>
           </p>
 
+          <p class="crear-cuenta">
+            <a class="link-secundario" href="/fundacion">Conocer la Fundación María</a>
+          </p>
+
           {% with mensajes = get_flashed_messages(with_categories=true) %}
             {% if mensajes %}
               <div
@@ -164,6 +173,15 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      // Evita que el navegador rellene o sugiera usuarios guardados: los campos
+      // empiezan en solo lectura y se habilitan cuando la persona los toca.
+      document.querySelectorAll("[data-sin-autocompletar]").forEach((campo) => {
+        campo.value = "";
+        const habilitar = () => campo.removeAttribute("readonly");
+        campo.addEventListener("focus", habilitar, { once: true });
+        campo.addEventListener("pointerdown", habilitar, { once: true });
+      });
+
       document.querySelectorAll(".toggle-password").forEach((boton) => {
         const contenedor = boton.closest(".input-wrap");
         const input = contenedor

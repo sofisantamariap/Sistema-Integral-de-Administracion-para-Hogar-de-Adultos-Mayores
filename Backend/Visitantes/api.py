@@ -22,7 +22,7 @@ import unicodedata
 from zoneinfo import ZoneInfo
 
 import oracledb
-from flask import Blueprint, current_app, jsonify, request, send_from_directory, session
+from flask import Blueprint, current_app, jsonify, request, session
 
 from conexion import obtener_conexion
 from roles.api import actor_id, body, service
@@ -511,7 +511,7 @@ MAX_BYTES_IMAGEN = 700 * 1024
 FIRMAS_IMAGEN = {b'\xff\xd8\xff': 'jpg', b'\x89PNG\r\n\x1a\n': 'png'}
 
 
-def guardar_imagen(dato):
+def guardar_imagen(dato, carpeta=None):
     """Recibe la foto como data URL (JPG o PNG, ya reducida en el navegador) y la guarda en disco.
     Revisa el contenido real del archivo, no solo lo que dice el nombre."""
     if not dato:
@@ -527,16 +527,17 @@ def guardar_imagen(dato):
     extension = next((ext for firma, ext in FIRMAS_IMAGEN.items() if contenido.startswith(firma)), None)
     if not extension:
         raise DomainError('La foto debe ser una imagen JPG o PNG.')
-    CARPETA_IMAGENES.mkdir(parents=True, exist_ok=True)
+    carpeta = carpeta or CARPETA_IMAGENES
+    carpeta.mkdir(parents=True, exist_ok=True)
     nombre = f'{uuid.uuid4().hex}.{extension}'
-    (CARPETA_IMAGENES / nombre).write_bytes(contenido)
+    (carpeta / nombre).write_bytes(contenido)
     return nombre
 
 
-def borrar_imagen(nombre):
+def borrar_imagen(nombre, carpeta=None):
     if nombre and re.fullmatch(r'[0-9a-f]{32}\.(jpg|png)', nombre):
         try:
-            (CARPETA_IMAGENES / nombre).unlink()
+            ((carpeta or CARPETA_IMAGENES) / nombre).unlink()
         except OSError:
             pass
 
@@ -636,7 +637,11 @@ def imagen_aviso(aid):
     nombre = aviso.get('imagen')
     if not nombre or not re.fullmatch(r'[0-9a-f]{32}\.(jpg|png)', nombre) or not (CARPETA_IMAGENES / nombre).exists():
         raise DomainError('El aviso no tiene foto.', 404)
-    respuesta = send_from_directory(CARPETA_IMAGENES, nombre, max_age=3600)
+    # Se envía desde memoria (máx. 700 KB) para no dejar el archivo abierto: en Windows
+    # un archivo abierto no se puede borrar y la foto anterior quedaría en el disco.
+    respuesta = current_app.response_class((CARPETA_IMAGENES / nombre).read_bytes(),
+                                           mimetype='image/png' if nombre.endswith('.png') else 'image/jpeg')
+    respuesta.headers['Cache-Control'] = 'private, max-age=3600'
     respuesta.headers['X-Content-Type-Options'] = 'nosniff'
     return respuesta
 

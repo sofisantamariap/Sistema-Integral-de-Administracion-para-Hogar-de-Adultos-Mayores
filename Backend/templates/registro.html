@@ -376,62 +376,6 @@
       font-size: 0.72rem;
       line-height: 1.5;
     }
-    fieldset.puestos {
-      margin: 0;
-      padding: 0;
-      border: none;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    fieldset.puestos legend,
-    fieldset.puestos .ayuda {
-      grid-column: 1 / -1;
-    }
-    fieldset.puestos legend {
-      margin-bottom: 8px;
-      padding: 0;
-      color: #f0f4fa;
-      font-size: 0.76rem;
-      font-weight: 500;
-    }
-    .puesto {
-      display: grid;
-      grid-template-columns: 20px 1fr;
-      gap: 12px;
-      align-items: center;
-      padding: 13px 14px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 12px;
-      background: rgba(53, 67, 89, 0.75);
-      cursor: pointer;
-      transition: border-color 0.2s ease, background 0.2s ease;
-    }
-    .puesto:hover {
-      border-color: rgba(220, 233, 255, 0.55);
-    }
-    .puesto:has(input:checked) {
-      border-color: var(--beige);
-      background: rgba(255, 237, 214, 0.12);
-    }
-    .puesto input {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: #ffedd6;
-    }
-    .puesto strong {
-      display: block;
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-    .puesto span {
-      display: block;
-      margin-top: 3px;
-      color: #d2dce8;
-      font-size: 0.74rem;
-      line-height: 1.5;
-    }
     .aviso-revision {
       display: flex;
       gap: 10px;
@@ -454,8 +398,7 @@
       color: var(--texto-suave);
     }
     @media (max-width: 560px) {
-      .grid-2,
-      fieldset.puestos {
+      .grid-2 {
         grid-template-columns: 1fr;
       }
     }
@@ -546,21 +489,9 @@
           </div>
           <p class="ayuda">Use al menos 8 caracteres, con letras y números.</p>
 
-          <fieldset class="puestos">
-            <legend>¿Cuál es su puesto en la Fundación?</legend>
-            {% for rol in roles %}
-              <label class="puesto">
-                <input type="radio" name="rol" value="{{ rol.nombre }}" {{ 'checked' if datos.get('rol') == rol.nombre else '' }} required>
-                <strong>{{ rol.nombre }}</strong>
-              </label>
-            {% else %}
-              <p class="ayuda">Todavía no hay puestos disponibles. Comuníquese con Administración.</p>
-            {% endfor %}
-          </fieldset>
-
           <div class="aviso-revision">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></svg>
-            <div>Entrará de una vez con acceso básico. Administración revisará el puesto que eligió y, al aprobarlo, verá las opciones de ese puesto.</div>
+            <div>Entrará de una vez con acceso básico. Administración le asignará su puesto y, cuando lo haga, verá las opciones que le corresponden.</div>
           </div>
 
           <button class="btn-entrar" type="submit">

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fundación María · Hogar del adulto mayor</title>
+  <meta name="description" content="Fundación María, hogar para personas adultas mayores en Santo Domingo de Heredia, Costa Rica." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-oscuro: #2F4156; --azul-acero: #567C8D; --azul-claro: #C8D9E6; --durazno-claro: #FFEDD6;
+      --blanco: #FFFFFF; --fondo-general: #F4F8FA; --texto-secundario: #567C8D;
+      --sombra-suave: 0 8px 20px rgba(47, 65, 86, 0.08); --sombra-fuerte: 0 14px 34px rgba(47, 65, 86, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: 'Work Sans', sans-serif; color: var(--azul-oscuro); background: var(--fondo-general); line-height: 1.6; }
+    a { color: inherit; }
+    img { max-width: 100%; display: block; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--azul-acero); outline-offset: 3px; }
+    .contenedor { width: min(1140px, 100% - 32px); margin: 0 auto; }
+
+    /* Encabezado */
+    .barra { position: sticky; top: 0; z-index: 20; background: rgba(36, 52, 71, 0.97); color: var(--blanco); backdrop-filter: blur(8px); }
+    .barra .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+    .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .marca img { height: 40px; width: auto; filter: brightness(0) invert(1); }
+    .menu { display: flex; gap: 4px; align-items: center; list-style: none; margin: 0; padding: 0; }
+    .menu a { display: block; padding: 8px 12px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: .95rem; color: rgba(255,255,255,.9); }
+    .menu a:hover { background: rgba(255, 237, 214, 0.14); color: var(--blanco); }
+    .menu .btn-ingresar { background: var(--durazno-claro); color: var(--azul-oscuro); font-weight: 700; margin-left: 6px; }
+    .menu .btn-ingresar:hover { background: #f0d9bb; color: var(--azul-oscuro); }
+    .menu-boton { display: none; background: transparent; border: 1px solid rgba(255,255,255,.4); color: var(--blanco); border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+
+    /* Portada */
+    .portada { position: relative; isolation: isolate; color: var(--blanco); padding: 110px 0 120px; overflow: hidden; }
+    .portada::before { content: ''; position: absolute; inset: 0; z-index: -2; background: url('/assets/img/fondo-login.jpeg') center / cover no-repeat; }
+    .portada::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, rgba(36,52,71,.92) 0%, rgba(47,65,86,.78) 50%, rgba(47,65,86,.35) 100%); }
+    .portada h1 { margin: 0 0 14px; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.1; font-weight: 700; max-width: 14ch; }
+    .portada .lema { font-size: clamp(1.05rem, 2vw, 1.3rem); color: var(--durazno-claro); font-weight: 600; margin: 0 0 12px; }
+    .portada p.texto { max-width: 56ch; margin: 0 0 28px; color: rgba(255,255,255,.88); font-size: 1.05rem; }
+    .acciones-portada { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 13px 22px; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-durazno { background: var(--durazno-claro); color: var(--azul-oscuro); box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+    .btn-contorno { border: 1.5px solid rgba(255,255,255,.7); color: var(--blanco); background: transparent; }
+    .btn-azul { background: var(--azul-oscuro); color: var(--blanco); box-shadow: var(--sombra-suave); }
+    .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+
+    /* Secciones */
+    section.bloque { padding: 72px 0; }
+    section.bloque.blanco { background: var(--blanco); }
+    .titulo-seccion { margin: 0 0 8px; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+    .subtitulo { margin: 0 0 32px; color: var(--texto-secundario); max-width: 62ch; }
+    .etiqueta { display: inline-block; margin-bottom: 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--azul-acero); }
+    .nosotros { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: start; }
+    .nosotros .principal p { margin: 0 0 14px; white-space: pre-line; }
+    .tarjetas-mv { display: grid; gap: 14px; }
+    .tarjeta { background: var(--fondo-general); border-radius: 18px; padding: 22px; border: 1px solid rgba(86,124,141,.14); }
+    .blanco .tarjeta { background: var(--fondo-general); }
+    .tarjeta h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .tarjeta p { margin: 0; color: #3e5268; white-space: pre-line; }
+    .historia { margin-top: 32px; padding: 24px 26px; border-left: 4px solid var(--durazno-claro); background: #fffaf3; border-radius: 0 18px 18px 0; white-space: pre-line; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .servicio, .noticia { background: var(--blanco); border-radius: 18px; overflow: hidden; box-shadow: var(--sombra-suave); border: 1px solid rgba(86,124,141,.12); display: flex; flex-direction: column; }
+    .servicio img, .noticia img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+    .servicio .cuerpo, .noticia .cuerpo { padding: 20px 22px 22px; }
+    .servicio h3, .noticia h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .servicio p, .noticia p { margin: 0; color: #3e5268; white-space: pre-line; }
+    .noticia time { display: block; font-size: .82rem; color: var(--texto-secundario); font-weight: 600; margin-bottom: 6px; }
+    .noticia .leer { margin-top: 12px; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--azul-acero); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .galeria button { padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: zoom-in; background: var(--azul-claro); position: relative; }
+    .galeria img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .3s; }
+    .galeria button:hover img { transform: scale(1.04); }
+    .galeria figcaption { position: absolute; inset: auto 0 0 0; padding: 18px 10px 8px; font-size: .82rem; color: var(--blanco); text-align: left; background: linear-gradient(transparent, rgba(36,52,71,.85)); }
+
+    /* Donar */
+    .donar { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .donar .tarjeta { background: var(--blanco); }
+    .dato-pago { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(86,124,141,.15); }
+    .dato-pago:last-child { border-bottom: 0; }
+    .dato-pago dt { font-size: .82rem; color: var(--texto-secundario); font-weight: 700; }
+    .dato-pago dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+    .copiar { margin-left: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--azul-claro); background: var(--blanco); font: inherit; font-size: .78rem; font-weight: 700; color: var(--azul-oscuro); cursor: pointer; }
+    .banda-donar { background: linear-gradient(135deg, #243447, #2F4156 60%, #314b64); color: var(--blanco); }
+    .banda-donar .subtitulo { color: rgba(255,255,255,.82); }
+    .banda-donar .etiqueta { color: var(--durazno-claro); }
+    .banda-donar .tarjeta { color: var(--azul-oscuro); }
+
+    /* Contacto */
+    .contacto { display: grid; grid-template-columns: 1fr 1.1fr; gap: 28px; align-items: start; }
+    .lista-contacto { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
+    .lista-contacto li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+    .lista-contacto strong { font-size: .84rem; color: var(--texto-secundario); }
+    .mapa { display: block; border-radius: 18px; overflow: hidden; position: relative; text-decoration: none; }
+    .mapa img { width: 100%; height: 200px; object-fit: cover; }
+    .mapa span { position: absolute; left: 14px; bottom: 14px; padding: 9px 16px; border-radius: 999px; background: var(--azul-oscuro); color: var(--blanco); font-weight: 700; font-size: .9rem; }
+    form.formulario { background: var(--blanco); border-radius: 20px; padding: 26px; box-shadow: var(--sombra-suave); border: 1px solid rgba(86,124,141,.12); display: grid; gap: 14px; }
+    .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .campo { display: flex; flex-direction: column; gap: 6px; }
+    .campo label { font-size: .84rem; font-weight: 700; color: var(--texto-secundario); }
+    .campo input, .campo textarea { border: 1px solid rgba(86,124,141,.3); border-radius: 12px; padding: 12px 14px; font: inherit; background: #fbfdff; color: var(--azul-oscuro); }
+    .campo input:focus, .campo textarea:focus { outline: none; border-color: var(--azul-oscuro); box-shadow: 0 0 0 4px rgba(47,65,86,.12); }
+    .campo textarea { min-height: 130px; resize: vertical; }
+    .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .mensaje-form { margin: 0; padding: 12px 14px; border-radius: 12px; font-weight: 600; }
+    .mensaje-form.ok { background: #e9f8ef; color: #2a7b52; }
+    .mensaje-form.error { background: #fff1f1; color: #a53b3b; }
+
+    footer { background: #243447; color: rgba(255,255,255,.8); padding: 34px 0; font-size: .9rem; }
+    footer .contenedor { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+    footer a { color: var(--durazno-claro); font-weight: 600; text-decoration: none; }
+
+    dialog { border: 0; border-radius: 18px; padding: 0; max-width: min(860px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(28,40,58,.35); }
+    dialog::backdrop { background: rgba(28,46,73,.7); }
+    .dialogo-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #eef3f6; }
+    .dialogo-cabecera h2 { margin: 0; font-size: 1.1rem; }
+    .cerrar { border: 1px solid var(--azul-claro); background: var(--blanco); border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 700; color: var(--azul-oscuro); cursor: pointer; }
+    .dialogo-cuerpo { padding: 18px 22px 24px; max-height: 75vh; overflow: auto; white-space: pre-line; }
+    .dialogo-cuerpo img { border-radius: 12px; margin-bottom: 14px; width: 100%; max-height: 60vh; object-fit: contain; background: var(--fondo-general); }
+    .cargando { padding: 40px 0; text-align: center; color: var(--texto-secundario); }
+
+    @media (max-width: 900px) {
+      .nosotros, .donar, .contacto { grid-template-columns: 1fr; }
+      .menu-boton { display: inline-block; }
+      .menu { display: none; position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; padding: 10px 16px 16px; background: #243447; }
+      .menu.abierto { display: flex; }
+      .menu .btn-ingresar { margin: 6px 0 0; text-align: center; }
+    }
+    @media (max-width: 560px) {
+      .fila { grid-template-columns: 1fr; }
+      .portada { padding: 72px 0 80px; }
+      section.bloque { padding: 52px 0; }
+      .lista-contacto li { grid-template-columns: 1fr; gap: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .galeria img { transition: none; } }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <div class="contenedor">
+      <a class="marca" href="#inicio" aria-label="Fundación María, inicio">
+        <img src="/assets/img/logo-fundacion.png" alt="Fundación María">
+      </a>
+      <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
+      <ul class="menu" id="menu">
+        <li><a href="#nosotros">Nosotros</a></li>
+        <li data-si="servicios"><a href="#servicios">Servicios</a></li>
+        <li data-si="noticias"><a href="#noticias">Noticias</a></li>
+        <li data-si="galeria"><a href="#galeria">Galería</a></li>
+        <li><a href="#donar">Donar</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+        <li><a class="btn-ingresar" href="/login">Iniciar sesión</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <section class="portada" id="inicio">
+      <div class="contenedor">
+        <p class="lema" id="lema">Cuidado, dignidad y hogar</p>
+        <h1>Fundación María</h1>
+        <p class="texto" id="texto-portada">Hogar para personas adultas mayores en Santo Domingo de Heredia.</p>
+        <div class="acciones-portada">
+          <a class="btn btn-durazno" href="#donar">Quiero ayudar</a>
+          <a class="btn btn-contorno" href="#contacto">Contáctenos</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloque blanco" id="nosotros" aria-labelledby="t-nosotros">
+      <div class="contenedor">
+        <span class="etiqueta">Información institucional</span>
+        <h2 class="titulo-seccion" id="t-nosotros">Quiénes somos</h2>
+        <div class="nosotros">
+          <div class="principal"><p id="quienes-somos"></p></div>
+          <div class="tarjetas-mv">
+            <article class="tarjeta" id="bloque-mision" hidden><h3>Misión</h3><p id="mision"></p></article>
+            <article class="tarjeta" id="bloque-vision" hidden><h3>Visión</h3><p id="vision"></p></article>
+            <article class="tarjeta" id="bloque-valores" hidden><h3>Valores</h3><p id="valores"></p></article>
+          </div>
+        </div>
+        <div class="historia" id="bloque-historia" hidden><strong>Nuestra historia</strong><br><span id="historia"></span></div>
+      </div>
+    </section>
+
+    <section class="bloque" id="servicios" aria-labelledby="t-servicios" hidden>
+      <div class="contenedor">
+        <span class="etiqueta">Lo que hacemos</span>
+        <h2 class="titulo-seccion" id="t-servicios">Servicios</h2>
+        <p class="subtitulo">Atención integral para el bienestar de cada residente.</p>
+        <div class="rejilla" id="lista-servicios"></div>
+      </div>
+    </section>
+
+    <section class="bloque blanco" id="noticias" aria-labelledby="t-noticias" hidden>
+      <div class="contenedor">
+        <span class="etiqueta">Actualidad</span>
+        <h2 class="titulo-seccion" id="t-noticias">Noticias</h2>
+        <p class="subtitulo">Actividades y novedades del hogar.</p>
+        <div class="rejilla" id="lista-noticias"></div>
+      </div>
+    </section>
+
+    <section class="bloque" id="galeria" aria-labelledby="t-galeria" hidden>
+      <div class="contenedor">
+        <span class="etiqueta">Momentos</span>
+        <h2 class="titulo-seccion" id="t-galeria">Galería</h2>
+        <p class="subtitulo">Algunos momentos compartidos en la Fundación.</p>
+        <div class="galeria" id="lista-galeria"></div>
+      </div>
+    </section>
+
+    <section class="bloque banda-donar" id="donar" aria-labelledby="t-donar">
+      <div class="contenedor">
+        <span class="etiqueta">Donaciones</span>
+        <h2 class="titulo-seccion" id="t-donar">Cómo ayudar</h2>
+        <p class="subtitulo" id="donar-texto"></p>
+        <div class="donar">
+          <article class="tarjeta" id="bloque-dinero" hidden>
+            <h3>Donaciones en dinero</h3>
+            <dl id="datos-pago"></dl>
+          </article>
+          <article class="tarjeta">
+            <h3 id="titulo-especie">Donaciones en especie</h3>
+            <p id="especie">Recibimos alimentos, artículos de higiene, ropa y otros insumos para el cuidado diario. Escríbanos para coordinar la entrega.</p>
+            <p style="margin-top:14px"><a class="btn btn-azul" href="/registro">Crear una cuenta para ofrecer una donación</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloque blanco" id="contacto" aria-labelledby="t-contacto">
+      <div class="contenedor">
+        <span class="etiqueta">Contacto</span>
+        <h2 class="titulo-seccion" id="t-contacto">Escríbanos</h2>
+        <p class="subtitulo">Con gusto respondemos sus consultas sobre visitas, ingreso de residentes, voluntariado o donaciones.</p>
+        <div class="contacto">
+          <div>
+            <ul class="lista-contacto" id="lista-contacto"></ul>
+            <a class="mapa" id="mapa" target="_blank" rel="noopener noreferrer" href="#">
+              <img src="/assets/img/fondo-login.jpeg" alt="Instalaciones de la Fundación María">
+              <span>Ver ubicación en Google Maps</span>
+            </a>
+          </div>
+          <form class="formulario" id="form-contacto" novalidate>
+            <div class="fila">
+              <div class="campo"><label for="c-nombre">Nombre completo</label><input id="c-nombre" name="nombre" maxlength="120" autocomplete="name" required></div>
+              <div class="campo"><label for="c-asunto">Asunto</label><input id="c-asunto" name="asunto" maxlength="120" placeholder="Ejemplo: visitas, voluntariado"></div>
+            </div>
+            <div class="fila">
+              <div class="campo"><label for="c-correo">Correo</label><input id="c-correo" name="correo" type="email" maxlength="150" autocomplete="email"></div>
+              <div class="campo"><label for="c-telefono">Teléfono</label><input id="c-telefono" name="telefono" type="tel" maxlength="20" autocomplete="tel"></div>
+            </div>
+            <div class="campo"><label for="c-mensaje">Mensaje</label><textarea id="c-mensaje" name="mensaje" maxlength="2000" required></textarea></div>
+            <div class="trampa" aria-hidden="true"><label>Sitio web<input name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+            <p class="mensaje-form" id="mensaje-contacto" role="status" hidden></p>
+            <button class="btn btn-azul" type="submit" id="enviar-contacto">Enviar mensaje</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="contenedor">
+      <span>© <span id="anio"></span> Fundación María · Hogar del adulto mayor</span>
+      <span id="redes"></span>
+      <a href="/login">Acceso del personal</a>
+    </div>
+  </footer>
+
+  <dialog id="visor">
+    <div class="dialogo-cabecera"><h2 id="visor-titulo"></h2><button type="button" class="cerrar" id="visor-cerrar">Cerrar</button></div>
+    <div class="dialogo-cuerpo" id="visor-cuerpo"></div>
+  </dialog>
+
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      let csrf = '';
+      const el = (tag, clase, texto) => {
+        const n = document.createElement(tag);
+        if (clase) n.className = clase;
+        if (texto) n.textContent = texto;
+        return n;
+      };
+      const fechaLarga = f => f ? new Date(f + 'T00:00').toLocaleDateString('es-CR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const enlaceSeguro = url => /^https:\/\//i.test(url || '') ? url : null;
+
+      function abrirVisor(titulo, imagen, texto) {
+        $('visor-titulo').textContent = titulo || '';
+        const cuerpo = $('visor-cuerpo');
+        cuerpo.replaceChildren();
+        if (imagen) { const img = el('img'); img.src = imagen; img.alt = titulo || 'Foto de la Fundación'; cuerpo.append(img); }
+        if (texto) cuerpo.append(document.createTextNode(texto));
+        $('visor').showModal();
+      }
+
+      function tarjeta(item, clase, conFecha) {
+        const art = el('article', clase);
+        if (item.imagen) { const img = el('img'); img.src = item.imagen; img.alt = item.titulo || ''; img.loading = 'lazy'; art.append(img); }
+        const cuerpo = el('div', 'cuerpo');
+        if (conFecha) { const t = el('time', '', fechaLarga(item.fecha_publicacion)); t.dateTime = item.fecha_publicacion; cuerpo.append(t); }
+        cuerpo.append(el('h3', '', item.titulo));
+        const texto = item.texto || '';
+        const corto = conFecha && texto.length > 220 ? texto.slice(0, 220).trimEnd() + '…' : texto;
+        if (corto) cuerpo.append(el('p', '', corto));
+        if (corto !== texto) {
+          const b = el('button', 'leer', 'Leer completa');
+          b.type = 'button';
+          b.addEventListener('click', () => abrirVisor(item.titulo, item.imagen, texto));
+          cuerpo.append(b);
+        }
+        art.append(cuerpo);
+        return art;
+      }
+
+      function mostrarSeccion(id, items, crear) {
+        $(id).hidden = !items.length;
+        document.querySelectorAll(`[data-si="${id}"]`).forEach(n => { n.hidden = !items.length; });
+        $('lista-' + id).replaceChildren(...items.map(crear));
+      }
+
+      function pintar(d) {
+        const inst = d.institucional, cont = d.contacto, don = d.donar;
+        $('lema').textContent = inst.lema || 'Cuidado, dignidad y hogar';
+        $('texto-portada').textContent = (inst.quienes_somos || '').split(/(?<=\.)\s/)[0] || 'Hogar para personas adultas mayores.';
+        $('quienes-somos').textContent = inst.quienes_somos;
+        for (const k of ['mision', 'vision', 'valores', 'historia']) {
+          $(k).textContent = inst[k] || '';
+          $('bloque-' + k).hidden = !inst[k];
+        }
+
+        mostrarSeccion('servicios', d.servicios, s => tarjeta(s, 'servicio', false));
+        mostrarSeccion('noticias', d.noticias, n => tarjeta(n, 'noticia', true));
+        mostrarSeccion('galeria', d.galeria, g => {
+          const b = el('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', 'Ampliar foto' + (g.titulo ? ': ' + g.titulo : ''));
+          const fig = el('figure');
+          fig.style.margin = 0;
+          const img = el('img'); img.src = g.imagen; img.alt = g.titulo || 'Foto de la Fundación'; img.loading = 'lazy';
+          fig.append(img);
+          if (g.titulo) fig.append(el('figcaption', '', g.titulo));
+          b.append(fig);
+          b.addEventListener('click', () => abrirVisor(g.titulo, g.imagen, g.texto));
+          return b;
+        });
+
+        $('donar-texto').textContent = don.texto || '';
+        const pagos = [['SINPE Móvil', don.sinpe, don.sinpe_nombre], ['Banco', don.banco], ['Cuenta IBAN', don.cuenta_iban],
+          ['A nombre de', don.titular], ['Cédula jurídica', don.cedula_juridica]].filter(p => p[1]);
+        $('bloque-dinero').hidden = !pagos.length;
+        $('datos-pago').replaceChildren(...pagos.map(([titulo, valor, extra]) => {
+          const fila = el('div', 'dato-pago');
+          const dd = el('dd', '', valor + (extra ? ` (${extra})` : ''));
+          if (['SINPE Móvil', 'Cuenta IBAN'].includes(titulo) && navigator.clipboard) {
+            const copiar = el('button', 'copiar', 'Copiar');
+            copiar.type = 'button';
+            copiar.setAttribute('aria-label', 'Copiar ' + titulo);
+            copiar.addEventListener('click', () => navigator.clipboard.writeText(valor).then(() => {
+              copiar.textContent = 'Copiado';
+              setTimeout(() => { copiar.textContent = 'Copiar'; }, 1800);
+            }));
+            dd.append(copiar);
+          }
+          fila.append(el('dt', '', titulo), dd);
+          return fila;
+        }));
+        if (don.especie) $('especie').textContent = don.especie;
+
+        const datos = [['Dirección', cont.direccion], ['Teléfono', cont.telefono], ['WhatsApp', cont.whatsapp],
+          ['Correo', cont.correo], ['Horario', cont.horario]].filter(c => c[1]);
+        $('lista-contacto').replaceChildren(...datos.map(([t, v]) => {
+          const li = el('li');
+          li.append(el('strong', '', t));
+          if (t === 'Correo') { const a = el('a', '', v); a.href = 'mailto:' + v; li.append(a); }
+          else if (t === 'Teléfono') { const a = el('a', '', v); a.href = 'tel:' + v.replace(/[^0-9+]/g, ''); li.append(a); }
+          else if (t === 'WhatsApp') { const a = el('a', '', v); a.href = 'https://wa.me/' + v.replace(/[^0-9]/g, '').replace(/^(?!506)(\d{8})$/, '506$1'); a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); }
+          else li.append(el('span', '', v));
+          return li;
+        }));
+        $('mapa').href = enlaceSeguro(cont.mapa) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Fundación María, ' + (cont.direccion || 'Santo Domingo de Heredia, Costa Rica'));
+        const redes = [['Facebook', cont.facebook], ['Instagram', cont.instagram]].filter(r => enlaceSeguro(r[1]));
+        $('redes').replaceChildren(...redes.flatMap(([n, u], i) => {
+          const a = el('a', '', n); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          return i ? [document.createTextNode(' · '), a] : [a];
+        }));
+      }
+
+      async function cargar() {
+        try {
+          const r = await fetch('/api/sitio/publico', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error);
+          csrf = d.csrf;
+          pintar(d);
+        } catch (e) {
+          $('quienes-somos').textContent = 'La Fundación María es un hogar para personas adultas mayores en Santo Domingo de Heredia.';
+        }
+      }
+
+      $('form-contacto').addEventListener('submit', async e => {
+        e.preventDefault();
+        const form = e.target, aviso = $('mensaje-contacto'), boton = $('enviar-contacto');
+        const datos = Object.fromEntries(new FormData(form));
+        const mostrar = (texto, tipo) => { aviso.textContent = texto; aviso.className = 'mensaje-form ' + tipo; aviso.hidden = false; };
+        if (!datos.nombre.trim()) return mostrar('Escriba su nombre.', 'error');
+        if (!datos.correo.trim() && !datos.telefono.trim()) return mostrar('Deje un correo o un teléfono para poder responderle.', 'error');
+        if (datos.mensaje.trim().length < 10) return mostrar('Escriba su mensaje (al menos 10 caracteres).', 'error');
+        boton.disabled = true;
+        try {
+          const r = await fetch('/api/sitio/contacto', { method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(datos) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || 'No se pudo enviar el mensaje.');
+          form.reset();
+          mostrar('Gracias por escribirnos. Le responderemos pronto.', 'ok');
+        } catch (err) {
+          mostrar(err.message, 'error');
+        } finally {
+          boton.disabled = false;
+        }
+      });
+
+      const botonMenu = document.querySelector('.menu-boton');
+      botonMenu.addEventListener('click', () => {
+        const abierto = $('menu').classList.toggle('abierto');
+        botonMenu.setAttribute('aria-expanded', String(abierto));
+      });
+      $('menu').addEventListener('click', e => { if (e.target.tagName === 'A') { $('menu').classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); } });
+      $('visor-cerrar').addEventListener('click', () => $('visor').close());
+      $('visor').addEventListener('click', e => { if (e.target === $('visor')) $('visor').close(); });
+      $('anio').textContent = new Date().getFullYear();
+      cargar();
+    })();
+  </script>
+</body>
+</html>

@@ -73,6 +73,22 @@
     .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
     .bar { width:100%; max-width:52px; border-radius:12px 12px 6px 6px; background:linear-gradient(180deg, #8fb1c4 0%, #2F4156 100%); }
     .bar-label { color:var(--texto-secundario); font-size:0.75rem; font-weight:700; }
+    .btn-exportar:disabled { opacity:.6; cursor:wait; }
+    .tabla-wrap { overflow:auto; }
+    .tabla-reporte { width:100%; border-collapse:collapse; min-width:560px; }
+    .tabla-reporte th, .tabla-reporte td { padding:10px 12px; text-align:left; border-bottom:1px solid rgba(86,124,141,0.14); font-size:.9rem; }
+    .tabla-reporte th { color:var(--texto-secundario); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; background:#f7fafc; }
+    .tabla-reporte td.num, .tabla-reporte th.num { text-align:center; }
+    .tabla-reporte .alto { color:#a53b3b; font-weight:700; }
+    .card-ancha { margin-top:18px; }
+    .card-titulo { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .card-titulo h2 { margin:0; }
+    .barras-h { display:grid; gap:10px; }
+    .barra-h { display:grid; grid-template-columns:minmax(120px, 190px) 1fr auto; gap:10px; align-items:center; font-size:.88rem; }
+    .barra-h .pista { height:12px; border-radius:999px; background:#eef4f8; overflow:hidden; }
+    .barra-h .relleno { height:100%; border-radius:999px; background:linear-gradient(90deg, #8fb1c4, #2F4156); }
+    .barra-h strong { font-weight:700; }
+    .vacio-reporte { color:var(--texto-secundario); padding:14px 0; }
     @media (max-width:980px) { .vista-dashboard { grid-template-columns:1fr; } .sidebar { position:relative; height:auto; } .resumen-grid, .grid-2 { grid-template-columns:1fr; } }
   </style>
 <link rel="stylesheet" href="../assets/css/menu-unificado.css">
@@ -133,15 +149,19 @@
             <h2>Reportes para descargar</h2>
             <div class="reporte-card" id="r-residentes" hidden>
               <div class="reporte-texto"><strong>Residentes</strong><span>Listado con edad, estado y contacto.</span></div>
-              <button class="btn-exportar" type="button" id="exportar-residentes">Descargar</button>
+              <button class="btn-exportar" type="button" id="exportar-residentes">Descargar Excel</button>
             </div>
             <div class="reporte-card" id="r-horas" hidden>
               <div class="reporte-texto"><strong>Horas extra aprobadas</strong><span>Detalle del mes por colaborador.</span></div>
-              <button class="btn-exportar" type="button" id="exportar-horas-extra">Descargar</button>
+              <button class="btn-exportar" type="button" id="exportar-horas-extra">Descargar Excel</button>
             </div>
             <div class="reporte-card" id="r-donaciones" hidden>
               <div class="reporte-texto"><strong>Donaciones del mes</strong><span>Dinero y artículos recibidos.</span></div>
-              <button class="btn-exportar" type="button" id="exportar-donaciones">Descargar</button>
+              <button class="btn-exportar" type="button" id="exportar-donaciones">Descargar Excel</button>
+            </div>
+            <div class="reporte-card" id="r-asistencia" hidden>
+              <div class="reporte-texto"><strong>Asistencia</strong><span>Puntualidad, tardanzas y ausencias por colaborador.</span></div>
+              <button class="btn-exportar" type="button" id="exportar-asistencia">Descargar Excel</button>
             </div>
             <p class="sin-reportes" id="sin-reportes" hidden>Su rol no tiene reportes para descargar.</p>
           </div>
@@ -149,6 +169,19 @@
             <h2>Horas extra de los últimos seis meses</h2>
             <div class="chart" id="tendencia-horas-extra"></div>
           </div>
+        </section>
+
+        <section class="card card-ancha" id="card-asistencia" hidden>
+          <div class="card-titulo"><h2>Asistencia del mes</h2><span class="sin-reportes" id="asistencia-totales"></span></div>
+          <div class="tabla-wrap"><table class="tabla-reporte">
+            <thead><tr><th>Colaborador</th><th>Puesto</th><th class="num">Días</th><th class="num">Puntual</th><th class="num">Tardanza</th><th class="num">Ausencia</th><th class="num">Justificada</th></tr></thead>
+            <tbody id="filas-asistencia"></tbody>
+          </table></div>
+        </section>
+
+        <section class="card card-ancha" id="card-donaciones-clasif" hidden>
+          <div class="card-titulo"><h2>Donaciones del mes por clasificación</h2></div>
+          <div class="barras-h" id="donaciones-clasificacion"></div>
         </section>
       </main>
     </div>
@@ -194,8 +227,11 @@
         $('r-residentes').hidden = !d.residentes;
         $('r-horas').hidden = !d.horas;
         $('r-donaciones').hidden = !d.donaciones;
-        $('sin-reportes').hidden = Boolean(d.residentes || d.horas || d.donaciones);
+        $('r-asistencia').hidden = !d.colaboradores;
+        $('sin-reportes').hidden = Boolean(d.residentes || d.horas || d.donaciones || d.colaboradores);
         if (d.horas) cargarTendencia().catch(() => {});
+        if (d.colaboradores) cargarAsistencia().catch(() => {});
+        if (d.donaciones) cargarClasificacion().catch(() => {});
       }
 
       function pintarTendencia(meses) {
@@ -221,33 +257,71 @@
         pintarTendencia(datos.meses);
       }
 
-      async function exportarHorasExtra() {
-        const { desde, hasta } = HE.rangoDeMes($('mes-reporte').value);
-        const datos = await HE.api(`/registros?desde=${desde}&hasta=${hasta}&estado=APROBADO`);
-        const encabezados = ['Colaborador', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Horas', 'Tipo', 'Motivo'];
-        if (datos.ve_montos) encabezados.push('Monto (CRC)');
-        const filas = datos.items.map(item => {
-          const fila = [item.colaborador, item.puesto || '', item.fecha, item.hora_inicio, item.hora_fin,
-            String(item.horas).replace('.', ','), formato.tipo(item.tipo, item.es_feriado), item.categoria || ''];
-          if (datos.ve_montos) fila.push(item.monto === null ? '' : String(item.monto).replace('.', ','));
-          return fila;
+      async function descargarExcel(tipo, boton) {
+        boton.disabled = true;
+        try {
+          const r = await fetch(`/api/reportes/exportar/${tipo}?mes=${$('mes-reporte').value}`, { credentials: 'same-origin' });
+          if (!r.ok) {
+            const j = await r.json().catch(() => ({}));
+            throw new Error(j.error || 'No se pudo generar el reporte.');
+          }
+          const archivo = await r.blob();
+          const nombre = (r.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || `${tipo}.xlsx`;
+          const enlace = crear('a', { href: URL.createObjectURL(archivo), download: nombre });
+          document.body.append(enlace);
+          enlace.click();
+          URL.revokeObjectURL(enlace.href);
+          enlace.remove();
+        } finally {
+          boton.disabled = false;
+        }
+      }
+
+      async function cargarAsistencia() {
+        const d = await leer('/api/reportes/asistencia?mes=' + $('mes-reporte').value);
+        $('card-asistencia').hidden = false;
+        const t = d.totales;
+        $('asistencia-totales').textContent = `${t.puntual} puntuales · ${t.tardanza} tardanzas · ${t.ausencia} ausencias · ${t.justificada} justificadas`;
+        const filas = d.items.map(p => {
+          const tr = crear('tr', {});
+          const celda = (v, clase) => { const td = crear('td', { clase: clase || '' }); td.textContent = v; return td; };
+          tr.append(celda(p.colaborador), celda(p.puesto || '—'), celda(p.dias, 'num'), celda(p.puntual, 'num'),
+            celda(p.tardanza, 'num' + (p.tardanza >= 3 ? ' alto' : '')), celda(p.ausencia, 'num' + (p.ausencia >= 2 ? ' alto' : '')),
+            celda(p.justificada, 'num'));
+          return tr;
         });
-        HE.descargarCsv(`horas-extra-aprobadas-${desde.slice(0, 7)}.csv`, encabezados, filas);
+        if (!filas.length) {
+          const tr = crear('tr', {});
+          const td = crear('td', { clase: 'vacio-reporte' });
+          td.colSpan = 7;
+          td.textContent = 'No hay asistencia registrada en este mes.';
+          tr.append(td);
+          filas.push(tr);
+        }
+        $('filas-asistencia').replaceChildren(...filas);
       }
 
-      async function exportarResidentes() {
-        const { items } = await leer('/api/residentes');
-        HE.descargarCsv('residentes.csv', ['Nombre', 'Cédula', 'Edad', 'Género', 'Estado civil', 'Tipo de sangre', 'Teléfono', 'Estado'],
-          items.map(r => [r.nombre_completo, r.identificacion || '', r.edad ?? '', r.genero || '', r.estado_civil || '',
-            r.tipo_sangre || '', r.telefono || '', r.estado]));
-      }
-
-      async function exportarDonaciones() {
+      async function cargarClasificacion() {
         const mes = $('mes-reporte').value;
-        const { items } = await leer('/api/reportes/donaciones?mes=' + mes);
-        HE.descargarCsv(`donaciones-${mes}.csv`, ['Fecha', 'Donante', 'Tipo', 'Monto (CRC)', 'Método', 'Descripción'],
-          items.map(d => [d.fecha, d.donante, d.tipo === 'MONETARIA' ? 'Dinero' : 'Artículos',
-            d.monto === null ? '' : String(d.monto).replace('.', ','), d.metodo, d.descripcion]));
+        const [a, m] = mes.split('-').map(Number);
+        const fin = `${mes}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`;
+        const r = await fetch(`/api/donaciones/resumen?desde=${mes}-01&hasta=${fin}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const lista = d.por_categoria || [];
+        $('card-donaciones-clasif').hidden = false;
+        const maximo = Math.max(1, ...lista.map(c => c.cantidad));
+        $('donaciones-clasificacion').replaceChildren(...(lista.length ? lista.map(c => {
+          const fila = crear('div', { clase: 'barra-h' });
+          const pista = crear('div', { clase: 'pista' });
+          const relleno = crear('div', { clase: 'relleno' });
+          relleno.style.width = `${(c.cantidad / maximo) * 100}%`;
+          pista.append(relleno);
+          const nombre = crear('span', {}); nombre.textContent = c.nombre;
+          const valor = crear('strong', {}); valor.textContent = c.monto ? `${c.cantidad} · ${colones.format(c.monto)}` : String(c.cantidad);
+          fila.append(nombre, pista, valor);
+          return fila;
+        }) : [crear('p', { clase: 'vacio-reporte', texto: 'No hay donaciones registradas en este mes.' })]));
       }
 
       function conAviso(funcion) {
@@ -261,9 +335,10 @@
         $('mes-reporte').value = HE.hoy().slice(0, 7);
         $('mes-reporte').max = HE.hoy().slice(0, 7);
         $('mes-reporte').addEventListener('change', conAviso(cargarResumen));
-        $('exportar-horas-extra').addEventListener('click', conAviso(exportarHorasExtra));
-        $('exportar-residentes').addEventListener('click', conAviso(exportarResidentes));
-        $('exportar-donaciones').addEventListener('click', conAviso(exportarDonaciones));
+        for (const [tipo, id] of [['horas', 'exportar-horas-extra'], ['residentes', 'exportar-residentes'],
+          ['donaciones', 'exportar-donaciones'], ['asistencia', 'exportar-asistencia']]) {
+          $(id).addEventListener('click', conAviso(() => descargarExcel(tipo, $(id))));
+        }
         conAviso(cargarResumen)();
       });
     })();

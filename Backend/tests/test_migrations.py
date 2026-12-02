@@ -22,17 +22,20 @@ def test_migration_idempotent_and_preserves_accounts(setup):
     assert migrate_policy(factory) == []
 
 
-def test_migration_custom_policy_rolls_back(setup):
-    _, factory = setup
+def test_migration_restores_required_permissions(setup):
+    """Si a un rol le quitaron permisos, la migración le devuelve los requeridos sin fallar."""
+    service, factory = setup
     prepare(factory)
     with factory() as c:
         c.raw.execute('DELETE FROM roles_permisos WHERE id_rol=2')
         c.commit()
-    with pytest.raises(RuntimeError, match='personalizados'):
-        migrate_policy(factory)
+    migrate_policy(factory)
     with factory() as c:
-        assert c.raw.execute('SELECT COUNT(*) FROM roles').fetchone()[0] == 2
-        assert c.raw.execute('SELECT COUNT(*) FROM roles_migraciones').fetchone()[0] == 0
+        codes = {r[0] for r in c.raw.execute(
+            'SELECT p.nombre_permiso FROM permisos p JOIN roles_permisos rp ON rp.id_permiso=p.id_permiso WHERE rp.id_rol=2')}
+        assert codes == DEFAULTS['Colaborador']
+        assert c.raw.execute('SELECT COUNT(*) FROM roles').fetchone()[0] == len(DEFAULTS)
+        assert c.raw.execute('SELECT COUNT(*) FROM usuarios_roles').fetchone()[0] == 2
 
 
 def test_migration_from_legacy(setup):
