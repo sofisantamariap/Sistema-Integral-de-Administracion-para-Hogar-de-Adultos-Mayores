@@ -128,6 +128,13 @@
     .conteo { color:var(--texto-secundario); font-size:.86rem; }
     #buscar-donante { min-width:220px; width:auto; }
     .acciones-celda { white-space:nowrap; text-align:right; }
+    /* Columnas más compactas para que el listado quepa completo sin cortar los botones. */
+    main .tabla-wrap th, main .tabla-wrap td { padding:12px 10px !important; }
+    main .tabla-wrap tr > :first-child { padding-left:18px !important; }
+    main .tabla-wrap tr > :last-child { padding-right:16px !important; }
+    .celda-clasificacion { max-width:170px; }
+    .tabla-wrap .acciones-celda .btn-tabla { padding:7px 10px; }
+    .tabla-wrap .acciones-celda .btn-tabla + .btn-tabla { margin-left:4px; }
     .btn-tabla { padding:8px 12px; }
     .celda-clasificacion strong { display:block; font-size:.86rem; }
     .celda-clasificacion span, .celda-responsable { color:var(--texto-secundario); font-size:.82rem; }
@@ -155,7 +162,7 @@
     @media (max-width:980px) { .resumen-4 { grid-template-columns:repeat(2, minmax(0,1fr)); } }
     @media (max-width:640px) { .resumen-4, .fila-2, .datos-detalle, .segmentado { grid-template-columns:1fr; } .panel-principal { padding:18px 16px; } }
   </style>
-<link rel="stylesheet" href="../assets/css/menu-unificado.css">
+<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
 </head>
 <body>
   <div class="vista-dashboard">

@@ -369,3 +369,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
+
+// ---------------------------------------------------------------------------
+// Menús "Más opciones" (<details class="fm-mas">): se cierran al tocar fuera,
+// con Esc o al elegir una opción. Solo uno abierto a la vez.
+// ---------------------------------------------------------------------------
+(() => {
+  'use strict';
+  if (window.fmMenusOpciones) return;
+  window.fmMenusOpciones = true;
+  const cerrar = (excepto) => document.querySelectorAll('details.fm-mas[open]').forEach(d => { if (d !== excepto) d.open = false; });
+  document.addEventListener('click', e => {
+    const menu = e.target.closest('details.fm-mas');
+    if (menu && e.target.closest('.fm-mas-menu > :is(button, a)')) { menu.open = false; return; }
+    cerrar(menu);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(null); });
+})();

@@ -289,8 +289,10 @@ class RolesService:
         with self.connect() as connection, connection.cursor() as cursor:
             self.require(cursor, user_id, "auditoria.consultar")
             result = rows(cursor, """SELECT h.id_historial,h.tabla_afectada,h.id_registro,h.campo_modificado,
-                h.valor_anterior,h.valor_nuevo,h.fecha_modificacion,u.nombre_usuario,COUNT(*) OVER() AS total
+                h.valor_anterior,h.valor_nuevo,h.fecha_modificacion,u.nombre_usuario,u.nombre_completo,
+                p.nombre_completo AS persona,COUNT(*) OVER() AS total
                 FROM historial_cambios h LEFT JOIN usuarios u ON u.id_usuario=h.usuario_modificacion
+                LEFT JOIN usuarios p ON h.tabla_afectada='USUARIOS_ROLES' AND p.id_usuario=h.id_registro
                 WHERE h.tabla_afectada IN ('ROLES','USUARIOS_ROLES')
                 ORDER BY h.id_historial DESC OFFSET :offset ROWS FETCH NEXT 30 ROWS ONLY""", offset=(page - 1) * 30)
             for item in result:

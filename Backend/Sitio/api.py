@@ -107,9 +107,30 @@ def _texto(data, clave, maximo, etiqueta, requerido=False, minimo=0):
     return valor
 
 
+REDES = {'facebook': 'facebook.com', 'instagram': 'instagram.com'}
+
+
 def _enlace(valor, etiqueta):
-    if valor and not re.match(r'^https://', valor, re.I):
-        raise DomainError(f'El enlace de {etiqueta} debe empezar con https://')
+    """Acepta lo que la gente suele escribir y lo convierte en un enlace https://.
+
+    Ejemplos: "facebook.com/fundacion" -> "https://facebook.com/fundacion";
+    "@fundacion" o "fundacion" en Instagram -> "https://instagram.com/fundacion".
+    """
+    valor = (valor or '').strip()
+    if not valor:
+        return ''
+    if re.match(r'^http://', valor, re.I):
+        valor = 'https://' + valor[7:]
+    if not re.match(r'^https://', valor, re.I):
+        if re.match(r'^(www\.)?[\w-]+(\.[\w-]+)+(/|$)', valor):
+            valor = 'https://' + valor
+        elif etiqueta in REDES and re.fullmatch(r'@?[\w.\-]{1,100}', valor):
+            valor = f'https://{REDES[etiqueta]}/{valor.lstrip("@")}'
+        else:
+            raise DomainError(f'Revise el enlace de {etiqueta}: copie la dirección completa de la página '
+                              f'(por ejemplo https://{REDES.get(etiqueta, "maps.app.goo.gl")}/...).')
+    if re.search(r'\s', valor):
+        raise DomainError(f'El enlace de {etiqueta} no puede tener espacios.')
     return valor
 
 
@@ -256,7 +277,7 @@ def guardar_seccion(clave):
     valores = {campo: _texto(data, campo, maximo, campo.replace('_', ' ')) for campo, maximo in campos.items()}
     if clave == 'contacto':
         for campo in ('mapa', 'facebook', 'instagram'):
-            _enlace(valores[campo], campo)
+            valores[campo] = _enlace(valores[campo], campo)
         if valores['correo'] and not PATRON_CORREO.match(valores['correo']):
             raise DomainError('Escriba un correo de contacto válido.')
     with db(write=True) as (cur, actor):

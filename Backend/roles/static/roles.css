@@ -76,3 +76,18 @@ dialog{padding:0;overflow:hidden}
 .dialog-foot{flex-shrink:0;border-top:1px solid var(--line);padding-top:14px;margin-top:10px}
 .dialog-foot label{margin-bottom:0}.dialog-foot .actions{margin-top:14px}
 @media(max-width:650px){.perm-summary{grid-template-columns:1fr}.role-actions button{flex:1 1 45%}}
+
+/* Rediseño 2026-12: jerarquía de botones y lista de roles más limpia (ver /assets/css/fm-sistema.css). */
+.split{gap:20px}.role-list .fm-filtros{margin-bottom:10px}.role-count{font-size:.82rem;color:#64788A;margin:0 0 10px}
+.role-item{border:1px solid transparent!important;background:none!important;border-radius:10px!important;padding:10px 12px!important;margin:0 0 4px!important;min-height:0!important}
+.role-item:hover{background:#F3F6F8!important}.role-item.selected{background:#EEF3F7!important;border-color:#CBD6DF!important}
+.role-item strong{font-size:.95rem;overflow-wrap:anywhere}.role-item small{font-size:.8rem;color:#64788A;margin-top:2px}
+.role-item.inactive{opacity:1;border-style:solid}.role-item.inactive strong{color:#64788A}
+.roles-inactivos{font-size:.75rem!important;text-transform:uppercase;letter-spacing:.06em;color:#64788A!important;margin:18px 0 6px!important;padding-top:14px;border-top:1px solid #E2E8ED}
+.details-head h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}.role-desc{margin:4px 0;color:#263445}.role-meta{font-size:.85rem;color:#64788A;margin:4px 0 0}
+.role-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 22px;padding:0;border:0}
+.perm-titulo{margin:0 0 10px!important}.pill.sensible{background:#FFF4E5!important;color:#7A4B12!important}
+.pill.on{background:#E7F4EC!important;color:#1F7A4D!important}.pill.off{background:#EEF2F5!important;color:#64788A!important}
+.u-nombre{display:block}.u-roles{max-width:360px}.pager{gap:12px}
+.lista-roles{display:grid;gap:2px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#search-users{padding:16px}

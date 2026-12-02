@@ -103,7 +103,20 @@ def bootstrap_admin(connection_factory):
             raise
 
 
+def puerto_ocupado(puerto=5000):
+    """True si ya hay otro programa (por ejemplo, el sistema abierto antes) usando el puerto."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as prueba:
+        prueba.settimeout(0.5)
+        return prueba.connect_ex(('127.0.0.1', puerto)) == 0
+
+
 def main():
+    if puerto_ocupado():
+        # Si quedó abierta una ventana vieja, seguiría mostrando la versión anterior del sistema.
+        raise RuntimeError('El sistema ya está abierto en otra ventana (puerto 5000 en uso). '
+                           'Cierre esa ventana (o presione Ctrl + C en ella) y vuelva a abrir Iniciar-Sistema.bat '
+                           'para que se carguen los cambios nuevos.')
     print('Fundación María — preparación y ejecución local de roles')
     print('Las credenciales se solicitan ocultas y permanecen solo en memoria.')
     os.environ.update(DB_USER='FUNDACION_MARIA', DB_HOST='127.0.0.1', DB_PORT='1521', DB_SERVICE='xepdb1')

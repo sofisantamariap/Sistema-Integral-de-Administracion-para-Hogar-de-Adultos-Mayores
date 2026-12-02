@@ -126,7 +126,7 @@
     .error-form { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:#fff1f1; color:#a53b3b; font-size:.88rem; }
     @media (max-width:700px) { .fila-2 { grid-template-columns:1fr; } .item { grid-template-columns:64px 1fr; } .item-acciones { grid-column:1 / -1; justify-content:flex-start; } .panel-principal { padding:18px 16px; } }
   </style>
-<link rel="stylesheet" href="../assets/css/menu-unificado.css">
+<link rel="stylesheet" href="../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
 </head>
 <body>
   <div class="vista-dashboard">
@@ -189,7 +189,7 @@
           <h2>Contacto y ubicación</h2>
           <form class="form-seccion" data-seccion="contacto">
             <div class="campo"><label for="c-direccion">Dirección</label><input id="c-direccion" name="direccion" maxlength="250"></div>
-            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input id="c-mapa" name="mapa" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/..."></div>
+            <div class="campo"><label for="c-mapa">Enlace de Google Maps (opcional)</label><input id="c-mapa" name="mapa" type="text" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://maps.app.goo.gl/..."></div>
             <div class="fila-2">
               <div class="campo"><label for="c-telefono">Teléfono</label><input id="c-telefono" name="telefono" maxlength="40"></div>
               <div class="campo"><label for="c-whatsapp">WhatsApp</label><input id="c-whatsapp" name="whatsapp" maxlength="40"></div>
@@ -199,8 +199,8 @@
               <div class="campo"><label for="c-horario">Horario de atención</label><input id="c-horario" name="horario" maxlength="200" placeholder="Lunes a viernes, 8:00 a. m. a 4:00 p. m."></div>
             </div>
             <div class="fila-2">
-              <div class="campo"><label for="c-facebook">Facebook (opcional)</label><input id="c-facebook" name="facebook" type="url" maxlength="300" placeholder="https://facebook.com/..."></div>
-              <div class="campo"><label for="c-instagram">Instagram (opcional)</label><input id="c-instagram" name="instagram" type="url" maxlength="300" placeholder="https://instagram.com/..."></div>
+              <div class="campo"><label for="c-facebook">Facebook (opcional)</label><input id="c-facebook" name="facebook" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="facebook.com/sufundacion"></div>
+              <div class="campo"><label for="c-instagram">Instagram (opcional)</label><input id="c-instagram" name="instagram" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="@sufundacion"></div>
             </div>
             <div class="acciones-form"><button class="btn-primary" type="submit">Guardar contacto</button></div>
           </form>

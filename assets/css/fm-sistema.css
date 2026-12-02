@@ -1,0 +1,282 @@
+/* =====================================================================
+   Fundación María · estilos comunes de todas las pantallas internas
+   Se carga DESPUÉS de menu-unificado.css. Reglas:
+   - Una acción principal por pantalla (botón oscuro); el resto con borde.
+   - Acciones peligrosas o poco usadas dentro de "Más opciones".
+   - Tarjetas blancas, borde fino, sin sombras fuertes ni fondos pastel.
+   - Mismo tamaño de letra y mismos colores en todo el sistema.
+   ===================================================================== */
+body:has(.fm-sidebar) {
+  --fm-azul: #2F4156;
+  --fm-acero: #567C8D;
+  --fm-texto: #263445;
+  --fm-suave: #64788A;
+  --fm-borde: #E2E8ED;
+  --fm-borde-fuerte: #CBD6DF;
+  --fm-fondo: #F5F7F9;
+  --fm-superficie: #FFFFFF;
+  --fm-hover: #F3F6F8;
+  --fm-peligro: #B42318;
+  --fm-ok: #1F7A4D;
+  --fm-aviso: #9A5B00;
+  --fm-radio: 12px;
+  --fm-espacio: 24px;
+  --fm-sombra: 0 1px 2px rgba(16, 24, 40, .04);
+  background: var(--fm-fondo) !important;
+  color: var(--fm-texto);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---------- Tipografía ---------- */
+body:has(.fm-sidebar) main h1 {
+  font-size: 1.6rem !important; font-weight: 700 !important; letter-spacing: -.01em;
+  color: var(--fm-azul); margin: 0 0 4px !important; line-height: 1.25;
+}
+body:has(.fm-sidebar) main h1 + p,
+body:has(.fm-sidebar) main .encabezado p,
+body:has(.fm-sidebar) main .subtitulo {
+  color: var(--fm-suave) !important; font-size: .95rem !important; margin: 0 !important; max-width: 60ch;
+}
+body:has(.fm-sidebar) main h2 { font-size: 1.1rem !important; font-weight: 700 !important; color: var(--fm-azul); margin: 0 0 12px; }
+body:has(.fm-sidebar) main h3 { font-size: .98rem !important; font-weight: 700 !important; color: var(--fm-azul); }
+body:has(.fm-sidebar) main .eyebrow { display: none; }
+
+/* Los textos que escribe la gente nunca rompen el diseño. */
+body:has(.fm-sidebar) main :is(h1, h2, h3, p, li, td, dd, label, strong, small, .pill, .chip, .badge) {
+  overflow-wrap: anywhere;
+}
+body:has(.fm-sidebar) main :is(td, th) { min-width: 0; }
+
+/* ---------- Espaciado general ---------- */
+body:has(.fm-sidebar) main.panel-principal,
+body:has(.fm-sidebar) .workspace > main,
+body:has(.fm-sidebar) .contenido > main {
+  padding: 32px clamp(16px, 3vw, 40px) 56px !important;
+}
+body:has(.fm-sidebar) main > * + * { margin-top: var(--fm-espacio); }
+body:has(.fm-sidebar) main > :is(dialog, script, [hidden]) { margin-top: 0; }
+
+/* Encabezado de página: título a la izquierda, acciones a la derecha. */
+.fm-encabezado, body:has(.fm-sidebar) main .encabezado {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.fm-encabezado > :first-child, body:has(.fm-sidebar) main .encabezado > :first-child { min-width: 0; flex: 1 1 280px; }
+.fm-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- Tarjetas ---------- */
+body:has(.fm-sidebar) main :is(.card, .tarjeta, .tarjeta-form, .panel, .tabla-card, .seccion-form, .fm-tarjeta) {
+  background: var(--fm-superficie) !important;
+  border: 1px solid var(--fm-borde) !important;
+  border-radius: var(--fm-radio) !important;
+  box-shadow: var(--fm-sombra) !important;
+  padding: 24px;
+}
+body:has(.fm-sidebar) main .tabla-wrap {
+  border: 1px solid var(--fm-borde) !important; border-radius: var(--fm-radio) !important;
+  box-shadow: none !important; background: var(--fm-superficie);
+}
+body:has(.fm-sidebar) main .card .tabla-wrap { border: 0 !important; border-radius: 0 !important; margin: 0 -24px; }
+
+/* Tarjetas de resumen: blancas y compactas, sin tintes ni círculos decorativos. */
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) {
+  gap: 12px !important;
+}
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article) {
+  background: var(--fm-superficie) !important;
+  border: 1px solid var(--fm-borde) !important;
+  padding: 14px 18px !important;
+  box-shadow: none !important;
+}
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) > :is(.tarjeta, article)::after { content: none !important; }
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) :is(.label, .etiqueta) {
+  font-size: .8rem !important; color: var(--fm-suave) !important; font-weight: 600 !important; margin-bottom: 4px !important;
+}
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) :is(.valor, .numero) {
+  font-size: 1.35rem !important; font-weight: 700 !important; color: var(--fm-azul) !important; margin: 0 !important;
+}
+body:has(.fm-sidebar) main :is(.resumen-grid, .tarjetas, .resumen, .indicadores) .subvalor { font-size: .8rem !important; }
+
+/* ---------- Botones ---------- */
+/* Base común: todos del mismo alto, forma y letra. */
+body:has(.fm-sidebar) :is(main, dialog) :is(button, .btn, a.btn, .btn-primary, .btn-principal, .btn-guardar, .btn-secundario,
+  .btn-cancelar, .btn-exportar, .accion, .boton):not(.fm-link):not(.tab):not(.chip):not([role="tab"]):not(.role-item):not(.link):not(.fm-campana-boton):not(.modal-close):not(.panel-close) {
+  font: inherit; font-size: .9rem !important; font-weight: 600 !important; line-height: 1.2;
+  border-radius: 10px !important; padding: 9px 16px; min-height: 38px;
+  transform: none !important; cursor: pointer;
+}
+/* Secundario: blanco con borde (por defecto para todos los botones). */
+body:has(.fm-sidebar) :is(main, dialog) :is(.btn, .btn-secundario, .btn-cancelar, .btn-exportar, .accion, .secundario, button.secondary, .btn-tabla, .fm-btn) {
+  background: var(--fm-superficie) !important; color: var(--fm-azul) !important;
+  border: 1px solid var(--fm-borde-fuerte) !important; box-shadow: none !important;
+}
+body:has(.fm-sidebar) :is(main, dialog) :is(.btn, .btn-secundario, .btn-cancelar, .btn-exportar, .accion, .secundario, button.secondary, .btn-tabla, .fm-btn):hover:not(:disabled) {
+  background: var(--fm-hover) !important; border-color: var(--fm-acero) !important;
+}
+/* Principal: oscuro y sólido. */
+body:has(.fm-sidebar) :is(main, dialog) :is(.btn-primary, .btn-principal, .btn-guardar, button.primary, .btn.primary, .btn.principal, .principal, .fm-btn-principal):not(.fm-link) {
+  background: var(--fm-azul) !important; color: #fff !important; border: 1px solid var(--fm-azul) !important; box-shadow: none !important;
+}
+body:has(.fm-sidebar) :is(main, dialog) :is(.btn-primary, .btn-principal, .btn-guardar, button.primary, .btn.primary, .btn.principal, .principal, .fm-btn-principal):hover:not(:disabled) {
+  background: #22313F !important; border-color: #22313F !important;
+}
+/* Peligro: solo texto rojo con borde; nunca rojo sólido en pantalla. */
+body:has(.fm-sidebar) :is(main, dialog) :is(.peligro, .danger, .rechazar, button.warn, .fm-btn-peligro):not(.fm-confirmar-si) {
+  background: var(--fm-superficie) !important; color: var(--fm-peligro) !important; border: 1px solid #E8C5C1 !important;
+}
+body:has(.fm-sidebar) :is(main, dialog) :is(.peligro, .danger, .rechazar, button.warn, .fm-btn-peligro):hover:not(:disabled) { background: #FEF3F2 !important; }
+/* Confirmar: botón verde sencillo con borde (no pastel). */
+body:has(.fm-sidebar) :is(main, dialog) :is(.aprobar, button.ok) {
+  background: var(--fm-superficie) !important; color: var(--fm-ok) !important; border: 1px solid #BFDCCB !important;
+}
+body:has(.fm-sidebar) :is(main, dialog) button:disabled { opacity: .5; cursor: not-allowed; }
+body:has(.fm-sidebar) :is(main, dialog) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--fm-acero) !important; outline-offset: 2px;
+}
+/* Botones pequeños dentro de tablas. */
+body:has(.fm-sidebar) main :is(td, .acciones-celda) :is(button, .btn, a.btn) { min-height: 32px; padding: 6px 12px !important; font-size: .85rem !important; }
+/* Botón tipo enlace. */
+body:has(.fm-sidebar) :is(main, dialog) :is(.link, .fm-btn-enlace) {
+  background: none !important; border: 0 !important; color: var(--fm-acero) !important; padding: 4px 0 !important;
+  min-height: 0 !important; font-weight: 600 !important; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ---------- "Más opciones" (desactivar, eliminar, anular…) ---------- */
+.fm-mas { position: relative; display: inline-block; }
+.fm-mas > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font-size: .9rem; font-weight: 600; color: var(--fm-azul); background: var(--fm-superficie);
+  border: 1px solid var(--fm-borde-fuerte); border-radius: 10px; padding: 9px 14px; min-height: 38px; box-sizing: border-box;
+}
+.fm-mas > summary::-webkit-details-marker { display: none; }
+.fm-mas > summary::after { content: '▾'; font-size: .75rem; color: var(--fm-suave); }
+.fm-mas[open] > summary { background: var(--fm-hover); }
+.fm-mas.solo-icono > summary { padding: 6px 10px; min-height: 32px; }
+.fm-mas.solo-icono > summary::after { content: none; }
+.fm-mas-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 200px;
+  background: var(--fm-superficie); border: 1px solid var(--fm-borde); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(20, 35, 55, .14); padding: 6px; display: grid; gap: 2px;
+}
+body:has(.fm-sidebar) .fm-mas-menu > :is(button, a) {
+  all: unset; box-sizing: border-box; display: block; width: 100%; padding: 9px 12px !important; border-radius: 8px !important;
+  font-size: .9rem !important; font-weight: 500 !important; color: var(--fm-texto) !important; cursor: pointer; text-align: left;
+  background: none !important; border: 0 !important; min-height: 0 !important;
+}
+body:has(.fm-sidebar) .fm-mas-menu > :is(button, a):hover { background: var(--fm-hover) !important; }
+body:has(.fm-sidebar) .fm-mas-menu > :is(button, a):focus-visible { outline: 2px solid var(--fm-acero) !important; }
+body:has(.fm-sidebar) .fm-mas-menu > .fm-peligro { color: var(--fm-peligro) !important; }
+
+/* ---------- Barra de filtros ---------- */
+.fm-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fm-filtros .fm-buscar { flex: 1 1 260px; min-width: 0; position: relative; }
+.fm-filtros .fm-buscar input { width: 100%; box-sizing: border-box; padding-left: 36px !important; }
+.fm-filtros .fm-buscar::before {
+  content: ''; position: absolute; left: 12px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%);
+  background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364788A' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.fm-filtros select { flex: 0 1 180px; min-width: 140px; }
+.fm-filtros-extra {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--fm-borde);
+}
+.fm-filtros-extra[hidden] { display: none; }
+.fm-filtros-extra label, .fm-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fm-contador { font-size: .75rem; font-weight: 700; background: var(--fm-azul); color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.fm-contador[hidden] { display: none; }
+
+/* ---------- Secciones plegables (listas largas) ---------- */
+.fm-plegables { display: grid; gap: 8px; }
+.fm-plegable { border: 1px solid var(--fm-borde); border-radius: 10px; background: var(--fm-superficie); }
+.fm-plegable > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-weight: 600; color: var(--fm-azul);
+}
+.fm-plegable > summary::-webkit-details-marker { display: none; }
+.fm-plegable > summary::before { content: '›'; font-size: 1.1rem; color: var(--fm-suave); transition: transform .15s; width: 10px; }
+.fm-plegable[open] > summary::before { transform: rotate(90deg); }
+.fm-plegable > summary .fm-resumen { margin-left: auto; font-weight: 500; font-size: .85rem; color: var(--fm-suave); white-space: nowrap; }
+.fm-plegable-cuerpo { padding: 4px 16px 14px 38px; columns: 2 260px; column-gap: 28px; }
+.fm-plegable-cuerpo > * { break-inside: avoid; }
+.fm-item-lista { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; font-size: .9rem; }
+.fm-item-lista .si { color: var(--fm-ok); font-weight: 700; }
+.fm-item-lista .no { color: #A3B1BC; }
+.fm-item-lista.apagado { color: var(--fm-suave); }
+
+/* ---------- Formularios ---------- */
+body:has(.fm-sidebar) :is(main, dialog) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  font: inherit !important; font-size: .92rem !important; color: var(--fm-texto) !important;
+  background: var(--fm-superficie) !important; border: 1px solid var(--fm-borde-fuerte) !important;
+  border-radius: 10px !important; padding: 9px 12px; min-height: 38px; box-sizing: border-box; max-width: 100%;
+}
+body:has(.fm-sidebar) :is(main, dialog) :is(input, select, textarea):focus {
+  border-color: var(--fm-acero) !important; box-shadow: 0 0 0 3px rgba(86, 124, 141, .15) !important; outline: none;
+}
+body:has(.fm-sidebar) :is(main, dialog) :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--fm-peligro) !important; }
+body:has(.fm-sidebar) :is(main, dialog) label { font-size: .85rem; font-weight: 600; color: var(--fm-texto); }
+.fm-seccion-form { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+.fm-seccion-form > legend, .fm-seccion-form > h3 {
+  font-size: .78rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--fm-suave) !important; margin: 0 0 12px; padding: 0;
+}
+.fm-paso { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fm-azul); color: #fff; font-size: .72rem; margin-right: 6px; }
+.fm-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.fm-error-campo { color: var(--fm-peligro); font-size: .82rem; font-weight: 500; margin: 2px 0 0; min-height: 0; }
+.fm-error-campo:empty { display: none; }
+.fm-ayuda { color: var(--fm-suave); font-size: .82rem; font-weight: 400; }
+
+/* ---------- Tablas ---------- */
+body:has(.fm-sidebar) main thead th {
+  background: #F8FAFB !important; color: var(--fm-suave) !important; font-size: .75rem !important;
+  letter-spacing: .04em; padding: 11px 14px !important;
+}
+body:has(.fm-sidebar) main tbody td { padding: 12px 14px !important; font-size: .9rem; }
+body:has(.fm-sidebar) main tbody td:first-child, body:has(.fm-sidebar) main thead th:first-child { padding-left: 20px !important; }
+body:has(.fm-sidebar) main tbody tr:hover td { background: #FAFBFC !important; }
+
+/* ---------- Pestañas ---------- */
+body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) {
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--fm-borde) !important;
+  border-radius: 0 !important; padding: 0 !important; gap: 4px !important; box-shadow: none !important; display: flex; flex-wrap: wrap;
+}
+body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) > :is(button, a) {
+  background: none !important; color: var(--fm-suave) !important; border: 0 !important; border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important; padding: 10px 14px !important; font-weight: 600 !important; margin-bottom: -1px; box-shadow: none !important;
+}
+body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) > :is(button, a):is(.activo, .active, .activa, [aria-selected="true"], [aria-current="page"]) {
+  color: var(--fm-azul) !important; border-bottom-color: var(--fm-azul) !important;
+}
+
+/* ---------- Chips de período y etiquetas de estado ---------- */
+body:has(.fm-sidebar) main .chip { background: var(--fm-superficie) !important; border: 1px solid var(--fm-borde-fuerte) !important; color: var(--fm-texto) !important; }
+body:has(.fm-sidebar) main .chip:is([aria-pressed="true"], .activo) { background: var(--fm-azul) !important; color: #fff !important; border-color: var(--fm-azul) !important; }
+body:has(.fm-sidebar) main :is(.badge, .pill, .estado, .etiqueta-estado) {
+  display: inline-block; font-size: .76rem !important; font-weight: 600 !important; padding: 2px 9px !important;
+  border-radius: 999px !important; background: #EEF2F5 !important; color: var(--fm-texto) !important; border: 0 !important; max-width: 100%;
+}
+
+/* ---------- Ventanas ---------- */
+body:has(.fm-sidebar) dialog {
+  border: 0 !important; border-radius: 14px !important; box-shadow: 0 24px 60px rgba(20, 35, 55, .25) !important;
+  padding: 24px !important; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); box-sizing: border-box;
+}
+body:has(.fm-sidebar) dialog h2 { font-size: 1.15rem !important; margin: 0 0 16px; color: var(--fm-azul); }
+
+/* ---------- Mensajes ---------- */
+.fm-aviso { padding: 10px 14px; border-radius: 10px; font-size: .9rem; background: #EEF4F7; color: var(--fm-azul); }
+.fm-aviso.error { background: #FEF3F2; color: var(--fm-peligro); }
+.fm-vacio { text-align: center; color: var(--fm-suave); padding: 28px 16px; font-size: .92rem; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 700px) {
+  body:has(.fm-sidebar) main.panel-principal,
+  body:has(.fm-sidebar) .workspace > main,
+  body:has(.fm-sidebar) .contenido > main { padding: 20px 16px 40px !important; }
+  body:has(.fm-sidebar) main h1 { font-size: 1.35rem !important; }
+  body:has(.fm-sidebar) main :is(.card, .tarjeta, .tarjeta-form, .panel, .seccion-form, .fm-tarjeta) { padding: 18px; }
+  body:has(.fm-sidebar) main .card .tabla-wrap { margin: 0 -18px; }
+  .fm-encabezado .fm-acciones, body:has(.fm-sidebar) main .encabezado .fm-acciones { width: 100%; }
+  .fm-filtros select { flex: 1 1 140px; }
+  .fm-plegable-cuerpo { padding-left: 16px; columns: 1; }
+  .fm-mas-menu { right: auto; left: 0; }
+}

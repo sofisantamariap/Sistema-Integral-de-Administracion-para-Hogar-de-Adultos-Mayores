@@ -138,7 +138,7 @@ def test_editar_secciones_y_ver_en_publico(cliente):
     client, _, _ = cliente
     como(client, EDITOR)
     assert enviar(client, '/seccion/institucional', {'mision': 'Cuidar con amor.', 'lema': 'Un hogar'}, 'put').status_code == 200
-    assert enviar(client, '/seccion/contacto', {'telefono': '2244-0000', 'mapa': 'http://inseguro'}, 'put').status_code == 400
+    assert enviar(client, '/seccion/contacto', {'telefono': '2244-0000', 'mapa': 'javascript:alert(1)'}, 'put').status_code == 400
     assert enviar(client, '/seccion/contacto', {'telefono': '2244-0000', 'correo': 'info@fm.cr'}, 'put').status_code == 200
     assert enviar(client, '/seccion/donar', {'sinpe': '8888-8888'}, 'put').status_code == 200
     assert enviar(client, '/seccion/otra', {}, 'put').status_code == 404
@@ -212,3 +212,27 @@ def test_imagen_con_nombre_invalido(cliente):
     client, _, _ = cliente
     assert client.get('/api/sitio/imagen/..%2Fsecreto.png').status_code == 404
     assert client.get('/api/sitio/imagen/' + 'a' * 32 + '.png').status_code == 404
+
+
+@pytest.mark.parametrize('escrito, red, esperado', [
+    ('facebook.com/fundacion', 'facebook', 'https://facebook.com/fundacion'),
+    ('@fundacion', 'instagram', 'https://instagram.com/fundacion'),
+    ('fundacion', 'facebook', 'https://facebook.com/fundacion'),
+    ('http://www.instagram.com/fundacion', 'instagram', 'https://www.instagram.com/fundacion'),
+    ('', 'facebook', ''),
+])
+def test_redes_sociales_aceptan_lo_que_se_suele_escribir(escrito, red, esperado):
+    assert api._enlace(escrito, red) == esperado
+
+
+def test_guardar_contacto_completa_los_enlaces(cliente):
+    client, _, _ = cliente
+    como(client, EDITOR)
+    datos = {'direccion': 'Heredia', 'mapa': '', 'telefono': '', 'whatsapp': '', 'correo': '', 'horario': '',
+             'facebook': 'facebook.com/fundacion', 'instagram': '@fundacion'}
+    assert enviar(client, '/seccion/contacto', datos, 'put').status_code == 200
+    contacto = client.get('/api/sitio/publico').json['contacto']
+    assert contacto['facebook'] == 'https://facebook.com/fundacion'
+    assert contacto['instagram'] == 'https://instagram.com/fundacion'
+    with pytest.raises(DomainError):
+        api._enlace('no es un enlace', 'mapa')
