@@ -444,14 +444,15 @@ body:has(.fm-sidebar) .chip-rol {
   display: none !important;
 }
 
-/* Contenido centrado con un ancho cómodo de leer */
+/* Contenido a todo el ancho disponible junto al menú lateral */
 body:has(.fm-sidebar) main.panel-principal,
 body:has(.fm-sidebar) .workspace > main,
 body:has(.fm-sidebar) .contenido > main {
   width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 34px 36px 56px;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 34px clamp(16px, 2vw, 36px) 56px;
   box-sizing: border-box;
 }
 
