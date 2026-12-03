@@ -18,3 +18,13 @@ El módulo está en `Backend/roles/`: `service.py` contiene las operaciones, `ap
 ```powershell
 .\.venv\Scripts\python.exe -m pytest Backend/tests -q
 ```
+
+## Arranque desde una copia ZIP
+
+En Windows, extraiga el ZIP y abra `Iniciar-Sistema.bat` desde la carpeta
+extraída. Ingrese la contraseña del usuario Oracle `FUNDACION_MARIA` de
+`localhost:1521/xepdb1`. Este arranque requiere que el esquema base ya exista.
+El sistema prepara las tablas adicionales de Donaciones durante el inicio.
+
+Para una presentación con una base de demostración, ejecute en la terminal
+`.\Iniciar-Sistema.bat --demo`. El arranque habitual omite la carga de práctica.

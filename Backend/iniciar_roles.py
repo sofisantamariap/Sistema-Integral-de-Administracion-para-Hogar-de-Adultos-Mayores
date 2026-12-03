@@ -1,4 +1,5 @@
 """Inicia el sistema sin guardar las contraseñas ingresadas."""
+import argparse
 import getpass
 import os
 import sys
@@ -104,6 +105,10 @@ def bootstrap_admin(connection_factory):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Prepara Oracle e inicia el sistema.')
+    parser.add_argument('--demo', action='store_true',
+                        help='Carga registros de práctica en una base de demostración.')
+    args = parser.parse_args()
     print('Fundación María — preparación y ejecución local de roles')
     print('Las credenciales se solicitan ocultas y permanecen solo en memoria.')
     os.environ.update(DB_USER='FUNDACION_MARIA', DB_HOST='127.0.0.1', DB_PORT='1521', DB_SERVICE='xepdb1')
@@ -129,12 +134,15 @@ def main():
     preparar_calculo_salarial(obtener_conexion)
     from preparar_cuentas import preparar_cuentas
     preparar_cuentas(obtener_conexion)
+    from preparar_donaciones import preparar_donaciones
+    preparar_donaciones(obtener_conexion)
     from preparar_visitantes import preparar_visitantes
     preparar_visitantes(obtener_conexion)
     from preparar_residentes import preparar_residentes
     preparar_residentes(obtener_conexion)
-    from datos_practica_auto import asegurar_datos_practica
-    asegurar_datos_practica(obtener_conexion)
+    if args.demo:
+        from datos_practica_auto import asegurar_datos_practica
+        asegurar_datos_practica(obtener_conexion)
     from app import app
     from Personal.cierre import iniciar_cierre
     iniciar_cierre(app)

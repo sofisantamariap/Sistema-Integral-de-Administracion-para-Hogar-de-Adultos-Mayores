@@ -6,18 +6,20 @@ echo   Fundacion Maria - preparar e iniciar el sistema
 echo ==================================================
 echo.
 
-where git >nul 2>nul
-if %errorlevel%==0 (
-  echo [1/4] Actualizando el codigo desde GitHub...
-  git pull --ff-only
-  if errorlevel 1 (
-    echo.
-    echo No se pudo actualizar con git pull. Revise el mensaje de arriba.
-    pause
-    exit /b 1
+echo [1/4] Comprobando si la carpeta admite actualizaciones...
+if exist ".git" (
+  where git >nul 2>nul
+  if not errorlevel 1 (
+    echo Actualizando el codigo desde GitHub...
+    git pull --ff-only
+    if errorlevel 1 (
+      echo No se pudo actualizar con git pull. Revise el mensaje de arriba.
+      pause
+      exit /b 1
+    )
   )
 ) else (
-  echo [1/4] Git no esta disponible en esta terminal. Se omite la actualizacion.
+  echo Carpeta extraida del ZIP. Se usara el codigo local.
 )
 echo.
 
@@ -51,6 +53,8 @@ echo [4/4] Iniciando el sistema...
 echo Cuando aparezca "Running on http://127.0.0.1:5000" abra esa direccion en el navegador.
 echo Para detener el sistema presione Ctrl + C o cierre esta ventana.
 echo.
-".venv\Scripts\python.exe" Backend\iniciar_roles.py
+".venv\Scripts\python.exe" Backend\iniciar_roles.py %*
+set "FM_EXIT_CODE=%ERRORLEVEL%"
 echo.
 pause
+exit /b %FM_EXIT_CODE%

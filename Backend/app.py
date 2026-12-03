@@ -105,6 +105,7 @@ if __name__ == "__main__":
     from preparar_horas_extra import preparar_horas_extra
     from preparar_calculo_salarial import preparar_calculo_salarial
     from preparar_cuentas import preparar_cuentas
+    from preparar_donaciones import preparar_donaciones
     from preparar_visitantes import preparar_visitantes
     from preparar_residentes import preparar_residentes
     from Personal.cierre import iniciar_cierre
@@ -112,6 +113,7 @@ if __name__ == "__main__":
     preparar_horas_extra()
     preparar_calculo_salarial()
     preparar_cuentas()
+    preparar_donaciones()
     preparar_visitantes()
     preparar_residentes()
     iniciar_cierre(app)
