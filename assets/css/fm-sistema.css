@@ -208,7 +208,7 @@ body:has(.fm-sidebar) .fm-mas-menu > .fm-peligro { color: var(--fm-peligro) !imp
 .fm-item-lista.apagado { color: var(--fm-suave); }
 
 /* ---------- Formularios ---------- */
-body:has(.fm-sidebar) :is(main, dialog) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+body:has(.fm-sidebar) :is(main, dialog) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.sr-only), select, textarea) {
   font: inherit !important; font-size: .92rem !important; color: var(--fm-texto) !important;
   background: var(--fm-superficie) !important; border: 1px solid var(--fm-borde-fuerte) !important;
   border-radius: 10px !important; padding: 9px 12px; min-height: 38px; box-sizing: border-box; max-width: 100%;
@@ -237,6 +237,10 @@ body:has(.fm-sidebar) main thead th {
 body:has(.fm-sidebar) main tbody td { padding: 12px 14px !important; font-size: .9rem; }
 body:has(.fm-sidebar) main tbody td:first-child, body:has(.fm-sidebar) main thead th:first-child { padding-left: 20px !important; }
 body:has(.fm-sidebar) main tbody tr:hover td { background: #FAFBFC !important; }
+/* Portátiles: columnas un poco más juntas para que los botones de acción no queden cortados. */
+@media (min-width: 981px) and (max-width: 1500px) {
+  body:has(.fm-sidebar) main :is(thead th, tbody td):not(:first-child) { padding-left: 8px !important; padding-right: 8px !important; }
+}
 
 /* ---------- Pestañas ---------- */
 body:has(.fm-sidebar) main :is(.tabs, #tabs-personal, .pestanas, .pestanas-solicitudes, nav[role="tablist"]) {
@@ -272,6 +276,31 @@ body:has(.fm-sidebar) dialog h2 { font-size: 1.15rem !important; margin: 0 0 16p
 .fm-vacio { text-align: center; color: var(--fm-suave); padding: 28px 16px; font-size: .92rem; }
 
 /* ---------- Celular ---------- */
+/* Ficha del colaborador: cabecera y botones fijos, solo se desplaza el contenido */
+body:has(.fm-sidebar) dialog.ficha { padding: 0 !important; overflow-x: hidden; overscroll-behavior: contain; }
+body:has(.fm-sidebar) dialog.ficha h2 { margin: 0; }
+html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+/* Un contador sin número no se dibuja */
+.contador:empty { display: none !important; }
+
+/* Las pestañas de Personal quedan fijas al bajar: necesitan fondo para no mezclarse con el contenido */
+body:has(.fm-sidebar) main #tabs-personal { background: var(--fondo-general, #F5F7F9) !important; }
+
+/* Usuarios: Editar, Desactivar y Eliminar caben sin deslizar la tabla */
+body:has(.fm-sidebar) main #tabla-usuarios :is(th, td) { padding-left: 10px !important; padding-right: 10px !important; }
+body:has(.fm-sidebar) main #tabla-usuarios td:first-child { overflow-wrap: anywhere; }
+body:has(.fm-sidebar) main #tabla-usuarios .acciones { gap: 6px; }
+body:has(.fm-sidebar) main #tabla-usuarios .acciones .accion { padding: 6px 8px !important; font-size: .8rem !important; }
+
+/* Celular: la columna Acciones queda siempre a la vista aunque la tabla se deslice */
+@media (max-width: 700px) {
+  body:has(.fm-sidebar) main table:is(#tabla-usuarios, :has(> #filas-residentes)) > * > tr > :is(th, td):last-child:not([colspan]) {
+    position: sticky !important; right: 0; z-index: 1; background: #fff !important; box-shadow: -6px 0 8px -6px rgba(47, 65, 86, .25);
+  }
+  body:has(.fm-sidebar) main table:is(#tabla-usuarios, :has(> #filas-residentes)) > thead > tr > th:last-child { background: #F7FAFC !important; }
+  body:has(.fm-sidebar) main #tabla-usuarios > tbody > tr > td:last-child:not([colspan]) > * { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+}
 @media (max-width: 700px) {
   body:has(.fm-sidebar) main.panel-principal,
   body:has(.fm-sidebar) .workspace > main,

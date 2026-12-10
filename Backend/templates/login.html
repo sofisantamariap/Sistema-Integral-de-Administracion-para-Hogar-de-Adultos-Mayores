@@ -48,7 +48,7 @@
 
           <div class="form-header">
             <h1 id="titulo-login">Iniciar sesión</h1>
-            <p>Ingresá tus credenciales para continuar.</p>
+            <p>Ingrese sus credenciales para continuar.</p>
           </div>
 
           <div class="campo">
@@ -70,7 +70,8 @@
                 id="usuario"
                 name="usuario"
                 type="text"
-                placeholder="Ingresá tu usuario"
+                placeholder="Ingrese su usuario"
+                data-valor="{{ usuario or '' }}"
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
@@ -100,7 +101,7 @@
                 id="password"
                 name="password"
                 type="password"
-                placeholder="Ingresá tu contraseña"
+                placeholder="Ingrese su contraseña"
                 autocomplete="new-password"
                 readonly
                 data-sin-autocompletar
@@ -125,7 +126,7 @@
               class="link-secundario"
               href="{{ url_for('auth.recuperar') }}"
             >
-              ¿Olvidaste tu contraseña?
+              ¿Olvidó su contraseña?
             </a>
           </div>
 
@@ -134,7 +135,7 @@
           </button>
 
           <p class="crear-cuenta">
-            ¿No tenés cuenta?
+            ¿No tiene cuenta?
             <a class="link-secundario" href="{{ url_for('auth.registro') }}">Crear cuenta</a>
           </p>
 
@@ -176,7 +177,8 @@
       // Evita que el navegador rellene o sugiera usuarios guardados: los campos
       // empiezan en solo lectura y se habilitan cuando la persona los toca.
       document.querySelectorAll("[data-sin-autocompletar]").forEach((campo) => {
-        campo.value = "";
+        // Tras un error se vuelve a mostrar el usuario que la persona escribió (nunca la contraseña).
+        campo.value = campo.dataset.valor || "";
         const habilitar = () => campo.removeAttribute("readonly");
         campo.addEventListener("focus", habilitar, { once: true });
         campo.addEventListener("pointerdown", habilitar, { once: true });

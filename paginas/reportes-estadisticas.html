@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -95,7 +95,7 @@
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo"><div class="circulo-escudo">FM</div><div class="texto-logo">Fundación<br />María</div></div>
       <div class="chip-permisos">Acceso según los permisos de su cuenta</div>
       <nav class="menu-navegacion" aria-label="Menú principal">
@@ -325,16 +325,20 @@
       }
 
       function conAviso(funcion) {
-        return () => funcion().catch(error => {
+        return () => Promise.resolve().then(funcion).then(() => { $('aviso-reportes').hidden = true; }).catch(error => {
           $('aviso-reportes').textContent = error.message;
           $('aviso-reportes').hidden = false;
+          $('aviso-reportes').scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
       }
 
       document.addEventListener('DOMContentLoaded', () => {
         $('mes-reporte').value = HE.hoy().slice(0, 7);
         $('mes-reporte').max = HE.hoy().slice(0, 7);
-        $('mes-reporte').addEventListener('change', conAviso(cargarResumen));
+        $('mes-reporte').addEventListener('change', conAviso(() => {
+          if (!$('mes-reporte').value) $('mes-reporte').value = HE.hoy().slice(0, 7);
+          return cargarResumen();
+        }));
         for (const [tipo, id] of [['horas', 'exportar-horas-extra'], ['residentes', 'exportar-residentes'],
           ['donaciones', 'exportar-donaciones'], ['asistencia', 'exportar-asistencia']]) {
           $(id).addEventListener('click', conAviso(() => descargarExcel(tipo, $(id))));

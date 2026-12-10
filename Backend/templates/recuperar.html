@@ -38,7 +38,7 @@
 
             <div class="form-header">
               <h1 id="titulo-recuperar">Recuperar contraseña</h1>
-              <p>Escribí el correo de tu cuenta y te enviaremos un código de verificación.</p>
+              <p>Escriba el correo de su cuenta y le enviaremos un código de verificación.</p>
             </div>
 
             <div class="campo">
@@ -53,7 +53,7 @@
                   name="correo"
                   type="email"
                   value="{{ correo|default('') }}"
-                  placeholder="Ingresá tu correo"
+                  placeholder="Ingrese su correo"
                   autocomplete="email"
                   autocapitalize="none"
                   spellcheck="false"
@@ -65,7 +65,7 @@
             <button class="btn-entrar" type="submit">Enviar código</button>
 
             <p class="pie-acceso">
-              ¿La recordaste?
+              ¿La recordó?
               <a class="link-secundario" href="{{ url_for('auth.login') }}">Volver a iniciar sesión</a>
             </p>
 
@@ -126,7 +126,7 @@
                   id="contrasena"
                   name="contrasena"
                   type="password"
-                  placeholder="Ingresá tu nueva contraseña"
+                  placeholder="Ingrese su nueva contraseña"
                   autocomplete="new-password"
                   aria-describedby="regla-contrasena"
                   required
@@ -147,7 +147,7 @@
                   id="confirmar_contrasena"
                   name="confirmar_contrasena"
                   type="password"
-                  placeholder="Repetí la contraseña"
+                  placeholder="Repita la contraseña"
                   autocomplete="new-password"
                   required
                 >
@@ -158,7 +158,7 @@
             <button class="btn-entrar" type="submit">Cambiar contraseña</button>
 
             <p class="pie-acceso">
-              ¿No te llegó?
+              ¿No le llegó?
               <a class="link-secundario" href="{{ url_for('auth.recuperar', nuevo=1) }}">Pedir otro código</a>
               ·
               <a class="link-secundario" href="{{ url_for('auth.login') }}">Volver a iniciar sesión</a>

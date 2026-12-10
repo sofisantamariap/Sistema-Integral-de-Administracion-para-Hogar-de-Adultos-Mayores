@@ -30,7 +30,7 @@ def create_app(connection_factory=obtener_conexion):
         session.setdefault('login_csrf', secrets.token_urlsafe(32))
         error = None
         if request.method == 'POST':
-            if not secrets.compare_digest(session['login_csrf'], request.form.get('csrf', '')):
+            if not secrets.compare_digest(session['login_csrf'].encode(), request.form.get('csrf', '').encode()):
                 return render_template('login.html', error='Recargue la página e intente nuevamente.'), 403
             key = request.remote_addr or 'local'
             now = time.monotonic()
@@ -67,7 +67,7 @@ def create_app(connection_factory=obtener_conexion):
     @app.post('/logout')
     def logout():
         token = session.get('roles_csrf', '')
-        if not token or not secrets.compare_digest(token, request.headers.get('X-CSRF-Token', '')):
+        if not token or not secrets.compare_digest(token.encode(), request.headers.get('X-CSRF-Token', '').encode()):
             return {'error': 'Recargue la página.'}, 403
         session.clear()
         return {'ok': True}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Visitas y donaciones - Fundación María</title>
@@ -158,7 +158,7 @@
     .tabla-vd td.corta { white-space: nowrap; }
     .celda-doble .badge { justify-self: start; }
     /* Anuncios */
-    #avisos-publicados, #lista-g-avisos { display: grid; gap: 14px; }
+    #avisos-publicados, #lista-g-avisos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     .anuncio { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-radius: 18px; background: var(--blanco); border: 1px solid #e3eaf0; box-shadow: 0 6px 18px rgba(47, 65, 86, .06); transition: box-shadow .18s ease, transform .18s ease; }
     .anuncio:hover { box-shadow: 0 12px 26px rgba(47, 65, 86, .1); transform: translateY(-1px); }
     .anuncio.destacado { background: linear-gradient(120deg, #fff6ea 0%, #ffffff 70%); border-color: #f5d9b4; }
@@ -166,7 +166,8 @@
     .anuncio-icono { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #ffedd6; color: #2F4156; }
     .anuncio.destacado .anuncio-icono { background: linear-gradient(145deg, #567C8D, #2F4156); color: #fff; }
     .anuncio-icono svg { width: 26px; height: 26px; }
-    .anuncio-cuerpo { display: grid; gap: 8px; min-width: 0; }
+    .dos-columnas > *, .lista, .lista > *, #lista-g-avisos > * { min-width: 0; }
+    .anuncio-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; overflow-wrap: anywhere; }
     .anuncio-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .anuncio-cabecera h3 { margin: 0; font-size: 1.02rem; color: #2F4156; }
     .anuncio-cuerpo > p { margin: 0; color: #567C8D; line-height: 1.55; white-space: pre-line; }
@@ -192,7 +193,9 @@
     .avisos-anteriores summary::-webkit-details-marker { display: none; }
     .avisos-anteriores summary::before { content: '›'; font-size: 1.3rem; line-height: 1; transition: transform .2s; }
     .avisos-anteriores[open] summary::before { transform: rotate(90deg); }
-    .avisos-anteriores .lista { margin-top: 10px; }
+    .avisos-anteriores .lista { margin: 10px 0; grid-template-columns: minmax(0, 1fr); }
+    .avisos-anteriores .anuncio.apagado { opacity: 1; }
+    .avisos-anteriores .anuncio.apagado :is(.anuncio-foto, .anuncio-icono, h3, p) { opacity: .7; }
     .avisos-anteriores .anuncio.con-foto { grid-template-columns: 160px minmax(0, 1fr); align-items: center; }
     .avisos-anteriores .anuncio-foto { height: 100%; }
     .recorte-foto { width: min(640px, 94vw); border: 0; border-radius: 20px; padding: 22px; box-shadow: 0 20px 60px rgba(47,65,86,.25); }
@@ -211,7 +214,7 @@
     .foto-aviso:hover { border-color: #567C8D; }
     .foto-aviso img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
     #av-foto-texto { background: #fff; border: 1px solid #C8D9E6; border-radius: 999px; padding: 8px 18px; font-weight: 700; color: #2F4156; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .anuncio-estado { padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; }
     .anuncio-estado.publicado { background: #e3f6ec; color: #1f6b4f; }
     .anuncio-estado.finalizado, .anuncio-estado.retirado { background: #eef1f4; color: #6b7c88; }
@@ -227,7 +230,7 @@
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar"><nav class="menu-navegacion" aria-label="Menú principal"></nav></aside>
+    <aside class="sidebar fm-sidebar fm-previo"><nav class="menu-navegacion" aria-label="Menú principal"></nav></aside>
     <div class="contenido">
       <header class="topbar">
         <div class="migas"><span>Inicio</span><span>/</span><span class="actual">Visitas y donaciones</span></div>
@@ -568,12 +571,6 @@
         const ayuda = $('v-ayuda-residente');
         ayuda.className = 'ayuda-campo';
         clearTimeout(sug.temporizador);
-        if (texto.length < 3) {
-          sug.items = [];
-          cerrarSugerencias();
-          ayuda.textContent = '';
-          return;
-        }
         sug.temporizador = setTimeout(async () => {
           const numero = ++sug.consulta;
           try {
@@ -582,13 +579,14 @@
             sug.items = items;
             sug.activo = -1;
             pintarSugerencias(texto);
+            if (!texto) { ayuda.textContent = 'Escoja un nombre de la lista o escriba para buscar.'; return; }
             const exacto = items.some(n => n.toLowerCase() === texto.toLowerCase());
             ayuda.textContent = exacto ? 'Residente seleccionado'
               : items.length ? 'Escoja el nombre de la lista.'
               : 'No encontramos ese nombre. Revise cómo se escribe; Secretaría lo verificará.';
             if (exacto) ayuda.className = 'ayuda-campo ok';
           } catch (e) { /* si falla, el campo sigue funcionando como texto */ }
-        }, 250);
+        }, texto ? 250 : 0);
       }
 
       function teclasResidente(e) {
@@ -624,6 +622,11 @@
       const contacto = x => [x.correo, x.telefono].filter(Boolean).join(' · ');
       const personas = v => `${v.personas} ${v.personas === 1 ? 'persona' : 'personas'}`;
       const donacionTexto = o => o.tipo === 'MONETARIA' ? `Dinero: ${colones(o.monto)}` : 'Artículos';
+      // Fecha de hoy en Costa Rica (AAAA-MM-DD), para comparar con la fecha de la visita.
+      function visitaVencida(fecha) {
+        const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica' }).format(new Date());
+        return String(fecha || '').slice(0, 10) < hoy;
+      }
       function botones(...lista) { return crear('div', { clase: 'acciones-celda' }, ...lista); }
       function boton(texto, clase, alHacerClic) {
         const b = crear('button', { type: 'button', clase: `btn pequeno ${clase || ''}`, texto });
@@ -661,11 +664,11 @@
         ]), 'Todavía no ha registrado donaciones.');
       }
 
-      async function accion(boton, ruta, datos, exito, recargar, pregunta) {
+      async function accion(boton, ruta, datos, exito, recargar, pregunta, metodo = 'POST') {
         if (pregunta && !(await fmConfirmar(pregunta.texto, pregunta))) return;
         boton.disabled = true;
         try {
-          await api(ruta, 'POST', datos);
+          await api(ruta, metodo, datos);
           aviso(exito, 'exito');
           await recargar();
           await actualizarContadores();
@@ -745,10 +748,16 @@
           cuando(v.fecha, v.hora),
           personas(v),
           v.nota || '—',
-          botones(
-            boton('Confirmar', '', b => accion(b, `/gestion/visitas/${v.id_visita}`, { estado: 'CONFIRMADA', respuesta: '' }, 'Visita confirmada.', cargarGVisitas,
-              { titulo: 'Confirmar visita', texto: `¿Confirmar la visita de ${v.visitante} el ${fechaCorta(v.fecha)} a las ${v.hora}?`, aceptar: 'Sí, confirmar', peligro: false })),
-            boton('Rechazar', 'peligro', b => rechazar(b, `/gestion/visitas/${v.id_visita}`, 'el visitante', cargarGVisitas, 'Visita rechazada.')))
+          // Una visita cuya fecha ya pasó no se puede confirmar (el servidor lo rechaza): se marca
+          // como vencida y solo se ofrece rechazarla con un mensaje para el visitante.
+          visitaVencida(v.fecha)
+            ? botones(
+              crear('span', { clase: 'badge b-CANCELADA', texto: 'Vencida' }),
+              boton('Rechazar', 'peligro', b => rechazar(b, `/gestion/visitas/${v.id_visita}`, 'el visitante', cargarGVisitas, 'Visita rechazada.')))
+            : botones(
+              boton('Confirmar', '', b => accion(b, `/gestion/visitas/${v.id_visita}`, { estado: 'CONFIRMADA', respuesta: '' }, 'Visita confirmada.', cargarGVisitas,
+                { titulo: 'Confirmar visita', texto: `¿Confirmar la visita de ${v.visitante} el ${fechaCorta(v.fecha)} a las ${v.hora}?`, aceptar: 'Sí, confirmar', peligro: false })),
+              boton('Rechazar', 'peligro', b => rechazar(b, `/gestion/visitas/${v.id_visita}`, 'el visitante', cargarGVisitas, 'Visita rechazada.')))
         ]), 'No hay visitas esperando confirmación.');
       }
 
@@ -937,6 +946,11 @@
           }
           const estadoTexto = a.estado === 'RETIRADO' ? 'Retirado' : (vigente ? 'Publicado' : 'Finalizado');
           let acciones = quitar;
+          if (!vigente) {
+            acciones = crear('button', { type: 'button', clase: 'btn peligro pequeno anuncio-retirar', texto: 'Eliminar' });
+            acciones.addEventListener('click', () => accion(acciones, `/gestion/avisos/${a.id}`, {}, 'Aviso eliminado.', cargarGAvisos,
+              { titulo: 'Eliminar aviso', texto: `¿Eliminar el aviso "${a.titulo}"? No se puede recuperar.`, aceptar: 'Sí, eliminar', peligro: true }, 'DELETE'));
+          }
           if (vigente) {
             const foto = crear('button', { type: 'button', clase: 'btn secundario pequeno', texto: a.imagen ? 'Cambiar foto' : 'Poner foto' });
             foto.addEventListener('click', async () => {
@@ -960,6 +974,12 @@
           const caja = crear('details', { clase: 'avisos-anteriores' },
             crear('summary', { texto: `Avisos retirados o finalizados (${anteriores.length})` }),
             crear('div', { clase: 'lista' }, ...viejas));
+          if (anteriores.length > 1) {
+            const todos = crear('button', { type: 'button', clase: 'btn peligro pequeno', texto: 'Eliminar todos' });
+            todos.addEventListener('click', () => accion(todos, '/gestion/avisos/anteriores', {}, 'Avisos anteriores eliminados.', cargarGAvisos,
+              { titulo: 'Eliminar avisos', texto: `¿Eliminar los ${anteriores.length} avisos retirados o finalizados? No se pueden recuperar.`, aceptar: 'Sí, eliminar todos', peligro: true }, 'DELETE'));
+            caja.append(crear('div', { clase: 'anuncio-acciones' }, todos));
+          }
           caja.id = 'avisos-anteriores';
           caja.open = abierto;
           contenido.push(caja);
@@ -1066,6 +1086,8 @@
         }));
         $('form-visita').addEventListener('submit', enviarVisita);
         $('v-residente').addEventListener('input', buscarResidentes);
+        $('v-residente').addEventListener('focus', buscarResidentes);
+        $('v-residente').addEventListener('click', () => { if ($('v-sugerencias').hidden) buscarResidentes(); });
         $('v-residente').addEventListener('keydown', teclasResidente);
         $('v-residente').addEventListener('blur', () => setTimeout(cerrarSugerencias, 120));
         $('form-donacion').addEventListener('submit', enviarDonacion);

@@ -657,12 +657,35 @@
 
   function accionAsistencia(cell, item) {
     button(cell, 'Cambiar estado', () => openCorrection(item));
-    if (item.observaciones) {
-      const nota = element('span', item.observaciones);
-      nota.className = 'asistencia-motivo';
-      nota.title = item.observaciones; // texto completo al pasar el cursor
-      cell.append(nota);
+  }
+
+  // Motivo del día en su propia columna; Administración lo puede eliminar.
+  function celdaMotivo(item) {
+    if (!item.observaciones) {
+      const nada = element('span', '—');
+      nada.className = 'sin-motivo';
+      return nada;
     }
+    const caja = element('div');
+    caja.className = 'motivo-caja';
+    const nota = element('span', item.observaciones);
+    nota.className = 'asistencia-motivo';
+    nota.title = item.observaciones;
+    nota.addEventListener('click', () => caja.classList.toggle('abierto'));
+    caja.append(nota);
+    if (has('asistencia.gestionar')) {
+      const quitar = button(caja, '×', async () => {
+        if (!(await fmConfirmar(`¿Eliminar el motivo "${item.observaciones}" de ${item.nombre_completo}? El estado del día no cambia.`,
+          { titulo: 'Eliminar motivo', aceptar: 'Sí, eliminar', peligro: true }))) return;
+        await api(`/asistencia/${item.id_asistencia}/motivo`, 'DELETE');
+        msg('Motivo eliminado.');
+        await loadAttendance(mostrarTodos);
+      });
+      quitar.className = 'motivo-quitar';
+      quitar.title = 'Eliminar motivo';
+      quitar.setAttribute('aria-label', 'Eliminar motivo');
+    }
+    return caja;
   }
 
   let verRango = false;          // true = semana completa
@@ -737,7 +760,7 @@
 
   function filaVacia(texto, boton) {
     const tr = element('tr'), td = element('td');
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.className = 'vacio-asistencia';
     td.append(element('div', texto));
     if (boton) td.append(boton);
@@ -769,7 +792,7 @@
       return;
     }
     const visibles = mostrarTodos ? items : items.slice(0, FILAS_VISIBLES);
-    table('asistencia-rows', visibles, attendanceFields, corrige ? (cell, item) => accionAsistencia(cell, item) : undefined);
+    table('asistencia-rows', visibles, [...attendanceFields, celdaMotivo], corrige ? (cell, item) => accionAsistencia(cell, item) : undefined);
     if (items.length > visibles.length) {
       const botonTodos = element('button', `Ver todos (${items.length})`);
       botonTodos.type = 'button';
@@ -1124,11 +1147,14 @@
       node.textContent = session.nombre.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     });
 
-    document.querySelectorAll(
-      '.chip-rol, .datos-usuario .rol'
-    ).forEach(node => {
-      node.textContent = 'Sesión activa';
-    });
+    // La etiqueta muestra el rol real, igual que en las demás pantallas.
+    (window.fmSesion = window.fmSesion || fetch('/api/sesion', { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)))
+      .then(datos => {
+        document.querySelectorAll('.chip-rol, .datos-usuario .rol').forEach(node => {
+          node.textContent = (datos && datos.rol) || 'Sesión activa';
+        });
+      })
+      .catch(() => {});
 
     document.querySelectorAll('.boton-grupo').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1398,7 +1424,8 @@
     }
     bind('permiso-equipo-form', 'submit', guardarPermisoEquipo);
     bind('pe-clase', 'change', () => $('pe-tipo-campo').classList.toggle('hidden', $('pe-clase').value !== 'PERMISO'));
-    bind('politica-form', 'submit', async () => {
+    // La política de vacaciones ya no se edita: sus controles solo se enlazan si la página los tiene.
+    if ($('politica-form')) bind('politica-form', 'submit', async () => {
       if (!(await fmConfirmar('¿Guardar esta política? Se aplicará a los próximos períodos.', { titulo: 'Guardar política', aceptar: 'Sí, guardar', peligro: false }))) return;
       await api('/vacaciones/politica', 'PUT', {
         dias_por_periodo: Number($('politica-dias').value),
@@ -1411,9 +1438,9 @@
       msg('Política guardada. Se conservan los días ya acumulados.');
     });
     bind('solicitudes-clase', 'change', renderRequests);
-    bind('politica-editar', 'click', () => mostrarFormPolitica($('politica-form').hidden));
-    bind('politica-cancelar', 'click', () => mostrarFormPolitica(false));
-    bind('politica-ver-historial', 'click', () => {
+    if ($('politica-editar')) bind('politica-editar', 'click', () => mostrarFormPolitica($('politica-form').hidden));
+    if ($('politica-cancelar')) bind('politica-cancelar', 'click', () => mostrarFormPolitica(false));
+    if ($('politica-ver-historial')) bind('politica-ver-historial', 'click', () => {
       const caja = $('politica-historial-caja');
       caja.hidden = !caja.hidden;
       $('politica-ver-historial').setAttribute('aria-expanded', String(!caja.hidden));

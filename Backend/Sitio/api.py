@@ -213,7 +213,7 @@ def imagen(nombre):
 def contacto():
     """Formulario de contacto del sitio público. Protegido con token, campo trampa y límite por IP."""
     esperado = session.get('sitio_csrf', '')
-    if not esperado or not secrets.compare_digest(esperado, request.headers.get('X-CSRF-Token', '')):
+    if not esperado or not secrets.compare_digest(esperado.encode(), request.headers.get('X-CSRF-Token', '').encode()):
         raise DomainError('Recargue la página e intente de nuevo.', 403)
     data = body()
     if data.get('sitio_web'):  # campo trampa invisible: solo lo llenan los robots

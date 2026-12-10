@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Listado de residentes - Fundación María</title>
@@ -109,6 +109,8 @@
     .btn-secundario { background: #e3edf3; color: var(--azul-oscuro, #2F4156); }
     .editor-error { margin: 0 24px 14px; padding: 10px 12px; border-radius: 10px; background: #fff1f1; color: #a53b3b; font-size: .86rem; }
     @media (max-width: 640px) { .editor-campos { grid-template-columns: 1fr; } }
+    .aviso-guardado { margin: 0; padding: 12px 16px; border-radius: 12px; background: #e9f8ef; color: #2a7b52; border: 1px solid #8dd3a8; font-weight: 600; }
+    .aviso-guardado[hidden] { display: none; }
     .celda-mensaje { padding: 28px 16px; text-align: center; color: var(--texto-secundario); }
     tbody tr { transition: background 0.15s ease; }
     tbody tr:hover { background: #f7fafc; }
@@ -131,12 +133,14 @@
     @media (max-width: 900px) { .habitaciones-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .fecha-facil { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
     .btn-registrar[hidden] { display: none; }
+    .acciones-residente { display: flex; gap: 8px; }
+    @media (max-width: 700px) { .acciones-residente { flex-direction: column; } }
   </style>
 <link rel="stylesheet" href="../../assets/css/menu-unificado.css"><link rel="stylesheet" href="/assets/css/fm-sistema.css?v=20261202">
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo">
         <div class="circulo-escudo">FH</div>
         <div class="texto-logo">Fundación María</div>
@@ -192,6 +196,8 @@
           </div>
           <a class="btn-registrar" id="btn-registrar" href="index.html" hidden>Registrar residente</a>
         </section>
+
+        <p class="aviso-guardado" id="aviso" role="status" aria-live="polite" hidden></p>
 
         <section class="resumen-grid" aria-label="Resumen de residentes">
           <article class="tarjeta"><h3>Total registrados</h3><p class="numero" id="r-total">—</p><p class="subtexto" id="r-total-texto">Cargando…</p></article>
@@ -250,7 +256,7 @@
         <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" data-fecha-facil></label>
         <label>Género<select name="genero"><option value=""></option><option>Femenino</option><option>Masculino</option></select></label>
         <label>Nacionalidad<input name="nacionalidad" maxlength="60"></label>
-        <label>Estado civil<select name="estado_civil"><option value=""></option><option>Soltera</option><option>Soltero</option><option>Casada</option><option>Casado</option><option>Divorciada</option><option>Divorciado</option><option>Viuda</option><option>Viudo</option><option>Unión libre</option></select></label>
+        <label>Estado civil<select name="estado_civil"><option value=""></option><option>Soltero/a</option><option>Casado/a</option><option>Divorciado/a</option><option>Viudo/a</option><option>Unión libre</option></select></label>
         <label>Tipo de sangre<select name="tipo_sangre"><option value=""></option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></label>
         <label>Teléfono de contacto<input name="telefono" maxlength="20"></label>
         <label>Correo<input name="correo" type="email" maxlength="120"></label>
@@ -271,6 +277,7 @@
     const $ = id => document.getElementById(id);
     let residentes = [];
     let puedeEditar = false;
+    let puedeEliminar = false;
     let csrf = '';
     let editando = null;
     let habitaciones = [];
@@ -309,7 +316,7 @@
       estado.append(nodo('span', `badge ${claseEstado(r.estado)}`, titulo(r.estado)));
       tr.append(celda,
         nodo('td', r.habitacion ? 'celda-habitacion' : '', r.habitacion || '—'),
-        nodo('td', '', r.edad !== null ? `${r.edad} años` : '—'),
+        nodo('td', '', r.edad !== null ? `${r.edad}\u00A0años` : '—'),
         nodo('td', '', r.genero || '—'),
         nodo('td', '', r.tipo_sangre || '—'),
         nodo('td', '', r.telefono || '—'),
@@ -319,7 +326,15 @@
         const boton = nodo('button', 'btn-tabla', 'Editar');
         boton.type = 'button';
         boton.addEventListener('click', () => abrirEditor(r));
-        acciones.append(boton);
+        const grupo = nodo('div', 'acciones-residente');
+        grupo.append(boton);
+        if (puedeEliminar) {
+          const borrar = nodo('button', 'btn-tabla peligro', 'Eliminar');
+          borrar.type = 'button';
+          borrar.addEventListener('click', () => eliminarResidente(r, borrar));
+          grupo.append(borrar);
+        }
+        acciones.append(grupo);
         tr.append(acciones);
       }
       return tr;
@@ -354,6 +369,7 @@
         if (!respuesta.ok) throw new Error(datos.error || 'No se pudieron cargar los residentes.');
         residentes = datos.items;
         puedeEditar = Boolean(datos.puede_editar);
+        puedeEliminar = Boolean(datos.puede_eliminar);
         $('btn-registrar').hidden = !datos.puede_registrar;
         csrf = datos.csrf || '';
         $('col-acciones').hidden = !puedeEditar;
@@ -395,7 +411,10 @@
       const form = $('form-residente');
       for (const campo of form.elements) {
         if (!campo.name) continue;
-        campo.value = r[campo.name] ?? '';
+        let valor = r[campo.name] ?? '';
+        // Registros anteriores: "Soltera" o "Soltero" se muestran como "Soltero/a".
+        if (campo.name === 'estado_civil') valor = valor.replace(/^(Solter|Casad|Divorciad|Viud)[ao]$/i, '$1o/a');
+        campo.value = valor;
       }
       // Habitaciones: las libres y la que ya tiene esta persona.
       const select = $('editor-habitacion');
@@ -408,10 +427,39 @@
       $('editor-residente').showModal();
     }
 
+    async function eliminarResidente(r, boton) {
+      if (!(await fmConfirmar(`¿Eliminar a ${r.nombre_completo} del sistema? Sus datos no se pueden recuperar. Si solo dejó el hogar, use Editar y cambie su estado a Egresado.`,
+        { titulo: 'Eliminar residente', aceptar: 'Sí, eliminar', peligro: true }))) return;
+      boton.disabled = true;
+      try {
+        const respuesta = await fetch(`/api/residentes/${r.codigo}`, {
+          method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-Token': csrf }
+        });
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el residente.');
+        await cargar();
+        avisar(`Se eliminó a ${r.nombre_completo}.`);
+      } catch (e) {
+        avisar(e.message);
+        boton.disabled = false;
+      }
+    }
+
+    let relojAviso;
+    function avisar(texto) {
+      $('aviso').textContent = texto;
+      $('aviso').hidden = false;
+      clearTimeout(relojAviso);
+      relojAviso = setTimeout(() => { $('aviso').hidden = true; }, 6000);
+    }
+
     async function guardarResidente(evento) {
       evento.preventDefault();
       const datos = Object.fromEntries(new FormData($('form-residente')));
       const error = $('error-editor');
+      const boton = $('form-residente').querySelector('[type="submit"]');
+      if (boton.disabled) return;
+      boton.disabled = true;
       error.hidden = true;
       try {
         const respuesta = await fetch(`/api/residentes/${editando.codigo}`, {
@@ -424,9 +472,12 @@
         if (!respuesta.ok) throw new Error(resultado.error || 'No se pudieron guardar los cambios.');
         $('editor-residente').close();
         await cargar();
+        avisar(`Se guardaron los cambios de ${datos.nombre_completo.trim()}.`);
       } catch (e) {
         error.textContent = e.message;
         error.hidden = false;
+      } finally {
+        boton.disabled = false;
       }
     }
 

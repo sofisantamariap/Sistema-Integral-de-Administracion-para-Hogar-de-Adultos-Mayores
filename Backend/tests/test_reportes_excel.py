@@ -90,7 +90,7 @@ def hoja(respuesta, numero=1):
 def test_reporte_de_asistencia_por_colaborador(cliente):
     client, permisos = cliente
     assert client.get('/api/reportes/asistencia?mes=2026-11').status_code == 403
-    permisos.add('reportes.asistencia')
+    permisos |= {'reportes.asistencia', 'personal.sensible'}
     d = client.get('/api/reportes/asistencia?mes=2026-11').json
     assert d['totales'] == {'puntual': 1, 'tardanza': 1, 'ausencia': 1, 'justificada': 1}
     alvaro, berta = d['items']
@@ -100,13 +100,24 @@ def test_reporte_de_asistencia_por_colaborador(cliente):
     assert [x['observaciones'] for x in d['detalle'] if x['estado'] == 'Justificada'] == ['Cita médica']
 
 
+def test_motivos_de_asistencia_solo_con_permiso_de_datos_sensibles(cliente):
+    client, permisos = cliente
+    permisos.add('reportes.asistencia')
+    d = client.get('/api/reportes/asistencia?mes=2026-11').json
+    assert d['totales']['justificada'] == 1 and all('observaciones' not in x for x in d['detalle'])
+    detalle = hoja(client.get('/api/reportes/exportar/asistencia?mes=2026-11'), 2)
+    assert 'Berta Solís' in detalle and 'Cita médica' not in detalle and 'Observaciones' not in detalle
+
+
 def test_descargas_en_excel(cliente):
     client, permisos = cliente
     assert client.get('/api/reportes/exportar/asistencia?mes=2026-11').status_code == 403
-    permisos |= {'reportes.asistencia', 'horas.consultar', 'donaciones.consultar', 'residentes.consultar'}
+    permisos |= {'reportes.asistencia', 'personal.sensible', 'horas.consultar',
+                 'donaciones.consultar', 'residentes.consultar'}
     r = client.get('/api/reportes/exportar/asistencia?mes=2026-11')
     assert r.status_code == 200 and 'asistencia-2026-11.xlsx' in r.headers['Content-Disposition']
     assert 'Berta Solís' in hoja(r) and 'Cita médica' in hoja(r, 2)
+    permisos.remove('personal.sensible')
     horas = hoja(client.get('/api/reportes/exportar/horas?mes=2026-11'))
     assert 'Cobertura de turno' in horas and 'Emergencia' not in horas and 'Monto' not in horas  # sin permiso de montos
     permisos.add('horas.aprobar')

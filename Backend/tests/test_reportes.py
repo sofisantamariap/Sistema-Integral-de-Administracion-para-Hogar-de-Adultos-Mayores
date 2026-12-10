@@ -100,3 +100,35 @@ def test_cada_rol_ve_solo_lo_suyo(cliente):
     d = client.get('/api/reportes/resumen?mes=2026-10').json
     assert set(d) == {'mes', 'horas'} and d['horas']['horas_aprobadas'] == 4
     assert client.get('/api/reportes/donaciones').status_code == 403
+
+
+class _Lob:
+    """Imita el objeto LOB que devuelve oracledb para columnas CLOB."""
+    def __init__(self, texto):
+        self.texto = texto
+
+    def read(self):
+        return self.texto
+
+
+class _CursorFijo:
+    def __init__(self, columnas, filas):
+        self.description = [(c,) for c in columnas]
+        self.filas = filas
+
+    def execute(self, sql, params=None, **otros):
+        pass
+
+    def fetchall(self):
+        return self.filas
+
+
+def test_asistencia_del_mes_lee_observaciones_clob():
+    columnas = ['FECHA', 'HORA_ENTRADA', 'HORA_SALIDA', 'ESTADO_ASISTENCIA', 'OBSERVACIONES',
+                'ID_COLABORADOR', 'NOMBRE_COMPLETO', 'PUESTO']
+    filas = [(date(2026, 12, 1), '2026-12-01 08:00:00', None, 'TARDANZA', _Lob('Llegó tarde por presa'), 1, 'Ana', 'Cuidadora'),
+             (date(2026, 12, 2), None, None, 'AUSENCIA', None, 1, 'Ana', None)]
+    datos = api.asistencia_del_mes(_CursorFijo(columnas, filas), date(2026, 12, 1), date(2027, 1, 1))
+    assert datos['detalle'][0]['observaciones'] == 'Llegó tarde por presa'
+    assert datos['detalle'][1]['observaciones'] == ''
+    assert datos['items'][0]['tardanza'] == 1 and datos['items'][0]['ausencia'] == 1

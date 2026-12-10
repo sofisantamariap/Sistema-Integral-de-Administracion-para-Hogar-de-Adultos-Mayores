@@ -27,7 +27,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf')
             given = request.headers.get('X-CSRF-Token', '')
-            if not expected or not secrets.compare_digest(expected, given):
+            if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
                 raise DomainError('La sesión de edición caducó. Recargue la página.', 403)
         return fn(uid, *args, **kwargs)
     return wrapped
@@ -71,7 +71,7 @@ def no_cache(response):
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     return response
 
 

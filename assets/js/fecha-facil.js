@@ -19,7 +19,7 @@
     input.dataset.fechaFacilLista = '1';
     const hoy = new Date();
     const desde = Number(input.dataset.anioDesde || hoy.getFullYear() - 110);
-    const hasta = Number(input.dataset.anioHasta || hoy.getFullYear());
+    const hasta = Number(input.dataset.anioHasta || hoy.getFullYear() - Number(input.dataset.edadMinima || 0));
     const anios = [];
     for (let a = hasta; a >= desde; a -= 1) anios.push([String(a), String(a)]);
     const dia = crearLista('Día', Array.from({ length: 31 }, (_, i) => [String(i + 1).padStart(2, '0'), String(i + 1)]));
@@ -54,7 +54,9 @@
       get() { return descriptor.get.call(this); },
       set(valor) { descriptor.set.call(this, valor); pintar(); }
     });
-    input.form?.addEventListener('reset', () => setTimeout(pintar));
+    // Al quedar oculto, el navegador ya no lo limpia con el formulario: se restaura aquí su valor inicial.
+    const inicial = input.defaultValue;
+    input.form?.addEventListener('reset', () => { escribir(inicial); setTimeout(pintar); });
   }
 
   window.fechaFacil = () => document.querySelectorAll('input[data-fecha-facil]').forEach(convertir);

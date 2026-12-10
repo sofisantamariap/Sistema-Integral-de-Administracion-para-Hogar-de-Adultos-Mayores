@@ -79,7 +79,14 @@ def init_app(app):
             return error
         return manejar
 
-    app.register_error_handler(404, error_api(404, 'No se encontró lo solicitado.'))
+    def no_encontrado(error):
+        if request.path.startswith('/api/'):
+            return jsonify(ok=False, error='No se encontró lo solicitado.'), 404
+        # Páginas: una pantalla en español con el estilo del sistema.
+        from flask import render_template
+        return render_template('no_encontrado.html'), 404
+
+    app.register_error_handler(404, no_encontrado)
     app.register_error_handler(405, error_api(405, 'Operación no permitida.'))
     app.register_error_handler(413, error_api(413, 'La información enviada es demasiado grande.'))
 

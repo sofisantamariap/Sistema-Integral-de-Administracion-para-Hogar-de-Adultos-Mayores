@@ -81,3 +81,22 @@ def test_revocacion_tiene_efecto_sin_cerrar_sesion(screens):
 
 def test_ruta_no_catalogada_no_se_sirve(screens):
     assert screens[0].get('/paginas/desconocida.html').status_code == 404
+
+
+def test_la_pagina_deja_un_solo_token_listo(screens):
+    """Las consultas en paralelo de una pantalla deben compartir el token; si no, el primer guardado falla."""
+    client, permissions = screens
+    permissions.update(DEFAULTS['Administrador'])
+    with client.session_transaction() as state:
+        state['_user_id'] = '1'
+    client.get('/paginas/dashboard.html')
+    with client.session_transaction() as state:
+        token = state['roles_csrf']
+    client.get('/paginas/gestion-usuarios.html')
+    with client.session_transaction() as state:
+        assert token and state['roles_csrf'] == token
+
+
+def test_el_login_recuerda_la_pagina_con_sus_datos(screens):
+    destino = screens[0].get('/paginas/horas-extra-comprobante.html?id=5').headers['Location']
+    assert 'horas-extra-comprobante.html' in destino and 'id%3D5' in destino

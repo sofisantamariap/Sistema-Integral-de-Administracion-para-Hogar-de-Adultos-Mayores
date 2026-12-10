@@ -29,9 +29,6 @@ def _conservar_administrador(conexion):
     with conexion.cursor() as cursor:
         service().preserve_admin(cursor)
 
-# Unico rol disponible hoy; se asigna a los usuarios creados desde este panel.
-ROL_PREDETERMINADO = "FUNCIONARIO"
-
 _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 usuarios_api_bp = Blueprint("usuarios_api", __name__, url_prefix="/api/usuarios")
@@ -49,7 +46,7 @@ def _exigir_csrf():
         return None
     esperado = session.get("roles_csrf", "")
     recibido = request.headers.get("X-CSRF-Token", "")
-    if not esperado or not secrets.compare_digest(esperado, recibido):
+    if not esperado or not secrets.compare_digest(esperado.encode(), recibido.encode()):
         return jsonify({"ok": False, "error": "La sesión de edición caducó. Recargue la página."}), 403
     return None
 
@@ -65,6 +62,14 @@ def _proteger_administradores(cursor, id_objetivo):
     """Solo una administradora puede modificar o desactivar la cuenta de otra administradora."""
     if _es_administrador(cursor, id_objetivo) and not _es_administrador(cursor, actor_id()):
         raise DomainError("Solo Administración puede modificar una cuenta de administrador.", 403)
+
+
+def _cuerpo():
+    """Datos JSON de la petición; si no llega un objeto, se trata como un formulario vacío."""
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return {}
+    return {k: v if v is None or isinstance(v, (str, bool)) else str(v) for k, v in datos.items()}
 
 
 def _fila_a_usuario(fila):
@@ -87,7 +92,7 @@ def _fila_a_usuario(fila):
         "telefono": telefono,
         "nombre_usuario": nombre_usuario,
         "estado": "Activo" if (estado or "").upper() == "ACTIVO" else "Inactivo",
-        "rol": (nombre_rol or ROL_PREDETERMINADO).capitalize(),
+        "rol": nombre_rol or "",
         "fecha_creacion": fecha_creacion.isoformat() if fecha_creacion else None,
     }
 
@@ -101,8 +106,9 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
     contrasena = datos.get("contrasena") or ""
     estado_texto = (datos.get("estado") or "Activo").strip().lower()
     estado = "INACTIVO" if estado_texto == "inactivo" else "ACTIVO"
-    rol = (datos.get("rol") or ROL_PREDETERMINADO).strip()
-    if not rol or len(rol) > 60:
+    rol = (datos.get("rol") or "").strip()
+    # Al modificar, un rol vacío significa "dejar los roles como están".
+    if (requerir_contrasena and not rol) or len(rol) > 60:
         return None, "Seleccione un rol."
 
     if not nombre_completo:
@@ -118,6 +124,12 @@ def _validar_datos_usuario(datos, *, requerir_contrasena):
     if len(nombre_completo) > 120 or len(identificacion) > 30 or len(correo) > 150 \
             or len(telefono) > 30 or len(nombre_usuario) > 50:
         return None, "Alguno de los datos es demasiado largo."
+    if cuentas.error_nombre(nombre_completo):
+        return None, cuentas.error_nombre(nombre_completo)
+    if not cuentas.PATRON_IDENTIFICACION.match(identificacion):
+        return None, cuentas.REGLA_IDENTIFICACION
+    if telefono and not cuentas.PATRON_TELEFONO.match(telefono):
+        return None, "Escriba un teléfono válido o deje el campo vacío."
     if requerir_contrasena and not contrasena:
         return None, cuentas.REGLA_CONTRASENA
     if contrasena and cuentas.error_contrasena(contrasena):
@@ -165,23 +177,29 @@ def listar_usuarios():
                               FROM USUARIOS_ROLES ur
                               JOIN ROLES r ON r.ID_ROL = ur.ID_ROL
                              WHERE ur.ID_USUARIO = u.ID_USUARIO
+                             ORDER BY CASE WHEN r.ESTADO = 'ACTIVO' THEN 0 ELSE 1 END,
+                                      CASE WHEN UPPER(r.NOMBRE_ROL) = 'ADMINISTRADOR' THEN 0 ELSE 1 END, r.NOMBRE_ROL
                              FETCH FIRST 1 ROW ONLY) AS NOMBRE_ROL
                     FROM USUARIOS u
                     ORDER BY u.ID_USUARIO
                     """
                 )
                 filas = cursor.fetchall()
+                puede_eliminar = _es_administrador(cursor, actor_id())
     except oracledb.Error as error:
         current_app.logger.error("Error al listar usuarios: %s", error)
         return jsonify({"ok": False, "error": "No se pudieron cargar los usuarios."}), 500
 
-    return jsonify({"ok": True, "usuarios": [_fila_a_usuario(f) for f in filas]})
+    return jsonify({"ok": True, "usuarios": [_fila_a_usuario(f) for f in filas],
+                    "puede_eliminar": puede_eliminar, "yo": int(actor_id())})
 
 
 @usuarios_api_bp.route("", methods=["POST"])
 @login_required
 def crear_usuario():
-    datos, error = _validar_datos_usuario(request.get_json(silent=True) or {}, requerir_contrasena=True)
+    datos, error = _validar_datos_usuario(_cuerpo(), requerir_contrasena=True)
+    if not error and not cuentas.PATRON_USUARIO.match(datos["nombre_usuario"]):
+        error = cuentas.REGLA_USUARIO
     if error:
         return jsonify({"ok": False, "error": error}), 400
 
@@ -256,7 +274,7 @@ def crear_usuario():
 @usuarios_api_bp.route("/<int:id_usuario>", methods=["PUT"])
 @login_required
 def modificar_usuario(id_usuario):
-    datos, error = _validar_datos_usuario(request.get_json(silent=True) or {}, requerir_contrasena=False)
+    datos, error = _validar_datos_usuario(_cuerpo(), requerir_contrasena=False)
     if error:
         return jsonify({"ok": False, "error": error}), 400
 
@@ -272,8 +290,11 @@ def modificar_usuario(id_usuario):
                 _proteger_administradores(cursor, id_usuario)
                 if datos["rol"].upper() == cuentas.ROL_RESERVADO and not _es_administrador(cursor, actor_id()):
                     raise DomainError("Solo Administración puede asignar el rol de administrador.", 403)
-                cursor.execute("SELECT ESTADO FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
-                if cursor.fetchone()[0] != datos['estado']:
+                cursor.execute("SELECT ESTADO, NOMBRE_USUARIO FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
+                estado_actual, usuario_actual = cursor.fetchone()
+                if datos["nombre_usuario"] != usuario_actual and not cuentas.PATRON_USUARIO.match(datos["nombre_usuario"]):
+                    return jsonify({"ok": False, "error": cuentas.REGLA_USUARIO}), 400
+                if estado_actual != datos['estado']:
                     service().require(cursor, actor_id(), 'usuarios.desactivar')
 
             for columna, mensaje in (
@@ -333,9 +354,10 @@ def modificar_usuario(id_usuario):
             with conexion.cursor() as cursor:
                 cursor.execute("""SELECT r.NOMBRE_ROL FROM USUARIOS_ROLES ur
                     JOIN ROLES r ON r.ID_ROL=ur.ID_ROL
-                    WHERE ur.ID_USUARIO=:id AND r.ESTADO='ACTIVO'""", id=id_usuario)
-                roles_actuales = {fila[0] for fila in cursor.fetchall()}
-                if datos["rol"] not in roles_actuales:
+                    WHERE ur.ID_USUARIO=:id""", id=id_usuario)
+                # Solo se reemplazan los roles cuando de verdad se eligió otro.
+                roles_actuales = {fila[0].upper() for fila in cursor.fetchall()}
+                if datos["rol"] and datos["rol"].upper() not in roles_actuales:
                     service().require(cursor, actor_id(), 'usuarios.roles')
                     cursor.execute("SELECT ID_ROL FROM ROLES WHERE UPPER(NOMBRE_ROL)=:rol AND ESTADO='ACTIVO'", rol=datos["rol"].upper())
                     nuevo_rol = cursor.fetchone()
@@ -357,7 +379,9 @@ def modificar_usuario(id_usuario):
 @usuarios_api_bp.route("/<int:id_usuario>/estado", methods=["PATCH"])
 @login_required
 def cambiar_estado(id_usuario):
-    datos = request.get_json(silent=True) or {}
+    datos = _cuerpo()
+    if not isinstance(datos.get("activo"), bool):
+        return jsonify({"ok": False, "error": "Indique si la cuenta queda activa o inactiva."}), 400
     nuevo_estado = "ACTIVO" if datos.get("activo") else "INACTIVO"
 
     try:
@@ -381,6 +405,40 @@ def cambiar_estado(id_usuario):
         return jsonify({"ok": False, "error": "No se pudo actualizar el estado."}), 500
 
     return jsonify({"ok": True, "estado": "Activo" if nuevo_estado == "ACTIVO" else "Inactivo"})
+
+
+@usuarios_api_bp.route("/<int:id_usuario>", methods=["DELETE"])
+@login_required
+def eliminar_usuario(id_usuario):
+    """Elimina una cuenta sin actividad. Si ya tiene registros a su nombre, se debe desactivar."""
+    if id_usuario == int(actor_id()):
+        raise DomainError("No puede eliminar su propia cuenta.", 409)
+    try:
+        with obtener_conexion() as conexion:
+            _autorizar_escritura(conexion, 'usuarios.desactivar')
+            with conexion.cursor() as cursor:
+                if not _es_administrador(cursor, actor_id()):
+                    raise DomainError("Solo Administración puede eliminar usuarios.", 403)
+                cursor.execute("SELECT NOMBRE_COMPLETO, NOMBRE_USUARIO FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
+                cuenta = cursor.fetchone()
+                if not cuenta:
+                    raise DomainError("El usuario no existe.", 404)
+                cursor.execute("DELETE FROM SOLICITUDES_CUENTA WHERE ID_USUARIO_CREADO = :id", id=id_usuario)
+                cursor.execute("DELETE FROM USUARIOS_ROLES WHERE ID_USUARIO = :id", id=id_usuario)
+                try:
+                    cursor.execute("DELETE FROM USUARIOS WHERE ID_USUARIO = :id", id=id_usuario)
+                except oracledb.IntegrityError:
+                    conexion.rollback()
+                    raise DomainError("No se puede eliminar: tiene visitas, donaciones u otros registros a su nombre. "
+                                      "Use Desactivar; así no podrá entrar y el historial se conserva.", 409) from None
+                service().audit(cursor, actor_id(), 'USUARIOS', id_usuario, 'ELIMINAR_USUARIO',
+                                {'nombre': cuenta[0], 'usuario': cuenta[1]}, None, 'Cuenta eliminada por Administración')
+            _conservar_administrador(conexion)
+            conexion.commit()
+    except oracledb.Error as error:
+        current_app.logger.error("Error al eliminar usuario %s: %s", id_usuario, error)
+        return jsonify({"ok": False, "error": "No se pudo eliminar el usuario."}), 500
+    return jsonify({"ok": True})
 
 
 # ----------------------------------------------------------------- roles disponibles
@@ -510,7 +568,7 @@ def _solicitud_pendiente(cursor, id_solicitud):
 @login_required
 def aprobar_solicitud(id_solicitud):
     """Asigna el rol confirmado por el administrador (la cuenta ya existe con rol Visitante)."""
-    datos = request.get_json(silent=True) or {}
+    datos = _cuerpo()
     rol = (datos.get("rol") or "").strip()
     try:
         with obtener_conexion() as conexion:
@@ -575,7 +633,7 @@ def aprobar_solicitud(id_solicitud):
 @usuarios_api_bp.route("/solicitudes/<int:id_solicitud>/rechazar", methods=["POST"])
 @login_required
 def rechazar_solicitud(id_solicitud):
-    datos = request.get_json(silent=True) or {}
+    datos = _cuerpo()
     observacion = (datos.get("observacion") or "").strip()
     if len(observacion) > 300:
         return jsonify({"ok": False, "error": "El motivo puede tener máximo 300 caracteres."}), 400

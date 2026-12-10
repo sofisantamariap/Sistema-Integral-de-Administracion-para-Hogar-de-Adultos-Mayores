@@ -87,7 +87,9 @@ def portal(tmp_path, monkeypatch):
             dias TEXT, indicaciones TEXT, actualizado_por INTEGER, fecha_actualizacion TEXT);
         INSERT INTO fm_visitas_horario VALUES (1, '09:00', '17:00', 4, '0,1,2,3,4,5', NULL, NULL, NULL);
         CREATE TABLE fm_donaciones (id_donacion INTEGER PRIMARY KEY, donante TEXT, tipo TEXT, monto REAL, descripcion TEXT,
-            fecha TEXT, metodo TEXT, estado TEXT DEFAULT 'ACTIVA', creado_por INTEGER);
+            fecha TEXT, metodo TEXT, estado TEXT DEFAULT 'ACTIVA', creado_por INTEGER, categoria TEXT, destino TEXT, id_donante INTEGER);
+        CREATE TABLE fm_donantes (id_donante INTEGER PRIMARY KEY, nombre TEXT, tipo_donante TEXT, estado TEXT DEFAULT 'ACTIVO',
+            creado_por INTEGER);
         CREATE TABLE fm_donaciones_hist (id_historial INTEGER PRIMARY KEY, id_donacion INTEGER, accion TEXT, id_usuario INTEGER, detalle TEXT);
         CREATE TABLE fm_avisos (id_aviso INTEGER PRIMARY KEY, titulo TEXT, mensaje TEXT, fecha_inicio TEXT, fecha_fin TEXT,
             estado TEXT DEFAULT 'PUBLICADO', creado_por INTEGER, fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP, imagen TEXT);
@@ -222,7 +224,10 @@ def test_donacion_dinero_recibida_pasa_a_control_de_donaciones(portal):
     assert r.status_code == 200 and r.json['id_donacion']
     with sqlite3.connect(ruta) as con:
         don = con.execute('SELECT donante, tipo, monto, fecha, metodo, creado_por FROM fm_donaciones').fetchone()
+        clasificada = con.execute('''SELECT d.categoria, d.destino, n.nombre FROM fm_donaciones d
+            JOIN fm_donantes n ON n.id_donante = d.id_donante''').fetchone()
         hist = con.execute('SELECT accion, detalle FROM fm_donaciones_hist').fetchone()
+    assert clasificada == ('Dinero', 'Uso general', 'Visitante de Prueba')
     assert don == ('Visitante de Prueba', 'MONETARIA', 15000.0, '2026-11-11', 'SINPE Móvil', ADMIN)
     assert hist[0] == 'REGISTRO' and 'visitante' in hist[1]
     como(client, VISITANTE)
@@ -289,10 +294,11 @@ def test_horario_editable_por_secretaria(portal):
 def test_sugerencias_de_residentes_seguras(portal):
     client, _ = portal
     buscar = lambda q: client.get('/api/visitantes/residentes', query_string={'q': q}).json['items']
-    assert buscar('') == [] and buscar('ma') == []          # menos de 3 letras: nada
+    todos = buscar('')                                       # sin escribir: la lista para elegir
+    assert len(todos) == 7 and todos == sorted(todos) and all(isinstance(n, str) for n in todos)  # solo nombres
     assert buscar('solano') == ['María Solano Rojas']       # sin egresados
     assert buscar('MARIO') == ['Mario Sol_ano', 'Mario Solís Vega']
-    assert len(buscar('mar')) == 5                           # nunca más de 5
+    assert 'María Solano Rojas' in buscar('mar') and 'José Mora' not in buscar('mar')
     assert buscar('sol_') == ['Mario Sol_ano']              # comodines escapados
     assert buscar('%%%') == []
     como(client, ADMIN)
@@ -316,13 +322,18 @@ def test_avisos_para_visitantes(portal):
     assert post(client, '/gestion/avisos', aviso).status_code == 201
     assert post(client, '/gestion/avisos', {**aviso, 'titulo': 'Feria de salud', 'desde': '2026-11-20', 'hasta': '2026-11-20'}).status_code == 201
     como(client, VISITANTE)
+    assert post(client, '/gestion/avisos/1', metodo='delete').status_code == 403  # el visitante no elimina
     vigentes = client.get('/api/visitantes/avisos').json['items']
     assert [a['titulo'] for a in vigentes] == ['Celebración del Día de la Madre']  # el del 20 todavía no se muestra
     como(client, SECRETARIA)
     gestion = client.get('/api/visitantes/gestion/avisos').json['items']
     madre = next(a for a in gestion if a['titulo'].startswith('Celebración'))
+    assert post(client, f"/gestion/avisos/{madre['id']}", metodo='delete').status_code == 409  # primero se retira
     assert post(client, f"/gestion/avisos/{madre['id']}/retirar").status_code == 200
     assert post(client, f"/gestion/avisos/{madre['id']}/retirar").status_code == 409
+    assert post(client, f"/gestion/avisos/{madre['id']}", metodo='delete').status_code == 200
+    assert post(client, '/gestion/avisos/anteriores', metodo='delete').json['eliminados'] == 0
+    assert [a['titulo'] for a in client.get('/api/visitantes/gestion/avisos').json['items']] == ['Feria de salud']
     como(client, VISITANTE)
     assert client.get('/api/visitantes/avisos').json['items'] == []
 

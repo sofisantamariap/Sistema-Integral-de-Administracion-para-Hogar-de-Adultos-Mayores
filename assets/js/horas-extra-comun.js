@@ -176,6 +176,8 @@ window.HorasExtra = (() => {
     const cerrar = crear('button', { type: 'button', clase: 'aviso-cerrar', 'aria-label': 'Cerrar aviso', texto: '×' });
     cerrar.addEventListener('click', () => aviso(contenedor, ''));
     contenedor.append(crear('span', { texto: mensaje }), cerrar);
+    // El aviso siempre queda a la vista, aunque el botón esté más abajo.
+    contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function filaVacia(tbody, columnas, mensaje) {

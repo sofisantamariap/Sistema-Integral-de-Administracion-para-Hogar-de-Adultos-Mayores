@@ -82,6 +82,7 @@ def cliente(tmp_path, monkeypatch):
     @contextmanager
     def db(write=False):
         conexion = sqlite3.connect(ruta)
+        conexion.create_function('TRANSLATE', 3, lambda v, de, a: v.translate(str.maketrans(de, a)) if v else v)
         try:
             uid = session['id_usuario']
             yield Cursor(conexion), {'id_usuario': uid, 'nombre_completo': f'Cuenta {uid}', 'permisos': PERMISOS[uid]}
@@ -125,6 +126,17 @@ def especie(**c):
          'metodo': 'Entrega física', 'categoria': 'Alimentos', 'destino': 'Alimentación'}
     d.update(c)
     return d
+
+
+def test_filtros_sin_tildes_y_sin_clasificar(cliente):
+    client, ruta = cliente
+    enviar(client, '', dinero(donante='Patricia Quirós'))
+    enviar(client, '', especie())
+    with sqlite3.connect(ruta) as con:
+        con.execute("UPDATE fm_donaciones SET categoria = NULL WHERE tipo = 'MATERIAL'")
+    nombres = lambda q: [i['donante'] for i in client.get('/api/donaciones?' + q).json['items']]
+    assert nombres('q=quiros') == nombres('q=Quirós') == ['Patricia Quirós']
+    assert nombres('categoria=SIN') == ['Supermercado La Esquina']
 
 
 def test_registrar_dinero_crea_donante_y_guarda_clasificacion(cliente):
@@ -241,3 +253,14 @@ def test_exportar_excel(cliente):
         hoja = libro.read('xl/worksheets/sheet1.xml').decode('utf-8')
         assert 'Supermercado La Esquina' in hoja and 'Ana Administradora' in hoja and 'Alimentos' in hoja
         assert 'Total en dinero' in libro.read('xl/worksheets/sheet2.xml').decode('utf-8')
+
+
+def test_donante_inactivo_no_se_duplica(cliente):
+    client, ruta = cliente
+    assert enviar(client, '', dinero()).status_code == 201
+    with sqlite3.connect(ruta) as con:
+        con.execute("UPDATE fm_donantes SET estado = 'INACTIVO'")
+    assert enviar(client, '', dinero(donante='ana pérez')).status_code == 201
+    with sqlite3.connect(ruta) as con:
+        assert con.execute('SELECT COUNT(*) FROM fm_donantes').fetchone()[0] == 1
+        assert con.execute('SELECT COUNT(DISTINCT id_donante) FROM fm_donaciones').fetchone()[0] == 1

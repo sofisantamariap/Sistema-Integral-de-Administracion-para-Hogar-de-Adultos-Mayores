@@ -13,8 +13,18 @@ ROL_RESERVADO = 'ADMINISTRADOR'
 PUESTO_POR_ASIGNAR = 'Por asignar'
 PATRON_CORREO = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 PATRON_USUARIO = re.compile(r'^[A-Za-z0-9._-]{3,40}$')
-PATRON_IDENTIFICACION = re.compile(r'^[A-Za-z0-9-]{5,30}$')
+REGLA_USUARIO = 'El usuario debe tener de 3 a 40 caracteres, sin espacios (letras, números, punto o guion).'
+PATRON_IDENTIFICACION = re.compile(r'^\d(?:-?\d){8,11}$')
+REGLA_IDENTIFICACION = 'Escriba una identificación válida: de 9 a 12 números (con o sin guiones).'
 PATRON_TELEFONO = re.compile(r'^[0-9+\s-]{8,20}$')
+# Nombres de personas: letras (con tildes y ñ), espacios, apóstrofo, punto y guion. Sin símbolos como < > { }.
+PATRON_NOMBRE = re.compile(r"^[^\W\d_]+(?:[ '.\-]+[^\W\d_]+)*\.?$")
+MENSAJE_NOMBRE = 'El nombre solo puede tener letras, espacios, apóstrofo, punto o guion.'
+
+
+def error_nombre(nombre):
+    """None si el nombre de la persona es válido; si no, el mensaje para mostrar."""
+    return None if PATRON_NOMBRE.match(nombre or '') else MENSAJE_NOMBRE
 MIN_CONTRASENA = 8
 REGLA_CONTRASENA = f'Mínimo {MIN_CONTRASENA} caracteres, con letras y números.'
 
@@ -44,14 +54,16 @@ def validar_solicitud(datos):
     }
     if not 3 <= len(limpio['nombre_completo']) <= 120:
         return None, 'Escriba su nombre completo.'
+    if error_nombre(limpio['nombre_completo']):
+        return None, error_nombre(limpio['nombre_completo'])
     if not PATRON_IDENTIFICACION.match(limpio['identificacion']):
-        return None, 'Escriba una identificación válida (solo números, letras o guiones).'
+        return None, REGLA_IDENTIFICACION
     if not PATRON_CORREO.match(limpio['correo']) or len(limpio['correo']) > 150:
         return None, 'Escriba un correo electrónico válido.'
     if limpio['telefono'] and not PATRON_TELEFONO.match(limpio['telefono']):
         return None, 'Escriba un teléfono válido o deje el campo vacío.'
     if not PATRON_USUARIO.match(limpio['nombre_usuario']):
-        return None, 'El usuario debe tener de 3 a 40 caracteres, sin espacios (letras, números, punto o guion).'
+        return None, REGLA_USUARIO
     clave = limpio['contrasena']
     if error_contrasena(clave):
         return None, error_contrasena(clave)

@@ -81,7 +81,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf', '')
             given = request.headers.get('X-CSRF-Token', '')
-            if not expected or not secrets.compare_digest(expected, given):
+            if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
                 raise DomainError('Recargue la página para renovar su sesión.', 403)
         return fn(*args, **kwargs)
     return wrapped
@@ -124,7 +124,7 @@ def leer_mes(value):
     if not value:
         hoy = now().date()
         return hoy.replace(day=1)
-    if not re.fullmatch(r'\d{4}-\d{2}', value):
+    if not re.fullmatch(r'[12]\d{3}-(0[1-9]|1[0-2])', value):
         raise DomainError('Seleccione un mes válido.')
     return date(int(value[:4]), int(value[5:]), 1)
 
@@ -327,6 +327,12 @@ def validar(cur, data, cid, excluir=None):
         if desde < turno[1] and turno[0] < hasta:
             raise DomainError('El horario indicado coincide con la jornada ordinaria del colaborador.')
         ordinarias = calculo.minutos(*turno)
+
+    # Un turno de noche del día anterior termina en la madrugada de esta fecha.
+    ayer = fecha - timedelta(days=1)
+    if horario and horario[1] < horario[0] and ayer.weekday() in laborales and (not vigente or ayer >= vigente) \
+            and desde < calculo.periodo(ayer, *horario)[1]:
+        raise DomainError('El horario indicado coincide con la jornada ordinaria del colaborador.')
 
     cercanos = rows(cur, '''SELECT id_hora_extra, hora_inicio, hora_fin, fecha, cantidad_horas
         FROM horas_extra WHERE id_colaborador=:cid AND estado_permiso IN ('PENDIENTE','APROBADO')
@@ -740,8 +746,15 @@ def resumen_mensual():
         # El reporte general conserva su total histórico. La tarea de aprobación
         # usa el mismo mes inicial de la pantalla y excluye las solicitudes propias.
         revision = {'cantidad': 0, 'horas': 0}
+        todas = {'cantidad': 0, 'horas': 0}
         if 'horas.aprobar' in actor['permisos']:
             propio_id = colaborador_propio(cur, actor, obligatorio=False)
+            # Para el panel principal: todas las pendientes que puede aprobar, de cualquier mes,
+            # para que una solicitud del mes anterior no quede oculta.
+            todas = rows(cur, '''SELECT COUNT(*) AS cantidad, SUM(h.cantidad_horas) AS horas
+                FROM horas_extra h
+                WHERE h.estado_permiso='PENDIENTE'
+                  AND (:propio IS NULL OR h.id_colaborador <> :propio)''', propio=propio_id)[0]
             revision = rows(cur, '''SELECT COUNT(*) AS cantidad, SUM(h.cantidad_horas) AS horas
                 FROM horas_extra h
                 JOIN colaboradores c ON c.id_colaborador = h.id_colaborador
@@ -753,6 +766,7 @@ def resumen_mensual():
             meses=resumen_por_meses(cur, None, inicio, 6, montos),
             pendientes={'cantidad': int(pendientes['cantidad'] or 0), 'horas': float(pendientes['horas'] or 0)},
             pendientes_por_aprobar={'cantidad': int(revision['cantidad'] or 0), 'horas': float(revision['horas'] or 0)},
+            pendientes_por_aprobar_total={'cantidad': int(todas['cantidad'] or 0), 'horas': float(todas['horas'] or 0)},
             periodo={'desde': inicio.isoformat(), 'hasta': fin_de_mes(inicio).isoformat()},
             ve_montos=montos,
         )

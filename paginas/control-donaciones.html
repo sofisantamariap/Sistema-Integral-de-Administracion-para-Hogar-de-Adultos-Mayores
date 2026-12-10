@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -166,10 +166,9 @@
     #filtros .fm-buscar { flex:1 1 280px; }
     #filtros .filtro-corto { flex:0 1 190px; min-width:150px; display:block; }
     #filtros .filtro-corto select { width:100%; }
-    #filtros #mas-filtros { display:inline-flex; align-items:center; gap:6px; }
     #filtros .fm-filtros-extra { flex-basis:100%; }
     #filtros .fm-filtros-extra label { font-size:.82rem; color:var(--fm-suave, #64788A); font-weight:600; }
-    #filtros .fm-filtros-extra input, #filtros .fm-filtros-extra select { width:100%; }
+    #filtros .fm-filtros-extra input, #filtros .fm-filtros-extra select { width:100%; flex:none; min-width:0; }
     .limpiar-zona { display:flex; align-items:flex-end; padding-bottom:6px; }
     .filtro-donante { background:#F3F6F8 !important; }
     .resumen-4 .subvalor:empty { display:none; }
@@ -196,7 +195,7 @@
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo"><div class="circulo-escudo">FM</div><div class="texto-logo">Fundación<br />María</div></div>
       <div class="chip-permisos">Acceso según los permisos de su cuenta</div>
       <nav class="menu-navegacion" aria-label="Menú principal">
@@ -249,22 +248,21 @@
               <label class="fm-buscar"><span class="sr-only">Buscar</span><input name="q" type="search" placeholder="Buscar por donante o descripción" maxlength="100" autocomplete="off"></label>
               <label class="filtro-corto"><span class="sr-only">Período</span>
                 <select id="periodo">
+                  <option value="anio">Este año</option>
                   <option value="mes">Este mes</option>
                   <option value="anterior">Mes anterior</option>
-                  <option value="anio">Este año</option>
                   <option value="todo">Todo el historial</option>
                   <option value="otro">Elegir fechas…</option>
                 </select>
               </label>
               <label class="filtro-corto"><span class="sr-only">Tipo</span><select name="tipo"><option value="">Dinero y especie</option><option value="MONETARIA">Solo dinero</option><option value="MATERIAL">Solo en especie</option></select></label>
-              <button type="button" class="btn-secundario" id="mas-filtros" aria-expanded="false" aria-controls="filtros-extra">Más filtros<span class="fm-contador" id="contador-filtros" hidden></span></button>
-              <div class="fm-filtros-extra" id="filtros-extra" hidden>
+              <div class="fm-filtros-extra" id="filtros-extra">
                 <label class="fechas-propias" hidden>Desde<input name="desde" type="date"></label>
                 <label class="fechas-propias" hidden>Hasta<input name="hasta" type="date"></label>
                 <label>Clasificación<select name="categoria" id="filtro-categoria"><option value="">Todas</option></select></label>
                 <label>Destino<select name="destino" id="filtro-destino"><option value="">Todos</option></select></label>
                 <label>Estado<select name="estado"><option value="ACTIVA">Activas</option><option value="ANULADA">Anuladas</option><option value="">Todas</option></select></label>
-                <div class="limpiar-zona"><button type="button" class="link" id="limpiar">Limpiar filtros</button></div>
+                <div class="limpiar-zona"><button type="button" class="link" id="limpiar" hidden>Limpiar filtros</button></div>
               </div>
               <input type="hidden" name="id_donante">
             </form>

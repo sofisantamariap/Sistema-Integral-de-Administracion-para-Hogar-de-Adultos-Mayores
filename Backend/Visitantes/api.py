@@ -41,9 +41,7 @@ METODOS_DINERO = ('SINPE Móvil', 'Transferencia', 'Efectivo')
 DIAS_ANTICIPACION_VISITA = 60
 DIAS_ANTICIPACION_DONACION = 90
 MAX_PENDIENTES = 5
-# Sugerencias de residentes: pocas letras no muestran nada y nunca se listan todos.
-MIN_LETRAS_BUSQUEDA = 3
-MAX_SUGERENCIAS = 5
+MAX_SUGERENCIAS = 100
 ESTADOS_RESIDENTE_FUERA = ('INACTIVO', 'INACTIVA', 'EGRESADO', 'EGRESADA', 'FALLECIDO', 'FALLECIDA', 'DADO DE ALTA')
 
 
@@ -76,7 +74,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf', '')
             given = request.headers.get('X-CSRF-Token', '')
-            if not expected or not secrets.compare_digest(expected, given):
+            if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
                 raise DomainError('Recargue la página para renovar su sesión.', 403)
         return fn(*args, **kwargs)
     return wrapped
@@ -251,14 +249,11 @@ def identidad():
 @bp.get('/residentes')
 @protected
 def buscar_residentes():
-    """Sugiere nombres de residentes activos mientras el visitante escribe.
+    """Nombres de los residentes activos, para elegir a quién se visita.
 
-    Por privacidad: exige al menos 3 letras, devuelve como máximo 5 nombres y solo el
-    nombre (ningún otro dato del residente).
+    Por privacidad devuelve solo el nombre (ningún otro dato del residente).
     """
     texto_buscado = ' '.join((request.args.get('q') or '').split())[:60]
-    if len(texto_buscado) < MIN_LETRAS_BUSQUEDA:
-        return jsonify(items=[])
     with db() as (cur, actor):
         permit(actor, SOLICITAR_VISITA, GESTIONAR_VISITAS)
         # Sin tildes y en mayúsculas en ambos lados: "maria" encuentra "María".
@@ -476,7 +471,7 @@ def responder_donacion(oid):
     respuesta = texto(data, 'respuesta', 'Mensaje para el donante', 0, 300, requerido=False)
     if estado == 'RECHAZADA' and not respuesta:
         raise DomainError('Escriba el motivo para que el donante lo sepa.')
-    from Donaciones.api import historial
+    from Donaciones.api import CATEGORIA_DINERO, DESTINOS, _resolver_donante, historial
     with db(True) as (cur, actor):
         permit(actor, GESTIONAR_DONACIONES)
         o = one(cur, '''SELECT o.estado, o.tipo, o.monto, o.descripcion, o.metodo, u.nombre_completo
@@ -489,10 +484,15 @@ def responder_donacion(oid):
             # Se registra en Control de donaciones con la fecha en que se recibió.
             datos = dict(donante=o['nombre_completo'][:150], tipo=o['tipo'],
                          monto=o['monto'] if o['tipo'] == 'MONETARIA' else None,
-                         descripcion=o['descripcion'], fecha=now().date(), metodo=o['metodo'])
+                         descripcion=o['descripcion'], fecha=now().date(), metodo=o['metodo'],
+                         categoria=CATEGORIA_DINERO if o['tipo'] == 'MONETARIA' else None,
+                         destino=DESTINOS[0], id_donante=None)
+            datos = _resolver_donante(cur, actor, datos)
             salida = cur.var(oracledb.NUMBER)
-            cur.execute('''INSERT INTO fm_donaciones (donante, tipo, monto, descripcion, fecha, metodo, creado_por)
-                VALUES (:donante, :tipo, :monto, :descripcion, :fecha, :metodo, :actor) RETURNING id_donacion INTO :salida''',
+            cur.execute('''INSERT INTO fm_donaciones (donante, tipo, monto, descripcion, fecha, metodo, categoria, destino,
+                    id_donante, creado_por)
+                VALUES (:donante, :tipo, :monto, :descripcion, :fecha, :metodo, :categoria, :destino,
+                    :id_donante, :actor) RETURNING id_donacion INTO :salida''',
                         actor=actor['id_usuario'], salida=salida, **datos)
             id_donacion = int(salida.getvalue()[0])
             historial(cur, id_donacion, 'REGISTRO', actor, dict(datos, origen=f'Ofrecida por visitante (#{oid})'))
@@ -656,6 +656,40 @@ def retirar_aviso(aid):
             raise DomainError('Ese aviso ya fue retirado.', 409)
         cur.execute("UPDATE fm_avisos SET estado = 'RETIRADO' WHERE id_aviso = :id", id=aid)
         return jsonify(ok=True)
+
+
+def _eliminar_avisos(cur, aid=None):
+    """Borra avisos retirados o finalizados (nunca los que los visitantes están viendo)."""
+    viejos = rows(cur, """SELECT id_aviso, imagen FROM fm_avisos
+        WHERE (estado = 'RETIRADO' OR fecha_fin < :hoy) AND (:aid IS NULL OR id_aviso = :aid)""",
+                  hoy=now().date(), aid=aid)
+    for aviso in viejos:
+        cur.execute('DELETE FROM fm_avisos WHERE id_aviso = :id', id=aviso['id_aviso'])
+    return viejos
+
+
+@bp.delete('/gestion/avisos/anteriores')
+@protected
+def eliminar_avisos_anteriores():
+    with db(True) as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        viejos = _eliminar_avisos(cur)
+    for aviso in viejos:
+        borrar_imagen(aviso.get('imagen'))
+    return jsonify(ok=True, eliminados=len(viejos))
+
+
+@bp.delete('/gestion/avisos/<int:aid>')
+@protected
+def eliminar_aviso(aid):
+    with db(True) as (cur, actor):
+        permit(actor, GESTIONAR_VISITAS)
+        one(cur, 'SELECT id_aviso FROM fm_avisos WHERE id_aviso = :id FOR UPDATE', id=aid)
+        viejos = _eliminar_avisos(cur, aid)
+        if not viejos:
+            raise DomainError('Retire el aviso antes de eliminarlo.', 409)
+    borrar_imagen(viejos[0].get('imagen'))
+    return jsonify(ok=True)
 
 
 @bp.get('/donaciones/recibido')

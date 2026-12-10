@@ -24,3 +24,7 @@ Usuarios_para_presentacion.xlsx
 
 # Fotos subidas en los avisos
 Backend/uploads/
+
+# Respaldos de la base (datos personales)
+respaldo_*.sql
+respaldo_*.json

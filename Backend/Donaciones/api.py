@@ -208,8 +208,9 @@ def _resolver_donante(cur, actor, data):
             raise DomainError('El donante seleccionado no existe.', 404)
         data['donante'] = filas[0]['nombre']
         return data
-    filas = rows(cur, "SELECT id_donante, nombre FROM fm_donantes WHERE LOWER(nombre) = :n AND estado = 'ACTIVO'",
-                 n=data['donante'].lower())
+    # Un donante inactivo también cuenta como registrado: crear otro igual duplicaría su historial.
+    filas = rows(cur, """SELECT id_donante, nombre FROM fm_donantes WHERE LOWER(nombre) = :n
+        ORDER BY CASE WHEN estado = 'ACTIVO' THEN 0 ELSE 1 END, id_donante""", n=data['donante'].lower())
     if filas:
         data['id_donante'], data['donante'] = filas[0]['id_donante'], filas[0]['nombre']
         return data
@@ -225,12 +226,17 @@ def _filtros(args):
     clauses, params = [], {}
     q = args.get('q', '').strip()
     if q:
-        clauses.append('(LOWER(d.donante) LIKE :q OR LOWER(COALESCE(d.descripcion, \'\')) LIKE :q)')
-        params['q'] = '%' + q.lower()[:100] + '%'
+        # Sin tildes en ambos lados: "quiros" encuentra "Quirós".
+        sin_tildes = "TRANSLATE(LOWER({}), 'áéíóúü', 'aeiouu')"
+        clauses.append('(' + sin_tildes.format('d.donante') + ' LIKE :q OR '
+                       + sin_tildes.format("COALESCE(d.descripcion, ' ')") + ' LIKE :q)')
+        params['q'] = '%' + q.lower()[:100].translate(str.maketrans('áéíóúü', 'aeiouu')) + '%'
     for key, validos in (('tipo', ('MONETARIA', 'MATERIAL')), ('estado', ('ACTIVA', 'ANULADA')),
                          ('categoria', (CATEGORIA_DINERO,) + CATEGORIAS_ESPECIE), ('destino', DESTINOS)):
         value = args.get(key)
-        if value:
+        if value == 'SIN' and key in ('categoria', 'destino'):
+            clauses.append(f'd.{key} IS NULL')
+        elif value:
             if value not in validos:
                 raise DomainError('Filtro inválido.')
             clauses.append(f'd.{key} = :{key}')

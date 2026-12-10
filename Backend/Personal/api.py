@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import oracledb
 from flask import Blueprint, current_app, jsonify, request, session
 from conexion import obtener_conexion
+from cuentas import PATRON_TELEFONO
 from roles.api import actor_id, service, body
 from roles.service import DomainError, rows, one
 from roles.navigation import allowed_pages
@@ -99,7 +100,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf', '')
             given = request.headers.get('X-CSRF-Token', '')
-            if not expected or not secrets.compare_digest(expected, given):
+            if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
                 raise DomainError('Recargue la página para renovar su sesión.', 403)
         return fn(*args, **kwargs)
     return wrapped
@@ -142,6 +143,8 @@ def validate_person(data):
     result = {k: text(data, k, n) for k, n in limits.items()}
     if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', result['correo']):
         raise DomainError('Correo electrónico inválido.')
+    if result['telefono'] != 'Sin indicar' and not PATRON_TELEFONO.match(result['telefono']):
+        raise DomainError('Escriba un teléfono válido (al menos 8 números) o deje el campo vacío.')
     result['fecha_nacimiento'] = parse_date(data.get('fecha_nacimiento'), 'Fecha de nacimiento')
     result['fecha_ingreso'] = parse_date(data.get('fecha_ingreso'), 'Fecha de ingreso')
     today = now().date()
@@ -407,9 +410,12 @@ def set_state(cid):
         raise DomainError('Estado inválido.')
     with db(True) as (cur, actor):
         permit(actor, 'personal.desactivar')
-        colleague(cur, cid, lock=True)
+        anterior = colleague(cur, cid, lock=True)
         if desired == 'INACTIVO':
             close_days(cur, now().date()-timedelta(days=1), cid)
+        elif anterior['estado'] != 'ACTIVO' and anterior.get('horario_desde'):
+            # Los días que estuvo inactivo no son ausencias: su horario vuelve a contar desde hoy.
+            cur.execute('UPDATE colaboradores SET horario_desde=:desde WHERE id_colaborador=:cid', desde=now().date(), cid=cid)
         cur.execute('UPDATE colaboradores SET estado=:estado WHERE id_colaborador=:cid', estado=desired, cid=cid)
         return jsonify(ok=True)
 
@@ -420,8 +426,9 @@ def set_schedule(cid):
     data = body()
     start, end = time_value(data.get('entrada')), time_value(data.get('salida'))
     days = data.get('dias')
-    if end <= start:
-        raise DomainError('La salida debe ser posterior a la entrada.')
+    if end == start:
+        raise DomainError('La entrada y la salida no pueden ser iguales.')
+    # Si la salida es menor que la entrada es un turno de noche: termina al día siguiente.
     if not isinstance(days, list) or not days or any(type(x) is not int or x not in range(7) for x in days) or len(set(days)) != len(days):
         raise DomainError('Seleccione los días laborales.')
     with db(True) as (cur, actor):
@@ -443,6 +450,25 @@ def attendance_state(c, stamp):
     return 'TARDANZA' if stamp.time() > start else 'PUNTUAL'
 
 
+MARGEN_SALIDA = timedelta(hours=4)
+
+
+def shift_day(cur, c, stamp):
+    """Día al que corresponde una marca. En un turno de noche (22:00 - 06:00) la madrugada es del día anterior."""
+    today, yesterday = stamp.date(), stamp.date() - timedelta(days=1)
+    if not c.get('horario') or ' - ' not in c['horario']:
+        return today
+    start, end = (time_value(x.strip()) for x in c['horario'].split(' - '))
+    finish = datetime.combine(today, end)
+    if end >= start or stamp >= finish + MARGEN_SALIDA:
+        return today
+    record = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha',
+                  cid=c['id_colaborador'], fecha=yesterday)
+    if record and record[0]['hora_entrada'] and not record[0]['hora_salida']:
+        return yesterday  # falta marcar la salida del turno que empezó anoche
+    return yesterday if stamp < finish and schedule_today(c, yesterday) else today
+
+
 @bp.post('/asistencia/marcar')
 @protected
 def mark():
@@ -454,12 +480,14 @@ def mark():
         cid = own_id(cur, actor)
         c = colleague(cur, cid, active=True, lock=True)
         stamp = now()
-        previous = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha FOR UPDATE', cid=cid, fecha=stamp.date())
+        day = shift_day(cur, c, stamp)
+        previous = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha FOR UPDATE', cid=cid, fecha=day)
         if action == 'entrada':
             if previous:
                 raise DomainError('Ya registró asistencia para hoy.', 409)
-            state = attendance_state(c, stamp)
-            cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,estado_asistencia) VALUES (:cid,:fecha,:hora,:estado)', cid=cid, fecha=stamp.date(), hora=stamp, estado=state)
+            # Quien entra de madrugada a un turno que empezó anoche llega tarde.
+            state = attendance_state(c, stamp) if day == stamp.date() else 'TARDANZA'
+            cur.execute('INSERT INTO asistencia (id_colaborador,fecha,hora_entrada,estado_asistencia) VALUES (:cid,:fecha,:hora,:estado)', cid=cid, fecha=day, hora=stamp, estado=state)
         else:
             if not previous or not previous[0]['hora_entrada']:
                 raise DomainError('Debe marcar primero su entrada.', 409)
@@ -523,8 +551,9 @@ def my_day():
         cid = own_id(cur, actor)
         c = colleague(cur, cid)
         stamp = now()
-        record = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha', cid=cid, fecha=stamp.date())
-        result = day_summary(cur, c, stamp.date(), record[0] if record else None)
+        day = shift_day(cur, c, stamp)
+        record = rows(cur, 'SELECT * FROM asistencia WHERE id_colaborador=:cid AND TRUNC(fecha)=:fecha', cid=cid, fecha=day)
+        result = day_summary(cur, c, day, record[0] if record else None)
         result['ahora'] = stamp.isoformat(timespec='seconds')
         return jsonify(result)
 
@@ -630,15 +659,16 @@ def edit_attendance(aid):
         if exit_ and not entry:
             raise DomainError('Indique la hora de entrada.')
         if entry and exit_ and exit_ <= entry:
-            if not (c.get('horario') and is_overnight(c['horario'])):
-                raise DomainError('La salida debe ser posterior a la entrada.')
-            exit_ += timedelta(days=1)  # turno de noche: sale al día siguiente
+            exit_ += timedelta(days=1)  # sale después de medianoche, igual que en el registro manual
         if (entry and entry > now()) or (exit_ and exit_ > now()):
             raise DomainError('No puede registrar marcaciones futuras.')
         if justify:
             state = 'JUSTIFICADA'
         elif entry:
-            state = attendance_state(c, entry)
+            try:
+                state = attendance_state(c, entry)
+            except DomainError:  # día fuera de su horario: se corrige igual que se registra
+                state = before['estado_asistencia'] if before['estado_asistencia'] in ('PUNTUAL', 'TARDANZA') else 'PUNTUAL'
         else:
             raise DomainError('Indique la hora de entrada o marque el día como justificado.')
         cur.execute('''UPDATE asistencia SET hora_entrada=:entrada, hora_salida=:salida,
@@ -649,9 +679,22 @@ def edit_attendance(aid):
         return jsonify(ok=True, estado=state)
 
 
-def is_overnight(schedule):
-    start, end = schedule.split(' - ')
-    return end < start
+@bp.delete('/asistencia/<int:aid>/motivo')
+@protected
+def delete_reason(aid):
+    """Quita el motivo escrito en un día de asistencia. El estado y las horas no cambian."""
+    with db(True) as (cur, actor):
+        permit(actor, 'asistencia.gestionar')
+        found = rows(cur, 'SELECT observaciones FROM asistencia WHERE id_asistencia=:aid FOR UPDATE', aid=aid)
+        if not found:
+            raise DomainError('El registro de asistencia no existe.', 404)
+        previous = serialize(found[0]['observaciones'])
+        if not previous:
+            raise DomainError('Ese día no tiene un motivo registrado.', 409)
+        cur.execute('UPDATE asistencia SET observaciones=NULL WHERE id_asistencia=:aid', aid=aid)
+        service().audit(cur, actor['id_usuario'], 'ASISTENCIA', aid, 'ELIMINAR_MOTIVO_ASISTENCIA',
+                        {'motivo': previous}, {'motivo': None}, 'Motivo eliminado por Administración')
+        return jsonify(ok=True)
 
 
 def close_days(cur, until, cid=None):
@@ -664,14 +707,21 @@ def close_days(cur, until, cid=None):
         if c['estado'] != 'ACTIVO':
             continue
         if not c.get('fecha_ingreso'):
-            raise DomainError('Falta la fecha de ingreso para cerrar la asistencia.', 409)
+            continue  # una ficha incompleta no detiene el cierre de los demás
         day = max(c['horario_desde'].date(), c['fecha_ingreso'].date())
         if not c.get('dias_laborales'):
             continue
         days = set(map(int, c['dias_laborales'].split(',')))
+        # El turno de noche de ayer todavía no termina: no se cierra como ausencia.
+        stamp = now()
+        last = until
+        if until == stamp.date() - timedelta(days=1) and c.get('horario'):
+            start, end = (time_value(x.strip()) for x in c['horario'].split(' - '))
+            if stamp.time() < end < start:
+                last = until - timedelta(days=1)
         # En un feriado de pago obligatorio nadie está obligado a trabajar: no es ausencia.
-        holidays = feriados_entre(cur, day, until, solo_obligatorios=True) if day <= until else {}
-        while day <= until:
+        holidays = feriados_entre(cur, day, last, solo_obligatorios=True) if day <= last else {}
+        while day <= last:
             if day.weekday() in days and day not in holidays:
                 leave = rows(cur, "SELECT id_permiso FROM permisos_vacaciones WHERE id_colaborador=:cid AND estado_aprobacion='APROBADO' AND fecha_inicio<=:dia AND fecha_fin>=:dia", cid=c['id_colaborador'], dia=day)
                 state = 'JUSTIFICADA' if leave else 'AUSENCIA'
@@ -919,7 +969,8 @@ def resolve(sid):
         if kind not in ('PERMISO','VACACIONES'):
             raise DomainError('La solicitud anterior no tiene clasificación. Revísela antes de resolver.', 409)
         permit(actor, 'vacaciones.gestionar' if kind=='VACACIONES' else 'permisos.gestionar')
-        c = colleague(cur, s['id_colaborador'], active=True, lock=True)
+        # La solicitud de alguien inactivo no se aprueba, pero sí se puede rechazar para cerrarla.
+        c = colleague(cur, s['id_colaborador'], active=state == 'APROBADO', lock=True)
         s = one(cur, 'SELECT * FROM permisos_vacaciones WHERE id_permiso=:id FOR UPDATE', id=sid)
         if s['estado_aprobacion'] != 'PENDIENTE':
             raise DomainError('La solicitud ya fue resuelta.', 409)
@@ -943,7 +994,10 @@ def resolve(sid):
 def notifications():
     with db() as (cur, actor):
         permit(actor, 'ausencias.propias.consultar')
-        cid = own_id(cur, actor)
+        try:
+            cid = own_id(cur, actor)
+        except DomainError:  # cuenta sin ficha de colaborador: no tiene avisos, no es un error
+            return jsonify(items=[])
         items = rows(cur, '''SELECT id_permiso,clase_solicitud,fecha_inicio,fecha_fin,
             estado_aprobacion,fecha_resolucion FROM permisos_vacaciones
             WHERE id_colaborador=:cid AND notificacion_leida=0

@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from datetime import date, datetime
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 from flask import Flask, session
@@ -336,8 +337,14 @@ def test_corregir_o_justificar_asistencia(personal, monkeypatch):
     assert r.status_code == 200
     with sqlite3.connect(path) as con:
         assert con.execute('SELECT estado_asistencia FROM asistencia WHERE id_asistencia=7').fetchone()[0] == 'PUNTUAL'
+    # El motivo se puede eliminar sin cambiar el estado del día.
+    assert send(client, '/asistencia/7/motivo', {}, 'delete').status_code == 200
+    assert send(client, '/asistencia/7/motivo', {}, 'delete').status_code == 409  # ya no tiene
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT estado_asistencia, observaciones FROM asistencia WHERE id_asistencia=7').fetchone() == ('PUNTUAL', None)
     with client.session_transaction() as state:
         state['id_usuario'] = 2  # sin permiso de gestionar asistencia
+    assert send(client, '/asistencia/7/motivo', {}, 'delete').status_code == 403
     assert send(client, '/asistencia/7', {'justificar': True, 'observacion': 'Intento sin permiso'}, 'put').status_code == 403
 
 
@@ -351,3 +358,91 @@ def test_registrar_dia_justificado_sin_hora(personal):
     with sqlite3.connect(path) as con:
         assert con.execute('SELECT hora_entrada, estado_asistencia, observaciones FROM asistencia').fetchone() == \
             (None, 'JUSTIFICADA', 'Incapacidad de la CCSS por dos días.')
+
+
+def test_reactivar_no_genera_ausencias_del_tiempo_inactivo(personal, monkeypatch):
+    client, path, permissions = personal
+    permissions[1].add('personal.desactivar')
+    admin(client)
+    assert send(client, '/colaboradores/2/estado', {'estado': 'INACTIVO'}, 'put').status_code == 200
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 29, 8))
+    assert send(client, '/colaboradores/2/estado', {'estado': 'ACTIVO'}, 'put').status_code == 200
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 30, 8))
+    assert send(client, '/asistencia/cerrar', {}).status_code == 200
+    with sqlite3.connect(path) as con:
+        dias = [f[0][:10] for f in con.execute('SELECT fecha FROM asistencia WHERE id_colaborador=2 ORDER BY fecha')]
+    assert dias == ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-29']
+
+
+def test_cierre_sigue_aunque_una_ficha_no_tenga_fecha_de_ingreso(personal):
+    client, path, _ = personal
+    admin(client)
+    with sqlite3.connect(path) as con:
+        con.execute('UPDATE colaboradores SET fecha_ingreso=NULL WHERE id_colaborador=1')
+    assert send(client, '/asistencia/cerrar', {}).json['registros_nuevos'] == 3
+
+
+def test_corregir_horas_de_un_dia_fuera_de_horario(personal, monkeypatch):
+    client, path, _ = personal
+    monkeypatch.setattr(api, 'service', lambda: SimpleNamespace(audit=lambda *a, **k: None))
+    admin(client)
+    domingo = dict(id_colaborador=2, fecha='2026-10-11', entrada='20:00', salida='02:00')
+    assert send(client, '/asistencia', domingo).status_code == 201
+    cambio = dict(entrada='20:00', salida='03:00', observacion='Hora corregida')
+    assert send(client, '/asistencia/1', cambio, 'put').status_code == 200
+    with sqlite3.connect(path) as con:
+        assert con.execute('SELECT hora_salida FROM asistencia').fetchone()[0].startswith('2026-10-12T03:00')
+
+
+def test_solicitud_de_inactivo_se_puede_rechazar_pero_no_aprobar(personal):
+    client, path, _ = personal
+    assert leave(client).status_code == 201
+    with sqlite3.connect(path) as con:
+        con.execute("UPDATE colaboradores SET estado='INACTIVO' WHERE id_colaborador=2")
+    admin(client)
+    datos = {'tipo_permiso': 'PERSONAL'}
+    assert send(client, '/solicitudes/1/resolver', datos | {'estado': 'APROBADO'}, 'put').status_code == 409
+    assert send(client, '/solicitudes/1/resolver', datos | {'estado': 'RECHAZADO'}, 'put').status_code == 200
+
+
+def test_cuenta_sin_ficha_no_tiene_notificaciones_ni_error(personal):
+    client, path, _ = personal
+    with sqlite3.connect(path) as con:
+        con.execute('UPDATE usuarios SET id_colaborador=NULL WHERE id_usuario=2')
+    r = client.get('/api/personal/notificaciones')
+    assert r.status_code == 200 and r.json['items'] == []
+
+
+def test_token_con_tildes_se_rechaza_sin_error_interno(personal):
+    client, _, _ = personal
+    r = client.post('/api/personal/asistencia/marcar', json={}, headers={'X-CSRF-Token': 'áé'})
+    assert r.status_code == 403
+
+
+def test_turno_de_noche_marca_entrada_y_salida_en_el_mismo_dia(personal, monkeypatch):
+    client, path, permisos = personal
+    permisos[1].add('personal.horarios')
+    admin(client)
+    dias = [0, 1, 2, 3, 4, 5, 6]
+    assert send(client, '/colaboradores/2/horario', dict(entrada='22:00', salida='22:00', dias=dias), 'put').status_code == 400
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 12, 12))
+    assert send(client, '/colaboradores/2/horario', dict(entrada='22:00', salida='06:00', dias=dias), 'put').status_code == 200
+    with sqlite3.connect(path) as con:
+        con.execute('DELETE FROM asistencia')
+    with client.session_transaction() as s:
+        s['id_usuario'] = 2
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 12, 21, 55))
+    assert send(client, '/asistencia/marcar', {'accion': 'entrada'}).status_code == 200
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 13, 6, 5))
+    assert client.get('/api/personal/asistencia/mi-dia').json['entrada'].startswith('2026-10-12T21:55')
+    assert send(client, '/asistencia/marcar', {'accion': 'salida'}).status_code == 200
+    with sqlite3.connect(path) as con:
+        filas = con.execute('SELECT fecha, hora_salida, estado_asistencia FROM asistencia').fetchall()
+    assert len(filas) == 1 and filas[0][0].startswith('2026-10-12')
+    assert filas[0][1].startswith('2026-10-13T06:05') and filas[0][2] == 'PUNTUAL'
+    # La noche siguiente llega a las 00:30: pertenece al turno del 13 y es tardanza.
+    monkeypatch.setattr(api, 'now', lambda: datetime(2026, 10, 14, 0, 30))
+    assert send(client, '/asistencia/marcar', {'accion': 'entrada'}).status_code == 200
+    with sqlite3.connect(path) as con:
+        ultima = con.execute('SELECT fecha, estado_asistencia FROM asistencia ORDER BY id_asistencia DESC').fetchone()
+    assert ultima[0].startswith('2026-10-13') and ultima[1] == 'TARDANZA'

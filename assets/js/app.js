@@ -276,15 +276,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
     };
 
-    fetch('/api/sesion', { headers: { Accept: 'application/json' } })
-      .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
+    // Una sola consulta de la sesión por página: la comparten el menú, la campanita y cada pantalla.
+    (window.fmSesion = window.fmSesion || fetch('/api/sesion', { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)))
       .then((datos) => {
         if (!datos || !datos.ok) return;
         document.querySelectorAll('.nombre-sesion').forEach(el => el.textContent = datos.nombre_completo || datos.nombre_usuario || 'Usuario');
         document.querySelectorAll('.rol-sesion').forEach(el => el.textContent = datos.rol || 'Usuario');
         document.querySelectorAll('.avatar-sesion').forEach(el => {
           const nombre = datos.nombre_completo || datos.nombre_usuario || 'Usuario';
-          el.textContent = nombre.split(/\\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+          el.textContent = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
         });
         document.querySelectorAll('.rol-usuario strong, .chip-rol').forEach(el => {
           if (el.classList.contains('chip-rol')) el.textContent = datos.rol || 'Usuario';

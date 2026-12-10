@@ -51,7 +51,7 @@ _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MINUTOS_CODIGO = 10
 DIGITOS_CODIGO = 6
 
-MENSAJE_CUENTA_INACTIVA = "Tu cuenta ha sido inactivada. Por favor, contacta al administrador."
+MENSAJE_CUENTA_INACTIVA = "Su cuenta ha sido inactivada. Por favor, contacte al administrador."
 
 # Fuerza bruta: 5 contraseñas equivocadas para la misma cuenta (o 20 desde el mismo
 # equipo) bloquean 10 minutos. Recuperación: 3 correos por cuenta o 6 por equipo cada 15
@@ -62,8 +62,8 @@ LIMITE_LOGIN_EQUIPO = LimiteIntentos(20, MINUTOS_BLOQUEO * 60)
 LIMITE_CODIGOS_CUENTA = LimiteIntentos(3, 15 * 60)
 LIMITE_CODIGOS_EQUIPO = LimiteIntentos(6, 15 * 60)
 INTENTOS_POR_CODIGO = 5
-MENSAJE_BLOQUEO = f"Demasiados intentos fallidos. Espera {MINUTOS_BLOQUEO} minutos e inténtalo de nuevo."
-MENSAJE_CODIGO_ENVIADO = "Si el correo está registrado, te enviamos un código de recuperación."
+MENSAJE_BLOQUEO = f"Demasiados intentos fallidos. Espere {MINUTOS_BLOQUEO} minutos e inténtelo de nuevo."
+MENSAJE_CODIGO_ENVIADO = "Si el correo está registrado, le enviamos un código de recuperación."
 
 # Los códigos de recuperación se guardan en el servidor (nunca en la cookie, que el
 # navegador puede leer) y solo como hash.
@@ -183,9 +183,15 @@ def _generar_csrf_token():
     return session["csrf_token"]
 
 
+def _crear_token_de_api():
+    """Token de las pantallas internas. Se crea al entrar: si cada consulta de la primera pantalla
+    creara el suyo, llegarían varios a la vez y el sistema rechazaría el primer guardado."""
+    session["roles_csrf"] = secrets.token_urlsafe(32)
+
+
 def _csrf_valido(token_recibido):
     return bool(token_recibido) and secrets.compare_digest(
-        token_recibido, session.get("csrf_token", "")
+        token_recibido.encode(), session.get("csrf_token", "").encode()
     )
 
 
@@ -210,21 +216,22 @@ def login():
     siguiente = request.form.get("next", "")
 
     if not _csrf_valido(request.form.get("csrf_token")):
-        flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
-        return render_template("login.html", next_url=siguiente), 400
+        flash("Su sesión de formulario expiró, intente nuevamente.", "error")
+        return render_template("login.html", next_url=siguiente,
+                               usuario=(request.form.get("usuario") or "").strip()), 400
 
     identificador = (request.form.get("usuario") or "").strip()
     contrasena = request.form.get("password") or ""
 
     if not identificador or not contrasena:
-        flash("Completa usuario y contraseña para continuar.", "error")
-        return render_template("login.html", next_url=siguiente), 400
+        flash("Complete usuario y contraseña para continuar.", "error")
+        return render_template("login.html", next_url=siguiente, usuario=identificador), 400
 
     clave_cuenta = identificador.lower()[:150]
     clave_equipo = ip_cliente()
     if LIMITE_LOGIN_CUENTA.bloqueado(clave_cuenta) or LIMITE_LOGIN_EQUIPO.bloqueado(clave_equipo):
         flash(MENSAJE_BLOQUEO, "error")
-        return render_template("login.html", next_url=siguiente), 429
+        return render_template("login.html", next_url=siguiente, usuario=identificador), 429
 
     try:
         with obtener_conexion() as conexion:
@@ -242,8 +249,8 @@ def login():
             roles = _obtener_roles(conexion, fila[0]) if fila else []
     except oracledb.Error as error:
         current_app.logger.error("Error de conexión en /login: %s", error)
-        flash("No se pudo validar tus credenciales. Intenta más tarde.", "error")
-        return render_template("login.html", next_url=siguiente), 500
+        flash("No se pudieron validar sus credenciales. Intente más tarde.", "error")
+        return render_template("login.html", next_url=siguiente, usuario=identificador), 500
 
     contrasena_valida = fila is not None and check_password_hash(fila[4], contrasena)
     cuenta_activa = fila is not None and (fila[5] or "").upper() == "ACTIVO"
@@ -252,7 +259,7 @@ def login():
         cuenta, aviso = _cuenta_desde_solicitud_antigua(identificador, contrasena)
         if aviso:
             flash(aviso, "error")
-            return render_template("login.html", next_url=siguiente), 401
+            return render_template("login.html", next_url=siguiente, usuario=identificador), 401
         if cuenta:
             fila, roles = cuenta, ["Visitante"]
             contrasena_valida = cuenta_activa = True
@@ -260,19 +267,20 @@ def login():
     # Solo se avisa que la cuenta está inactiva a quien escribió bien su contraseña.
     if contrasena_valida and not cuenta_activa:
         flash(MENSAJE_CUENTA_INACTIVA, "error")
-        return render_template("login.html", next_url=siguiente), 403
+        return render_template("login.html", next_url=siguiente, usuario=identificador), 403
 
     if not contrasena_valida:
         LIMITE_LOGIN_CUENTA.fallo(clave_cuenta)
         LIMITE_LOGIN_EQUIPO.fallo(clave_equipo)
         flash("Usuario o contraseña incorrectos.", "error")
-        return render_template("login.html", next_url=siguiente), 401
+        return render_template("login.html", next_url=siguiente, usuario=identificador), 401
 
     LIMITE_LOGIN_CUENTA.reiniciar(clave_cuenta)
     session.clear()
     login_user(Usuario(fila[0], fila[1], fila[2], fila[3], roles))
     session.permanent = True
     session.pop("csrf_token", None)
+    _crear_token_de_api()
 
     if siguiente and _url_es_segura(siguiente):
         return redirect(siguiente)
@@ -298,16 +306,16 @@ def _enviar_codigo_recuperacion(correo, codigo):
         raise RuntimeError("Faltan MAIL_USER y MAIL_PASSWORD en Backend/.env")
 
     mensaje = EmailMessage()
-    mensaje["Subject"] = "Código para recuperar tu contraseña - Fundación María"
+    mensaje["Subject"] = "Código para recuperar su contraseña - Fundación María"
     mensaje["From"] = mail_user
     mensaje["To"] = correo
     mensaje.set_content(
         "Hola,\n\n"
-        "Recibimos una solicitud para recuperar la contraseña de tu cuenta en el "
+        "Recibimos una solicitud para recuperar la contraseña de su cuenta en el "
         "sistema de Fundación María.\n\n"
-        f"Tu código de recuperación es: {codigo}\n\n"
-        f"El código es válido durante {MINUTOS_CODIGO} minutos. Si no solicitaste este cambio, "
-        "puedes ignorar este correo.\n\n"
+        f"Su código de recuperación es: {codigo}\n\n"
+        f"El código es válido durante {MINUTOS_CODIGO} minutos. Si no solicitó este cambio, "
+        "puede ignorar este correo.\n\n"
         "Fundación María"
     )
 
@@ -346,7 +354,7 @@ def recuperar():
         return _pantalla_recuperar(paso=paso, correo=recuperacion.get("correo", ""))
 
     if not _csrf_valido(request.form.get("csrf_token")):
-        flash("Tu sesión de formulario expiró, intenta nuevamente.", "error")
+        flash("Su sesión de formulario expiró, intente nuevamente.", "error")
         return _pantalla_recuperar(paso="correo", codigo_http=400)
 
     accion = request.form.get("accion", "correo")
@@ -361,7 +369,7 @@ def recuperar():
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
 
         if LIMITE_CODIGOS_CUENTA.bloqueado(correo.lower()) or LIMITE_CODIGOS_EQUIPO.bloqueado(ip_cliente()):
-            flash("Ya se enviaron varios códigos. Espera 15 minutos antes de pedir otro.", "error")
+            flash("Ya se enviaron varios códigos. Espere 15 minutos antes de pedir otro.", "error")
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=429)
         LIMITE_CODIGOS_CUENTA.fallo(correo.lower())
         LIMITE_CODIGOS_EQUIPO.fallo(ip_cliente())
@@ -399,12 +407,12 @@ def recuperar():
         except oracledb.Error as error:
             current_app.logger.error("Error al solicitar recuperación: %s", error)
             session.pop("recuperacion_contrasena", None)
-            flash("No se pudo procesar la solicitud. Intenta más tarde.", "error")
+            flash("No se pudo procesar la solicitud. Intente más tarde.", "error")
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=500)
         except (smtplib.SMTPException, OSError, RuntimeError) as error:
             current_app.logger.error("Error al enviar código de recuperación: %s", error)
             session.pop("recuperacion_contrasena", None)
-            flash("No se pudo enviar el correo. Verifica la configuración del correo del sistema.", "error")
+            flash("No se pudo enviar el correo. Verifique la configuración del correo del sistema.", "error")
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=500)
 
     if accion == "cambiar_contrasena":
@@ -415,13 +423,13 @@ def recuperar():
         confirmar_contrasena = request.form.get("confirmar_contrasena") or ""
 
         if not recuperacion or not correo:
-            flash("Solicita primero un código de recuperación.", "error")
+            flash("Solicite primero un código de recuperación.", "error")
             return _pantalla_recuperar(paso="correo", codigo_http=400)
 
         resultado = _validar_codigo(recuperacion.get("id_usuario"), codigo_ingresado)
         if resultado == "vencido" and recuperacion.get("id_usuario"):
             session.pop("recuperacion_contrasena", None)
-            flash("El código venció o se usaron todos los intentos. Solicita uno nuevo.", "error")
+            flash("El código venció o se usaron todos los intentos. Solicite uno nuevo.", "error")
             return _pantalla_recuperar(paso="correo", correo=correo, codigo_http=400)
         if resultado != "ok":
             flash("El código de recuperación no es válido.", "error")
@@ -447,17 +455,17 @@ def recuperar():
                         id_usuario=int(recuperacion["id_usuario"]),
                     )
                     if cursor.rowcount != 1:
-                        flash("No se pudo actualizar la contraseña. Intenta nuevamente.", "error")
+                        flash("No se pudo actualizar la contraseña. Intente nuevamente.", "error")
                         return _pantalla_recuperar(paso="correo", codigo_http=400)
                 conexion.commit()
         except oracledb.Error as error:
             current_app.logger.error("Error al actualizar contraseña recuperada: %s", error)
-            flash("No se pudo actualizar la contraseña. Intenta más tarde.", "error")
+            flash("No se pudo actualizar la contraseña. Intente más tarde.", "error")
             return _pantalla_recuperar(paso="codigo", correo=correo, codigo_http=500)
 
         _borrar_codigo(recuperacion["id_usuario"])
         session.pop("recuperacion_contrasena", None)
-        flash("Contraseña actualizada correctamente. Ya puedes iniciar sesión.", "exito")
+        flash("Contraseña actualizada correctamente. Ya puede iniciar sesión.", "exito")
         return redirect(url_for("auth.login"))
 
     flash("Solicitud de recuperación no válida.", "error")
@@ -551,12 +559,12 @@ def registro():
         with obtener_conexion() as conexion:
             with conexion.cursor() as cursor:
                 cursor.execute("LOCK TABLE usuarios, solicitudes_cuenta IN EXCLUSIVE MODE WAIT 5")
-                for columna, etiqueta in (("NOMBRE_USUARIO", "Ese nombre de usuario"),
-                                          ("CORREO", "Ese correo"),
-                                          ("IDENTIFICACION", "Esa identificación")):
+                for columna, etiqueta in (("NOMBRE_USUARIO", "Ese nombre de usuario ya está registrado."),
+                                          ("CORREO", "Ese correo ya está registrado."),
+                                          ("IDENTIFICACION", "Esa identificación ya está registrada.")):
                     if cuentas.dato_en_uso(cursor, columna, datos[columna.lower()]):
                         conexion.rollback()
-                        return error(f"{etiqueta} ya está registrado.", 409)
+                        return error(etiqueta, 409)
                 id_basico = cuentas.rol_basico(cursor)
                 if id_basico is None:
                     conexion.rollback()
@@ -616,6 +624,7 @@ def registro():
     session.clear()
     login_user(Usuario(id_usuario, datos["nombre_completo"], datos["nombre_usuario"], datos["correo"], ["Visitante"]))
     session.permanent = True
+    _crear_token_de_api()
     return _redirigir_al_destino_tras_login()
 
 

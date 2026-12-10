@@ -239,6 +239,8 @@ def test_sin_rol_visitante_no_se_crea_nada(sistema):
     ({'correo': 'sin-arroba'}, 'correo'),
     ({'nombre_usuario': 'con espacio'}, 'usuario'),
     ({'nombre_completo': ''}, 'nombre completo'),
+    ({'nombre_completo': '<script>alert(1)</script>'}, 'solo puede tener letras'),
+    ({'nombre_completo': 'Juan 123'}, 'solo puede tener letras'),
 ])
 def test_validaciones(sistema, cambios, mensaje):
     client, ruta, _ = sistema
@@ -255,7 +257,7 @@ def test_duplicados_y_token(sistema):
     assert client.post('/registro', data=solicitud(csrf_token=csrf(client), correo='admin@prueba.cr')).status_code == 409
     assert client.post('/registro', data=solicitud(csrf_token=csrf(client))).status_code == 302
     salir(client)
-    r = client.post('/registro', data=solicitud(csrf_token=csrf(client), correo='otro@prueba.cr', identificacion='999999'))
+    r = client.post('/registro', data=solicitud(csrf_token=csrf(client), correo='otro@prueba.cr', identificacion='999999999'))
     assert r.status_code == 409 and 'nombre de usuario' in r.get_data(as_text=True)
 
 
@@ -362,7 +364,7 @@ def test_cuenta_inactiva_avisa_solo_con_la_contrasena_correcta(sistema):
         con.execute("UPDATE usuarios SET estado = 'INACTIVO' WHERE nombre_usuario = 'admin'")
     r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin', 'password': 'Clave1234'})
     texto = r.get_data(as_text=True)
-    assert r.status_code == 403 and 'Tu cuenta ha sido inactivada. Por favor, contacta al administrador.' in texto
+    assert r.status_code == 403 and 'Su cuenta ha sido inactivada. Por favor, contacte al administrador.' in texto
     r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin', 'password': 'Otra1234'})
     texto = r.get_data(as_text=True)
     assert r.status_code == 401 and 'Usuario o contraseña incorrectos.' in texto and 'inactivada' not in texto
@@ -401,7 +403,7 @@ def test_recuperar_cuenta_inactiva_avisa(sistema):
         con.execute("UPDATE usuarios SET estado = 'INACTIVO' WHERE nombre_usuario = 'admin'")
     token = csrf(client, '/recuperar')
     r = client.post('/recuperar', data={'csrf_token': token, 'accion': 'enviar_codigo', 'correo': 'admin@prueba.cr'})
-    assert r.status_code == 403 and 'Tu cuenta ha sido inactivada' in r.get_data(as_text=True)
+    assert r.status_code == 403 and 'Su cuenta ha sido inactivada' in r.get_data(as_text=True)
 
 
 # ------------------------------------------------------------------ seguridad
@@ -463,3 +465,81 @@ def test_login_no_redirige_a_otros_sitios(sistema, destino):
     r = client.post('/login', data={'csrf_token': csrf(client, '/login'), 'usuario': 'admin',
                                     'password': 'Clave1234', 'next': destino})
     assert 'evil.com' not in r.headers.get('Location', '')
+
+
+def modificar(client, uid, **cambios):
+    with client.session_transaction() as estado:
+        token = estado.setdefault('roles_csrf', 'token-de-prueba')
+    datos = {'nombre_completo': 'Admin', 'identificacion': '100000000', 'correo': 'admin@prueba.cr',
+             'nombre_usuario': 'admin', 'estado': 'Activo', 'rol': 'Administrador'} | cambios
+    return client.put(f'/api/usuarios/{uid}', json=datos, headers={'X-CSRF-Token': token})
+
+
+def test_editar_datos_conserva_todos_los_roles(sistema, monkeypatch):
+    client, ruta, servicio = sistema
+    servicio.permisos.add('usuarios.modificar')
+    monkeypatch.setattr(usuarios_api, '_conservar_administrador', lambda conexion: None)
+    como_admin(client)
+
+    def roles(uid):
+        with sqlite3.connect(ruta) as con:
+            return sorted(f[0] for f in con.execute('SELECT id_rol FROM usuarios_roles WHERE id_usuario=?', (uid,)))
+
+    with sqlite3.connect(ruta) as con:
+        con.execute("INSERT INTO usuarios VALUES (9, 'Dos Roles', '900000000', 'dos@prueba.cr', NULL, 'dos.roles', 'x', 'ACTIVO')")
+        con.executemany('INSERT INTO usuarios_roles VALUES (9, ?)', [(2,), (4,)])
+    datos = dict(nombre_completo='Dos Roles', identificacion='900000000', correo='dos@prueba.cr', nombre_usuario='dos.roles')
+    for rol in ('FUNCIONARIO', 'Antiguo', ''):  # mismas letras en mayúscula, rol inactivo que ya tenía, sin rol
+        assert modificar(client, 9, **datos, rol=rol).status_code == 200
+        assert roles(9) == [2, 4]
+    assert modificar(client, 9, **datos, rol='Secretario').status_code == 200
+    assert roles(9) == [3]
+
+
+def test_usuarios_rechaza_datos_que_no_son_un_formulario(sistema):
+    client, _, _ = sistema
+    como_admin(client)
+    assert api_post(client, '/api/usuarios', [1]).status_code == 400
+    with client.session_transaction() as estado:
+        token = estado['roles_csrf']
+    assert client.patch('/api/usuarios/1/estado', json={}, headers={'X-CSRF-Token': token}).status_code == 400
+
+
+def test_el_token_de_la_api_queda_listo_al_entrar(sistema):
+    """Sin esto, las consultas en paralelo de la primera pantalla creaban tokens distintos."""
+    client, _, _ = sistema
+    como_admin(client)
+    with client.session_transaction() as estado:
+        primero = estado['roles_csrf']
+    client.get('/api/usuarios/roles')
+    with client.session_transaction() as estado:
+        assert estado['roles_csrf'] == primero
+
+
+def test_identificacion_y_nombre_validos():
+    import cuentas
+    for valida in ('118320284', '1-1832-0284', '155812430716'):
+        assert cuentas.PATRON_IDENTIFICACION.match(valida)
+    for mala in ('abc', '<b>1</b>', '12345678', '1234567890123'):
+        assert not cuentas.PATRON_IDENTIFICACION.match(mala)
+    assert cuentas.error_nombre('<script>alert(1)</script>') and not cuentas.error_nombre('José Núñez-Mora')
+
+
+def test_eliminar_usuario_con_permiso_y_sin_borrarse_a_si_mismo(sistema, monkeypatch):
+    client, ruta, servicio = sistema
+    monkeypatch.setattr(usuarios_api, '_conservar_administrador', lambda conexion: None)
+    como_admin(client)
+    with client.session_transaction() as estado:
+        estado['roles_csrf'] = 'token'
+    with sqlite3.connect(ruta) as con:
+        con.execute("INSERT INTO usuarios VALUES (9, 'Sin Uso', '900000000', 'x@prueba.cr', NULL, 'sin.uso', 'x', 'ACTIVO')")
+        con.execute('INSERT INTO usuarios_roles VALUES (9, 5)')
+    borrar = lambda uid: client.delete(f'/api/usuarios/{uid}', headers={'X-CSRF-Token': 'token'}).status_code
+    assert borrar(9) == 403  # sin permiso
+    servicio.permisos.add('usuarios.desactivar')
+    assert borrar(1) == 409 and borrar(99) == 404
+    assert borrar(9) == 200
+    with sqlite3.connect(ruta) as con:
+        assert con.execute('SELECT COUNT(*) FROM usuarios WHERE id_usuario = 9').fetchone()[0] == 0
+        assert con.execute('SELECT COUNT(*) FROM usuarios_roles WHERE id_usuario = 9').fetchone()[0] == 0
+    assert 'ELIMINAR_USUARIO' in servicio.auditado

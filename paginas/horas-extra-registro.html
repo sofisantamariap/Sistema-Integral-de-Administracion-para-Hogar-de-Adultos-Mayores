@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -164,7 +164,7 @@
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo">
         <div class="circulo-escudo">FM</div>
         <div class="texto-logo">Fundación<br />María</div>
@@ -209,7 +209,7 @@
         <section class="encabezado">
           <div>
             <h1>Registro de horas extra</h1>
-            <p>Reportá tu jornada adicional y revisá el histórico de aprobaciones.</p>
+            <p>Reporte su jornada adicional y revise el histórico de aprobaciones.</p>
           </div>
           <div class="chip-colaborador" id="info-colaborador" hidden></div>
         </section>
@@ -484,16 +484,17 @@
         $('contenido-detalle').replaceChildren(...filas.flatMap(([t, v]) => [crear('dt', { texto: t }), crear('dd', { texto: v })]));
         const c = detalle.calculo;
         const aprobado = detalle.estado === 'APROBADO';
+        const sinMonto = (aprobado ? detalle.monto : c.valor_hora) === null;
         $('calculo-detalle').hidden = false;
         if (['RECHAZADO', 'INACTIVO'].includes(detalle.estado)) {
           $('calculo-detalle').replaceChildren(crear('h4', { texto: 'Sin pago' }), 'La solicitud rechazada o inactiva no genera pago.');
         } else $('calculo-detalle').replaceChildren(
           crear('h4', { texto: aprobado ? 'Pago aprobado' : 'Cálculo estimado' }),
           `Jornada ordinaria ${HE.TIPOS[c.jornada_ordinaria].toLowerCase()} de ${c.horas_jornada} h. `,
-          c.valor_hora === null
+          sinMonto
             ? 'El salario aún no está registrado, por lo que no hay monto.'
             : `Valor de la hora: ${formato.dinero(aprobado ? detalle.valor_hora : c.valor_hora)} × ${aprobado ? detalle.factor : c.factor} × ${formato.horas(detalle.horas)} = `,
-          c.valor_hora === null ? '' : crear('strong', { texto: formato.dinero(aprobado ? detalle.monto : c.monto) })
+          sinMonto ? '' : crear('strong', { texto: formato.dinero(aprobado ? detalle.monto : c.monto) })
         );
         const enlace = $('enlace-comprobante');
         enlace.hidden = !(aprobado && estado.sesion.puede('horas.propias.exportar'));
@@ -641,6 +642,7 @@
       horaFin.addEventListener('change', calcularHoras);
       $('fecha').addEventListener('change', revisarFeriado);
       ['filtro-mes', 'filtro-estado'].forEach(id => $(id).addEventListener('change', () => {
+        if (!$('filtro-mes').value) $('filtro-mes').value = HE.hoy().slice(0, 7);
         const tareas = id === 'filtro-mes' ? [cargarHistorial(), cargarResumen()] : [cargarHistorial()];
         Promise.all(tareas).catch(error => mostrarAviso(error.message));
       }));

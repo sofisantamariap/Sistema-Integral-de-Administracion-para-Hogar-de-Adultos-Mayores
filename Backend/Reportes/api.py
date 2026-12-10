@@ -165,10 +165,11 @@ def detalle_donaciones():
         filas = rows(cur, """SELECT fecha, donante, tipo, monto, metodo, descripcion FROM fm_donaciones
             WHERE estado = 'ACTIVA' AND fecha >= :desde AND fecha < :hasta ORDER BY fecha, id_donacion""",
                      desde=desde, hasta=hasta)
-    items = [{'fecha': (f['fecha'].date() if isinstance(f['fecha'], datetime) else f['fecha']).isoformat()
-              if hasattr(f['fecha'], 'isoformat') else str(f['fecha'])[:10],
-              'donante': f['donante'], 'tipo': f['tipo'], 'monto': numero(f['monto']) if f['monto'] is not None else None,
-              'metodo': f['metodo'], 'descripcion': f['descripcion'] or ''} for f in filas]
+        # Se arma dentro del bloque para leer la descripción (CLOB) con la conexión abierta.
+        items = [{'fecha': (f['fecha'].date() if isinstance(f['fecha'], datetime) else f['fecha']).isoformat()
+                  if hasattr(f['fecha'], 'isoformat') else str(f['fecha'])[:10],
+                  'donante': f['donante'], 'tipo': f['tipo'], 'monto': numero(f['monto']) if f['monto'] is not None else None,
+                  'metodo': f['metodo'], 'descripcion': _texto(f['descripcion'])} for f in filas]
     return jsonify(items=items)
 
 
@@ -191,13 +192,23 @@ def _hora(valor):
     return texto[11:16] if len(texto) >= 16 else texto[:5]
 
 
+def _texto(valor):
+    """Texto de una columna; las columnas CLOB llegan como LOB y se leen aquí, con el cursor abierto."""
+    if valor is None:
+        return ''
+    if hasattr(valor, 'read'):
+        valor = valor.read()
+    return str(valor)
+
+
 def sin_tildes(texto):
     """Para ordenar alfabéticamente en español (Álvaro antes que Berta)."""
     import unicodedata
     return ''.join(c for c in unicodedata.normalize('NFD', (texto or '').lower()) if unicodedata.category(c) != 'Mn')
 
 
-def asistencia_del_mes(cur, desde, hasta):
+def asistencia_del_mes(cur, desde, hasta, ver_notas=True):
+    """ver_notas: las observaciones pueden traer motivos médicos o personales; solo con personal.sensible."""
     filas = rows(cur, """SELECT a.fecha, a.hora_entrada, a.hora_salida, a.estado_asistencia, a.observaciones,
             c.id_colaborador, c.nombre_completo, c.puesto
         FROM asistencia a JOIN colaboradores c ON c.id_colaborador = a.id_colaborador
@@ -205,19 +216,29 @@ def asistencia_del_mes(cur, desde, hasta):
     personas = {}
     for f in filas:
         p = personas.setdefault(int(f['id_colaborador']), {
-            'colaborador': f['nombre_completo'], 'puesto': f['puesto'] or '', 'dias': 0,
+            'colaborador': _texto(f['nombre_completo']), 'puesto': _texto(f['puesto']), 'dias': 0,
             **{e.lower(): 0 for e in ESTADOS_ASISTENCIA}})
         estado = (f['estado_asistencia'] or '').upper()
         p['dias'] += 1
         if estado in ESTADOS_ASISTENCIA:
             p[estado.lower()] += 1
-    detalle = [{'fecha': _dia(f['fecha']).isoformat(), 'colaborador': f['nombre_completo'], 'puesto': f['puesto'] or '',
+    detalle = [{'fecha': _dia(f['fecha']).isoformat(), 'colaborador': _texto(f['nombre_completo']), 'puesto': _texto(f['puesto']),
                 'entrada': _hora(f['hora_entrada']), 'salida': _hora(f['hora_salida']),
                 'estado': NOMBRE_ESTADO.get((f['estado_asistencia'] or '').upper(), f['estado_asistencia'] or ''),
-                'observaciones': f['observaciones'] or ''} for f in filas]
+                'observaciones': _texto(f['observaciones'])} for f in filas]
+    if not ver_notas:
+        for d in detalle:
+            d.pop('observaciones')
     items = sorted(personas.values(), key=lambda p: sin_tildes(p['colaborador']))
     totales = {e.lower(): sum(p[e.lower()] for p in items) for e in ESTADOS_ASISTENCIA}
     return {'items': items, 'detalle': detalle, 'totales': totales}
+
+
+def _edad_hoy(fila):
+    """Edad cumplida hoy; la columna EDAD solo guarda la que tenía cuando se registró."""
+    from Residentes.api import edad
+    valor = edad(_dia(fila['fecha_nacimiento']) if fila['fecha_nacimiento'] else None, fila['edad'], hoy())
+    return '' if valor is None else valor
 
 
 def _permitir(actor, area):
@@ -233,7 +254,7 @@ def reporte_asistencia():
     hasta = (desde + timedelta(days=32)).replace(day=1)
     with db() as (cur, actor):
         _permitir(actor, 'colaboradores')
-        datos = asistencia_del_mes(cur, desde, hasta)
+        datos = asistencia_del_mes(cur, desde, hasta, 'personal.sensible' in actor['permisos'])
     datos['mes'] = desde.strftime('%Y-%m')
     return jsonify(datos)
 
@@ -249,12 +270,13 @@ def exportar(tipo):
     with db() as (cur, actor):
         if tipo == 'asistencia':
             _permitir(actor, 'colaboradores')
-            datos = asistencia_del_mes(cur, desde, hasta)
+            notas = 'personal.sensible' in actor['permisos']
+            datos = asistencia_del_mes(cur, desde, hasta, notas)
             hojas = [('Resumen', ['Colaborador', 'Puesto', 'Días registrados', 'Puntual', 'Tardanza', 'Ausencia', 'Justificada'],
                       [[p['colaborador'], p['puesto'], p['dias'], p['puntual'], p['tardanza'], p['ausencia'], p['justificada']]
                        for p in datos['items']]),
-                     ('Detalle', ['Fecha', 'Colaborador', 'Puesto', 'Entrada', 'Salida', 'Estado', 'Observaciones'],
-                      [[d['fecha'], d['colaborador'], d['puesto'], d['entrada'], d['salida'], d['estado'], d['observaciones']]
+                     ('Detalle', ['Fecha', 'Colaborador', 'Puesto', 'Entrada', 'Salida', 'Estado'] + ['Observaciones'] * notas,
+                      [[d['fecha'], d['colaborador'], d['puesto'], d['entrada'], d['salida'], d['estado']] + [d.get('observaciones')] * notas
                        for d in datos['detalle']])]
         elif tipo == 'horas':
             _permitir(actor, 'horas')
@@ -295,7 +317,7 @@ def exportar(tipo):
                                      'Tipo de sangre', 'Teléfono', 'Estado', 'Habitación'],
                       [[f['nombre_completo'], f['identificacion'] or '',
                         _dia(f['fecha_nacimiento']).isoformat() if f['fecha_nacimiento'] else '',
-                        int(f['edad']) if f['edad'] is not None else '', f['genero'] or '', f['estado_civil'] or '',
+                        _edad_hoy(f), f['genero'] or '', f['estado_civil'] or '',
                         f['tipo_sangre'] or '', f['telefono'] or '', f['estado'] or '', f['habitacion'] or '']
                        for f in filas])]
             mes = hoy().isoformat()

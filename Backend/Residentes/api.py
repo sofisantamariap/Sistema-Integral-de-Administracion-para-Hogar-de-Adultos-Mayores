@@ -15,6 +15,7 @@ import secrets
 from flask import Blueprint, current_app, jsonify, request, session
 
 from conexion import obtener_conexion
+from cuentas import PATRON_CORREO, PATRON_TELEFONO
 from roles.api import actor_id, service
 from roles.service import DomainError, rows
 
@@ -47,7 +48,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             esperado = session.get('roles_csrf', '')
             recibido = request.headers.get('X-CSRF-Token', '')
-            if not esperado or not secrets.compare_digest(esperado, recibido):
+            if not esperado or not secrets.compare_digest(esperado.encode(), recibido.encode()):
                 raise DomainError('Recargue la página para renovar su sesión.', 403)
         return fn(*args, **kwargs)
     return wrapped
@@ -86,7 +87,8 @@ def listar():
         filas = rows(cur, f'''SELECT codigo_paciente, nombre_completo, identificacion, fecha_nacimiento, edad,
                 genero, nacionalidad, direccion, telefono, correo, estado_civil, tipo_sangre, estado, habitacion
             FROM adultos_mayores ORDER BY nombre_completo FETCH FIRST {MAX_RESULTADOS} ROWS ONLY''')
-    puede_editar = MODIFICAR in actor['permisos']
+        puede_editar = MODIFICAR in actor['permisos']
+        administra = puede_editar and es_administrador(cur, actor)
     items = []
     for f in filas:
         nacimiento = _fecha(f['fecha_nacimiento'])
@@ -118,6 +120,7 @@ def listar():
     resumen['habitaciones_libres'] = sum(1 for h in habitaciones if not h['ocupada_por'])
     session.setdefault('roles_csrf', secrets.token_urlsafe(32))
     return jsonify(items=items, resumen=resumen, habitaciones=habitaciones, puede_editar=puede_editar,
+                   puede_eliminar=administra,
                    puede_registrar=CREAR in actor['permisos'], csrf=session['roles_csrf'])
 
 
@@ -151,10 +154,15 @@ CAMPOS = [('nombre_completo', 'Nombre completo', 150, True), ('identificacion', 
           ('tipo_sangre', 'Tipo de sangre', 5, False), ('estado', 'Estado', 30, True),
           ('habitacion', 'Habitación', 10, False)]
 ESTADOS = ('ACTIVO', 'EN OBSERVACIÓN', 'EGRESADO')
+# Edad mínima de una persona adulta mayor (Ley Integral para la Persona Adulta Mayor, n.° 7935).
+EDAD_MINIMA = 65
+MENSAJE_EDAD = f'La persona residente debe tener al menos {EDAD_MINIMA} años. Revise la fecha de nacimiento.'
 TIPOS_SANGRE = ('O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-')
 
 
 def validar(datos, hoy):
+    if not isinstance(datos, dict):
+        raise DomainError('Envíe un objeto JSON válido.')
     limpio = {}
     for campo, etiqueta, largo, obligatorio in CAMPOS:
         valor = ' '.join(str(datos.get(campo) or '').split())
@@ -170,8 +178,10 @@ def validar(datos, hoy):
         raise DomainError('Seleccione un estado válido.')
     if limpio['tipo_sangre'] and limpio['tipo_sangre'].upper() not in TIPOS_SANGRE:
         raise DomainError('Seleccione un tipo de sangre válido.')
-    if limpio['correo'] and ('@' not in limpio['correo'] or ' ' in limpio['correo']):
+    if limpio['correo'] and not PATRON_CORREO.match(limpio['correo']):
         raise DomainError('Escriba un correo válido.')
+    if limpio['telefono'] and not PATRON_TELEFONO.match(limpio['telefono']):
+        raise DomainError('Escriba un teléfono válido (al menos 8 números) o deje el campo vacío.')
     nacimiento = _fecha(datos.get('fecha_nacimiento'))
     if datos.get('fecha_nacimiento') and not nacimiento:
         raise DomainError('Fecha de nacimiento inválida.')
@@ -204,8 +214,13 @@ def editar(codigo):
     with db() as (cur, actor):
         if MODIFICAR not in actor['permisos']:
             raise DomainError('No tiene permiso para editar residentes.', 403)
-        if not rows(cur, 'SELECT codigo_paciente FROM adultos_mayores WHERE codigo_paciente = :c', c=codigo):
+        actual = rows(cur, 'SELECT codigo_paciente, fecha_nacimiento FROM adultos_mayores WHERE codigo_paciente = :c', c=codigo)
+        if not actual:
             raise DomainError('El residente no existe.', 404)
+        # La edad mínima se exige cuando se cambia la fecha de nacimiento (los registros viejos se pueden seguir editando).
+        if datos['fecha_nacimiento'] and datos['fecha_nacimiento'] != _fecha(actual[0].get('fecha_nacimiento')) \
+                and datos['edad'] < EDAD_MINIMA:
+            raise DomainError(MENSAJE_EDAD)
         otro = rows(cur, '''SELECT codigo_paciente FROM adultos_mayores
             WHERE identificacion = :ced AND codigo_paciente <> :c''', ced=datos['identificacion'], c=codigo)
         if otro:
@@ -222,6 +237,34 @@ def editar(codigo):
     return jsonify(ok=True)
 
 
+def es_administrador(cur, actor):
+    return bool(rows(cur, """SELECT 1 AS x FROM usuarios_roles ur JOIN roles r ON r.id_rol = ur.id_rol
+        WHERE ur.id_usuario = :u AND UPPER(r.nombre_rol) = 'ADMINISTRADOR' AND UPPER(r.estado) = 'ACTIVO'""",
+                     u=actor['id_usuario']))
+
+
+@bp.delete('/<int:codigo>')
+@protected
+def eliminar(codigo):
+    """Elimina un residente. Solo Administración, y solo si no tiene expediente ni registros asociados."""
+    with db() as (cur, actor):
+        if MODIFICAR not in actor['permisos'] or not es_administrador(cur, actor):
+            raise DomainError('Solo Administración puede eliminar residentes.', 403)
+        actual = rows(cur, 'SELECT nombre_completo, identificacion FROM adultos_mayores WHERE codigo_paciente = :c FOR UPDATE', c=codigo)
+        if not actual:
+            raise DomainError('El residente no existe.', 404)
+        try:
+            cur.execute('DELETE FROM adultos_mayores WHERE codigo_paciente = :c', c=codigo)
+        except oracledb.IntegrityError:
+            raise DomainError('No se puede eliminar: tiene expediente, habitación o familiares registrados. '
+                              'Cambie su estado a Egresado para conservar ese historial.', 409) from None
+        service().audit(cur, actor['id_usuario'], 'ADULTOS_MAYORES', codigo, 'ELIMINAR_RESIDENTE',
+                        {'nombre': actual[0]['nombre_completo'], 'cedula': actual[0]['identificacion']}, None,
+                        'Residente eliminado por Administración')
+        cur.connection.commit()
+    return jsonify(ok=True)
+
+
 @bp.post('')
 @protected
 def registrar():
@@ -230,6 +273,8 @@ def registrar():
     datos = validar(request.get_json(silent=True) or {}, hoy)
     if not datos['fecha_nacimiento']:
         raise DomainError('La fecha de nacimiento es obligatoria.')
+    if datos['edad'] < EDAD_MINIMA:
+        raise DomainError(MENSAJE_EDAD)
     with db() as (cur, actor):
         if CREAR not in actor['permisos']:
             raise DomainError('No tiene permiso para registrar residentes.', 403)
@@ -262,6 +307,12 @@ def oracle_error(error):
     current_app.logger.error('Residentes: código %s; detalle: %s', code, str(error))
     if code in (904, 942):
         return jsonify(error='La tabla de residentes no está disponible en Oracle.'), 503
+    if request.method != 'GET':
+        if code == 1:
+            return jsonify(error='Ya hay un residente registrado con esos datos.'), 409
+        if code in (54, 30006):
+            return jsonify(error='Otra persona está registrando un residente. Intente de nuevo en unos segundos.'), 409
+        return jsonify(error='No se pudieron guardar los datos del residente. Intente de nuevo.'), 503
     return jsonify(error='No se pudieron cargar los residentes. Revise la conexión.'), 503
 
 

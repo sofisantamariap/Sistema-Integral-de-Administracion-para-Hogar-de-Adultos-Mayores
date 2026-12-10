@@ -33,6 +33,7 @@ async function reload() {
     $('[data-view="users"]').hidden = !can('usuarios.roles');
     $('[data-view="history"]').hidden = !can('auditoria.consultar');
     $('#login-link').hidden = true;
+    menuSegunSesion();
     if (!state.catalog.roles.some(r => r.id_rol === state.selected)) state.selected = (state.catalog.roles.find(r => r.estado === 'ACTIVO') || state.catalog.roles[0])?.id_rol;
     const filtro = $('#user-role-filter');
     if (filtro) {
@@ -313,6 +314,9 @@ async function loadHistory() {
 }
 async function switchView(view) {
   state.view = view;
+  // La dirección refleja la vista abierta (#users, #history) para que los enlaces del menú funcionen.
+  const hash = view === 'roles' ? '' : '#' + view;
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
   $('#notice').hidden = true;
   for (const name of ['roles','users','history']) $(`#${name}-view`).hidden = name !== view;
   document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
@@ -346,4 +350,52 @@ let esperaBusqueda;
 $('#user-search').addEventListener('input',()=>{clearTimeout(esperaBusqueda);esperaBusqueda=setTimeout(()=>{state.usersPage=1;loadUsers();},300);});
 $('#user-role-filter').addEventListener('change',()=>{state.usersPage=1;loadUsers();});
 for(const name of ['users','history'])for(const [direction,delta]of [['prev',-1],['next',1]])$(`#${name}-${direction}`).addEventListener('click',()=>{state[name+'Page']+=delta;name==='users'?loadUsers():loadHistory();});
-reload();
+// Menú lateral y pie de cuenta iguales al resto del sistema (rol real y solo las páginas permitidas).
+async function menuSegunSesion() {
+  try {
+    const r = await fetch('/api/sesion', {headers: {Accept: 'application/json'}});
+    if (!r.ok) return;
+    const s = await r.json();
+    const nombre = s.nombre_completo || s.nombre_usuario || 'Usuario';
+    if ($('#actor-role')) $('#actor-role').textContent = s.rol || 'Usuario';
+    const avatar = document.querySelector('.fm-sidebar .fm-avatar');
+    if (avatar) avatar.textContent = nombre.trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+    const paginas = new Set(s.paginas || []);
+    document.querySelectorAll('.fm-sidebar a.fm-link').forEach(a => {
+      const ruta = new URL(a.href).pathname;
+      if (ruta.startsWith('/paginas/')) a.hidden = !paginas.has(ruta);
+    });
+    document.querySelectorAll('.fm-sidebar details.fm-group').forEach(d => {
+      d.hidden = ![...d.querySelectorAll('a, button')].some(el => !el.hidden);
+    });
+  } catch (error) { /* el menú queda completo; el servidor igual valida cada página */ }
+}
+// Abre la vista indicada en la dirección: /roles/#users o /roles/#history.
+function vistaDesdeDireccion() {
+  const vista = location.hash.slice(1);
+  const boton = document.querySelector(`[data-view="${vista}"]`);
+  if (['users', 'history'].includes(vista) && boton && !boton.hidden) switchView(vista);
+  else if (!vista && state.view !== 'roles') switchView('roles');
+}
+window.addEventListener('hashchange', vistaDesdeDireccion);
+reload().then(vistaDesdeDireccion);
+
+// En celular el menú empieza cerrado y se abre con un botón, igual que en las demás páginas.
+(() => {
+  const menu = document.querySelector('.fm-sidebar');
+  const marca = menu?.querySelector('.fm-brand');
+  if (!marca) return;
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'fm-menu-boton';
+  boton.textContent = '☰ Menú';
+  boton.setAttribute('aria-label', 'Abrir menú');
+  boton.setAttribute('aria-expanded', 'false');
+  boton.addEventListener('click', () => {
+    const abierto = menu.classList.toggle('fm-abierto');
+    boton.setAttribute('aria-expanded', String(abierto));
+    boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+  });
+  marca.append(boton);
+  menu.classList.add('fm-plegable');
+})();

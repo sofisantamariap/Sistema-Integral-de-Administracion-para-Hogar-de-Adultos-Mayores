@@ -100,6 +100,18 @@
   flex-shrink: 0;
 }
 
+/* Si la pantalla es baja se desplazan las opciones del menú; la cuenta y "Cerrar sesión" quedan
+   siempre a la vista. (Las páginas traen estilos propios de .menu-navegacion, de ahí el !important.) */
+.fm-sidebar {
+  gap: 0 !important;
+}
+
+.fm-sidebar .fm-nav {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+
 .fm-nav::-webkit-scrollbar {
   width: 4px;
 }
@@ -398,18 +410,14 @@
   opacity: 0;
 }
 
-.fm-sidebar + * {
-  animation: fm-entrada .32s ease both;
-}
-
-@keyframes fm-entrada {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
+/* carga.js: el contenido se ve cuando ya está completo, sin que los cuadros se acomoden a la vista. */
+main, .topbar-acciones { transition: opacity .14s ease; }
+html.fm-cargando :is(main, .topbar-acciones, .fm-campana, .fm-espera-todo > :not(.fm-brand)) { opacity: 0; transition: none; }
+.fm-previo > * { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .fm-nav { transition: none; }
-  .fm-sidebar + * { animation: none; }
+  main, .topbar-acciones { transition: none; }
 }
 
 
@@ -643,6 +651,8 @@ body:has(.fm-sidebar) dialog::backdrop {
 .fm-campana.flotante { position: fixed; top: 16px; right: 20px; z-index: 900; }
 .topbar:has(.fm-campana) { display: flex; align-items: center; gap: 10px; }
 .topbar > .fm-campana { margin-left: 0; order: 99; }
+.topbar:has(.fm-campana) :is(.chip-rol, .rol, .topbar-acciones, .acciones-topbar) { margin-left: auto; }
+.fm-campana [hidden] { display: none !important; }
 .fm-campana-boton {
   position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #dbe5ec;
   background: #fff; color: #2F4156; display: grid; place-items: center; cursor: pointer;
@@ -665,8 +675,10 @@ body:has(.fm-sidebar) dialog::backdrop {
 .fm-campana-item::before { content: ''; position: absolute; left: 8px; top: 18px; width: 7px; height: 7px; border-radius: 50%; background: #567C8D; }
 .fm-campana-item.ok::before { background: #2a9d63; }
 .fm-campana-item.error::before { background: #d9534f; }
-.fm-campana-item.leida { opacity: .6; }
-.fm-campana-item.leida::before { background: #c8d5df; }
+.fm-campana-fila { display: flex; align-items: stretch; border-bottom: 1px solid #f1f5f8; }
+.fm-campana-fila .fm-campana-item { flex: 1; min-width: 0; border-bottom: 0; }
+.fm-campana-quitar { flex: 0 0 44px; border: 0; background: none; color: #567C8D; font-size: 1rem; cursor: pointer; }
+.fm-campana-quitar:hover { background: #eef4f8; color: #2F4156; }
 .fm-campana-item strong { font-size: .9rem; }
 .fm-campana-item span { font-size: .82rem; color: #6b8291; line-height: 1.4; }
 a.fm-campana-item:hover { background: #f8fbfd; }
@@ -675,3 +687,43 @@ a.fm-campana-item:hover { background: #f8fbfd; }
 /* Tablas: si son más anchas que la tarjeta se desplazan de lado, nunca se cortan.
    El resto del diseño de las pantallas está en fm-sistema.css. */
 body:has(.fm-sidebar) main :is(.tabla-wrap, .tabla-card, .table-wrap) { position: relative; overflow-x: auto; overflow-y: hidden; background: #fff; }
+
+/* Avisos de la página (errores y confirmaciones): quedan visibles debajo de la barra
+   superior aunque la persona haya bajado hasta el formulario. */
+body:has(.fm-sidebar) #aviso:not([hidden]),
+body:has(.fm-sidebar) #aviso-horas:not([hidden]),
+body:has(.fm-sidebar) #aviso-reportes:not([hidden]) {
+  position: sticky;
+  top: 84px;
+  z-index: 8;
+  box-shadow: 0 8px 22px rgba(47, 65, 86, 0.14);
+}
+
+/* Botón para abrir el menú en celular */
+.fm-menu-boton { display: none; }
+@media (max-width: 920px) {
+  .fm-sidebar.fm-plegable .fm-brand { display: flex; align-items: center; }
+  .fm-menu-boton {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+    padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .fm-sidebar.fm-plegable:not(.fm-abierto) .fm-nav,
+  .fm-sidebar.fm-plegable:not(.fm-abierto) .fm-bottom { display: none !important; }
+  /* En celular la barra superior no queda fija: los avisos se pegan arriba de la pantalla. */
+  body:has(.fm-sidebar) #aviso:not([hidden]),
+  body:has(.fm-sidebar) #aviso-horas:not([hidden]),
+  body:has(.fm-sidebar) #aviso-reportes:not([hidden]) { top: 8px; }
+}
+
+/* Celular: la página ocupa exactamente el ancho de la pantalla y la barra superior crece si la
+   ruta ocupa dos líneas. El rol ya aparece dentro del menú. */
+@media (max-width: 920px) {
+  body:has(.fm-sidebar) :is(.contenido, .workspace) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  body:has(.fm-sidebar) .topbar { min-height: 64px; height: auto; }
+  body:has(.fm-sidebar) .topbar .migas { flex-wrap: wrap; min-width: 0; }
+  body:has(.fm-sidebar) main .encabezado > :first-child { flex: 0 1 auto !important; }
+}
+@media (max-width: 600px) {
+  body:has(.fm-sidebar) .topbar .chip-rol { display: none; }
+}

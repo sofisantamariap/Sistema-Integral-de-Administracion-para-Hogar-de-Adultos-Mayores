@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login - Fundación María</title>
+  <script>
+    // Con el sistema encendido se usa el inicio de sesión real (o el panel, si ya entró).
+    if (location.protocol.startsWith('http')) location.replace('/');
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -98,7 +102,7 @@
     <section class="form-panel">
       <div class="form-card">
         <h2>Iniciar sesión</h2>
-        <p>Ingresá tus credenciales para continuar.</p>
+        <p>Ingrese sus credenciales para continuar.</p>
         <form id="login-form">
           <div class="campo">
             <label for="usuario">Usuario</label>
@@ -126,7 +130,7 @@
       const usuario = document.getElementById('usuario').value.trim();
       const password = document.getElementById('password').value.trim();
       if (!usuario || !password) {
-        mensaje.textContent = 'Completá usuario y contraseña para continuar.';
+        mensaje.textContent = 'Complete usuario y contraseña para continuar.';
         mensaje.classList.add('visible');
         return;
       }

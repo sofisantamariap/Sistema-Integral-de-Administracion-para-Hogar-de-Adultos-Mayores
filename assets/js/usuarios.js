@@ -72,13 +72,17 @@ function escapeHtml(valor) {
 
 async function apiUsuarios(ruta, opciones = {}) {
 
-    const sesion = await fetch('/roles/api/sesion');
-    if (!sesion.ok) throw new Error('Inicie sesión nuevamente.');
-    const identidad = await sesion.json();
+    // El token solo hace falta para guardar cambios.
+    let identidad = {};
+    if (opciones.method && opciones.method !== 'GET') {
+        const sesion = await fetch('/roles/api/sesion');
+        if (!sesion.ok) throw new Error('Inicie sesión nuevamente.');
+        identidad = await sesion.json();
+    }
     const respuesta = await fetch(
         `${API_USUARIOS}${ruta}`,
         {
-            headers: { "Content-Type": "application/json", "X-CSRF-Token": identidad.csrf },
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": identidad.csrf || "" },
             ...opciones
         }
     );
@@ -106,6 +110,33 @@ async function apiUsuarios(ruta, opciones = {}) {
 }
 
 
+// Solo Administración ve "Eliminar", y nunca en su propia cuenta.
+let puedeEliminar = false;
+let miId = null;
+
+async function eliminarUsuario(id, boton) {
+
+    const usuario = usuarios.find(u => u.id === id);
+    if (!usuario) return;
+
+    if (!(await fmConfirmar(
+        `¿Eliminar la cuenta de ${usuario.nombre_completo} (${usuario.nombre_usuario})? No se puede recuperar.`,
+        { titulo: "Eliminar usuario", aceptar: "Sí, eliminar", peligro: true }
+    ))) return;
+
+    boton.disabled = true;
+    try {
+        await apiUsuarios(`/${id}`, { method: "DELETE" });
+        await cargarUsuarios();
+        mostrarMensaje(`Se eliminó la cuenta de ${usuario.nombre_completo}.`, "exito");
+    } catch (error) {
+        mostrarMensaje(error.message);
+        boton.disabled = false;
+    }
+
+}
+
+
 /*CARGAR USUARIOS DESDE ORACLE*/
 
 async function cargarUsuarios() {
@@ -115,6 +146,8 @@ async function cargarUsuarios() {
         const resultado = await apiUsuarios("");
 
         usuarios = resultado.usuarios || [];
+        puedeEliminar = Boolean(resultado.puede_eliminar);
+        miId = resultado.yo;
 
         renderUsuarios();
 
@@ -164,11 +197,11 @@ function renderUsuarios() {
 
             const coincideTexto =
                 !texto ||
-                `${usuario.nombre_completo}
-                ${usuario.identificacion}
-                ${usuario.correo}`
-                .toLowerCase()
-                .includes(texto);
+                sinTildes(
+                    `${usuario.nombre_completo}
+                    ${usuario.identificacion}
+                    ${usuario.correo}`
+                ).includes(sinTildes(texto));
 
 
             const coincideEstado =
@@ -199,7 +232,7 @@ function renderUsuarios() {
 
                             <div class="avatar-mini">
 
-                                ${iniciales}
+                                ${escapeHtml(iniciales)}
 
                             </div>
 
@@ -249,7 +282,7 @@ function renderUsuarios() {
                     <td>
 
                         ${escapeHtml(
-                            usuario.rol
+                            usuario.rol || "Sin rol"
                         )}
 
                     </td>
@@ -310,6 +343,10 @@ function renderUsuarios() {
                                 `
                             }
 
+                            ${puedeEliminar && usuario.id !== miId
+                                ? `<button class="accion desactivar" type="button" data-eliminar="${usuario.id}" title="Eliminar usuario">Eliminar</button>`
+                                : ""}
+
 
                         </div>
 
@@ -359,6 +396,13 @@ function renderUsuarios() {
         });
 
 
+    /*BOTONES ELIMINAR*/
+
+    tbody.querySelectorAll("[data-eliminar]").forEach(boton => {
+        boton.addEventListener("click", () => eliminarUsuario(Number(boton.dataset.eliminar), boton));
+    });
+
+
     /*BOTONES ESTADO*/
 
     tbody
@@ -381,6 +425,42 @@ function renderUsuarios() {
 
         });
 
+}
+
+
+/*MENSAJES (en lugar de las ventanas alert del navegador)*/
+
+function mostrarMensaje(texto, tipo = "error") {
+
+    let caja = document.getElementById("mensaje-usuarios");
+
+    if (!caja) {
+        caja = document.createElement("div");
+        caja.id = "mensaje-usuarios";
+        caja.className = "fm-aviso-sesion";
+        caja.setAttribute("role", "alert");
+        document.body.appendChild(caja);
+    }
+
+    caja.textContent = texto;
+    caja.style.background = tipo === "error" ? "#b42318" : "#2F4156";
+    caja.hidden = false;
+
+    clearTimeout(mostrarMensaje.temporizador);
+    mostrarMensaje.temporizador = setTimeout(() => {
+        caja.hidden = true;
+    }, 5000);
+
+}
+
+
+/*BUSCAR SIN DISTINGUIR TILDES NI MAYÚSCULAS*/
+
+function sinTildes(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
 }
 
 
@@ -554,9 +634,7 @@ function abrirFormulario(id = null) {
         ).value = usuario.nombre_usuario || "";
 
 
-        document.getElementById(
-            "rol"
-        ).value = usuario.rol;
+        seleccionarRol(usuario.rol);
 
 
         document.getElementById(
@@ -584,10 +662,39 @@ function abrirFormulario(id = null) {
             "hidden"
         );
 
+
+        document
+            .querySelectorAll("#rol [data-rol-actual]")
+            .forEach(opcion => opcion.remove());
+
     }
 
 
     abrirModal();
+
+}
+
+
+/* Muestra el rol actual aunque cambien las mayúsculas, esté inactivo o la cuenta no tenga ninguno:
+   así, al corregir otro dato, la cuenta conserva sus roles. */
+
+function seleccionarRol(rol) {
+
+    const lista = document.getElementById("rol");
+
+    lista.querySelectorAll("[data-rol-actual]").forEach(opcion => opcion.remove());
+
+    let opcion = [...lista.options].find(
+        item => item.value.toUpperCase() === (rol || "").toUpperCase()
+    );
+
+    if (!opcion) {
+        opcion = new Option(rol ? `${rol} (inactivo)` : "Sin rol", rol || "");
+        opcion.dataset.rolActual = "1";
+        lista.prepend(opcion);
+    }
+
+    lista.value = opcion.value;
 
 }
 
@@ -734,7 +841,7 @@ form?.addEventListener(
             !datos.nombre_usuario
         ) {
 
-            alert(
+            mostrarMensaje(
                 "Complete los campos obligatorios (incluyendo nombre de usuario)."
             );
 
@@ -751,10 +858,15 @@ form?.addEventListener(
                 ).value;
 
 
-            if (!contrasena || contrasena.length < 6) {
+            if (
+                !contrasena ||
+                contrasena.length < 8 ||
+                !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(contrasena) ||
+                !/[0-9]/.test(contrasena)
+            ) {
 
-                alert(
-                    "La contraseña debe tener al menos 6 caracteres."
+                mostrarMensaje(
+                    "La contraseña debe tener al menos 8 caracteres, con letras y números."
                 );
 
                 return;
@@ -804,9 +916,14 @@ form?.addEventListener(
 
             cerrarModal();
 
+            mostrarMensaje(
+                id ? "Cambios del usuario guardados." : "Usuario registrado correctamente.",
+                "exito"
+            );
+
         } catch (error) {
 
-            alert(error.message);
+            mostrarMensaje(error.message);
 
         } finally {
 
@@ -906,7 +1023,7 @@ document
 
             } catch (error) {
 
-                alert(error.message);
+                mostrarMensaje(error.message);
 
             } finally {
 

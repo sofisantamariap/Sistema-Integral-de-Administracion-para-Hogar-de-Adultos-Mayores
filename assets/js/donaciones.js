@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const POR_PAGINA = 10;
   let csrf = '', permisos = new Set(), catalogo = null, editando = null, editandoDonante = null;
-  let registros = [], donantes = [], vePrivados = false, pagina = 1, periodo = 'mes';
+  let registros = [], donantes = [], vePrivados = false, pagina = 1, periodo = 'anio';
   const form = $('form-donacion');
   const formDonante = $('form-donante');
   const filtros = $('filtros');
@@ -81,23 +81,16 @@
     periodo = tipo;
     $('periodo').value = tipo;
     document.querySelectorAll('.fechas-propias').forEach(l => { l.hidden = tipo !== 'otro'; });
-    if (tipo === 'otro') mostrarMasFiltros(true);
     const rango = rangoPeriodo(tipo);
     if (rango) [filtros.elements.desde.value, filtros.elements.hasta.value] = rango;
     contarFiltros();
   }
 
-  function mostrarMasFiltros(abrir) {
-    $('filtros-extra').hidden = !abrir;
-    $('mas-filtros').setAttribute('aria-expanded', String(abrir));
-  }
-
-  // Cuántos filtros de "Más filtros" están en uso (se muestra en el botón).
+  // "Limpiar filtros" solo aparece cuando hay alguno puesto.
   function contarFiltros() {
     const e = filtros.elements;
-    const n = [e.categoria.value, e.destino.value, e.estado.value !== 'ACTIVA', periodo === 'otro'].filter(Boolean).length;
-    $('contador-filtros').textContent = n;
-    $('contador-filtros').hidden = !n;
+    $('limpiar').hidden = ![e.q.value.trim(), e.tipo.value, e.categoria.value, e.destino.value,
+      e.estado.value !== 'ACTIVA', e.id_donante.value, periodo !== 'anio'].some(Boolean);
   }
 
   function textoPeriodo() {
@@ -280,7 +273,7 @@
   function limpiarFiltros() {
     filtros.reset();
     quitarFiltroDonante();
-    elegirPeriodo('mes');
+    elegirPeriodo('anio');
     recargar(true);
   }
 
@@ -398,7 +391,8 @@
     errorEn('error-registro', '');
     const datos = Object.fromEntries(new FormData(form));
     if (!datos.donante.trim()) return errorEn('error-registro', 'Escriba el nombre del donante.');
-    if (datos.tipo === 'MONETARIA' && !(Number(datos.monto) > 0)) return errorEn('error-registro', 'Escriba el monto donado.');
+    if (datos.tipo === 'MONETARIA' && !String(datos.monto || '').trim()) return errorEn('error-registro', 'Escriba el monto donado.');
+    if (datos.tipo === 'MONETARIA' && !(Number(datos.monto) > 0)) return errorEn('error-registro', 'El monto debe ser un número mayor que cero.');
     if (datos.tipo === 'MATERIAL' && !datos.descripcion.trim()) return errorEn('error-registro', 'Describa los artículos donados.');
     $('guardar-d').disabled = true;
     try {
@@ -441,13 +435,18 @@
   $('cerrar-donante').onclick = () => $('dialogo-donante').close();
   $('cerrar-detalle').onclick = () => $('detalle-d').close();
   filtros.addEventListener('submit', e => { e.preventDefault(); recargar(true); });
-  filtros.addEventListener('input', e => recargar(e.target.name !== 'q'));
+  filtros.addEventListener('input', e => { if (e.target.name === 'q') { contarFiltros(); recargar(false); } });
   filtros.addEventListener('change', e => {
+    const { desde, hasta } = filtros.elements;
     if (e.target.id === 'periodo') elegirPeriodo(e.target.value);
-    else if (e.target.type === 'date') elegirPeriodo('otro');
+    // Si las fechas quedan al revés, la otra se ajusta a la que se acaba de elegir.
+    if (desde.value && hasta.value && desde.value > hasta.value) {
+      if (e.target === desde) hasta.value = hoy > desde.value ? hoy : desde.value;
+      else desde.value = hasta.value;
+    }
+    contarFiltros();
     recargar(true);
   });
-  $('mas-filtros').onclick = () => mostrarMasFiltros($('filtros-extra').hidden);
   $('limpiar').onclick = limpiarFiltros;
   $('anterior').onclick = () => { pagina--; pintar(); };
   $('siguiente').onclick = () => { pagina++; pintar(); };
@@ -468,12 +467,14 @@
       opciones(form.elements.destino, cat.destinos);
       opciones($('filtro-categoria'), ['Dinero', ...cat.categorias], ['', 'Todas']);
       opciones($('filtro-destino'), cat.destinos, ['', 'Todos']);
+      $('filtro-categoria').append(new Option('Sin clasificar', 'SIN'));
+      $('filtro-destino').append(new Option('Sin destino', 'SIN'));
       form.elements.fecha.max = hoy;
       $('nuevo-d').hidden = !puede('donaciones.crear');
       $('nuevo-donante').hidden = !puede('donantes.gestionar', 'donaciones.crear');
       $('exportar').hidden = !puede('reportes.exportar', 'reportes.donaciones');
       limpiarFormulario();
-      elegirPeriodo('mes');
+      elegirPeriodo('anio');
       await Promise.all([cargar(), cargarDonantes()]);
       if (new URLSearchParams(location.search).get('nueva') === '1' && puede('donaciones.crear')) abrirRegistro();
     } catch (e) {

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -310,7 +310,7 @@
 </head>
 <body>
 
-  <aside>
+  <aside class="sidebar fm-sidebar fm-previo">
     <div class="marca-lateral">
       <div class="escudo">FM</div>
       <div>
@@ -444,7 +444,7 @@
                 </div>
                 <div class="campo">
                   <label for="nacimiento">Fecha de nacimiento</label>
-                  <input type="date" id="nacimiento" name="fecha_nacimiento" required data-fecha-facil>
+                  <input type="date" id="nacimiento" name="fecha_nacimiento" required data-fecha-facil data-edad-minima="65">
                 </div>
                 <div class="campo">
                   <label for="sexo">Género</label>
@@ -457,8 +457,8 @@
                 <div class="campo">
                   <label for="civil">Estado civil <span class="opcional">(opcional)</span></label>
                   <select id="civil" name="estado_civil">
-                    <option value=""></option><option>Soltera</option><option>Soltero</option><option>Casada</option><option>Casado</option>
-                    <option>Divorciada</option><option>Divorciado</option><option>Viuda</option><option>Viudo</option><option>Unión libre</option>
+                    <option value=""></option><option>Soltero/a</option><option>Casado/a</option>
+                    <option>Divorciado/a</option><option>Viudo/a</option><option>Unión libre</option>
                   </select>
                 </div>
                 <div class="campo">

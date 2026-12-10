@@ -157,3 +157,48 @@ def test_no_registra_en_habitacion_ocupada(cliente, monkeypatch):
     permisos.add('residentes.crear')
     r = client.post('/api/residentes', json=NUEVO, headers={'X-CSRF-Token': 'token'})
     assert r.status_code == 409 and 'ocupada' in r.json['error']
+
+
+def test_no_registra_residente_menor_de_65(cliente, monkeypatch):
+    client, permisos, guardado = _cliente_registro(cliente, monkeypatch, [[], [], [], [{'siguiente': 18}]])
+    permisos.add('residentes.crear')
+    r = client.post('/api/residentes', json={**NUEVO, 'fecha_nacimiento': '2010-01-01'}, headers={'X-CSRF-Token': 'token'})
+    assert r.status_code == 400 and 'al menos 65' in r.json['error']
+    assert not guardado.get('commit')
+
+
+def test_eliminar_residente_solo_administracion_y_sin_expediente(cliente, monkeypatch):
+    import oracledb
+    client, permisos = cliente
+    permisos.add('residentes.modificar')
+    estado = {'admin': False, 'ligado': False, 'borrados': 0}
+
+    class Cur:
+        connection = type('C', (), {'commit': lambda self: estado.update(borrados=estado['borrados'] + 1)})()
+
+        def execute(self, sql, **params):
+            if estado['ligado']:
+                raise oracledb.IntegrityError('ORA-02292')
+
+    @contextmanager
+    def db():
+        yield Cur(), {'id_usuario': 1, 'permisos': permisos}
+
+    def filas(cur, sql, **p):
+        if 'usuarios_roles' in sql:
+            return [{'x': 1}] if estado['admin'] else []
+        return [{'nombre_completo': 'María Solano', 'identificacion': '1'}] if p['c'] == 1 else []
+
+    monkeypatch.setattr(api, 'db', db)
+    monkeypatch.setattr(api, 'rows', filas)
+    monkeypatch.setattr(api, 'service', lambda: Auditoria())
+    with client.session_transaction() as sesion:
+        sesion['roles_csrf'] = 'token'
+    borrar = lambda c=1, t='token': client.delete(f'/api/residentes/{c}', headers={'X-CSRF-Token': t}).status_code
+    assert borrar() == 403                     # modifica, pero no es Administración
+    estado['admin'] = True
+    assert borrar(t='otro') == 403 and borrar(9) == 404
+    estado['ligado'] = True
+    assert borrar() == 409 and not estado['borrados']
+    estado['ligado'] = False
+    assert borrar() == 200 and estado['borrados'] == 1

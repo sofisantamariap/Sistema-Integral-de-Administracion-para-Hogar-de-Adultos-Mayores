@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -348,7 +348,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 980px;
+      min-width: 920px;
     }
     thead th {
       text-align: left;
@@ -698,7 +698,7 @@
 </head>
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo">
         <div class="circulo-escudo">M</div>
         <div>
@@ -1007,6 +1007,7 @@
           <input type="month" id="colaborador-mes" />
         </div>
       </div>
+      <div id="aviso-modal-colaborador" role="status" aria-live="polite" hidden></div>
       <form class="form-salario" id="form-salario" hidden novalidate>
         <div class="campo">
           <label for="salario-mensual">Salario mensual (₡)</label>
@@ -1522,12 +1523,13 @@
 
       async function abrirColaborador(id) {
         estado.colaborador = id;
-        if (!$('colaborador-mes').value) $('colaborador-mes').value = HE.hoy().slice(0, 7);
+        HE.aviso($('aviso-modal-colaborador'), '');
         await cargarColaborador();
         HE.abrirModal($('modal-por-colaborador'));
       }
 
       async function cargarColaborador() {
+        if (!$('colaborador-mes').value) $('colaborador-mes').value = HE.hoy().slice(0, 7);
         const datos = await HE.api(`/colaboradores/${estado.colaborador}/resumen?mes=${$('colaborador-mes').value}`);
         estado.datosColaborador = datos;
         const c = datos.colaborador;
@@ -1649,7 +1651,7 @@
           }
         });
 
-        $('colaborador-mes').addEventListener('change', () => cargarColaborador().catch(error => mostrarAviso(error.message)));
+        $('colaborador-mes').addEventListener('change', () => cargarColaborador().catch(error => HE.aviso($('aviso-modal-colaborador'), error.message)));
         $('form-salario').addEventListener('submit', async event => {
           event.preventDefault();
           const valor = leerMonto($('salario-mensual').value);
@@ -1657,9 +1659,9 @@
             if (!(valor > 0)) throw new Error('Ingrese un salario mensual válido.');
             await HE.api(`/colaboradores/${estado.colaborador}/salario`, 'PUT', { salario_mensual: valor });
             await Promise.all([cargarColaborador(), cargarRegistros()]);
-            mostrarAviso('Salario actualizado. Los montos pendientes se recalcularon.', 'exito');
+            HE.aviso($('aviso-modal-colaborador'), 'Salario actualizado. Los montos pendientes se recalcularon.', 'exito');
           } catch (error) {
-            mostrarAviso(error.message);
+            HE.aviso($('aviso-modal-colaborador'), error.message);
           }
         });
         $('colaborador-exportar').addEventListener('click', () => {

@@ -80,6 +80,12 @@ def inicio():
     return redirect(url_for("auth.login"))
 
 
+@app.route("/favicon.ico")
+def icono_del_sitio():
+    """Icono de la pestaña: los navegadores lo piden solos en cada página."""
+    return send_from_directory(ASSETS_DIR / "img", "logo-fundacion.png", max_age=86400)
+
+
 @app.route("/fundacion")
 def sitio_publico():
     """Página web pública de la Fundación (no necesita iniciar sesión)."""

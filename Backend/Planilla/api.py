@@ -62,7 +62,7 @@ def protected(fn):
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             expected = session.get('roles_csrf', '')
             given = request.headers.get('X-CSRF-Token', '')
-            if not expected or not secrets.compare_digest(expected, given):
+            if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
                 raise DomainError('Recargue la página para renovar su sesión.', 403)
         return fn(*args, **kwargs)
     return wrapped

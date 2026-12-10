@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -451,12 +451,18 @@
     .campo-check input { width: 18px; height: 18px; }
     .campo-ancho { grid-column: 1 / -1; }
     .corregir-detalle { margin: 12px 0 14px; padding: 10px 14px; border-radius: 10px; background: #f4f7fa; font-size: .92rem; }
+    .motivo-caja { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 7px 8px 7px 11px; border-radius: 10px; background: #f4f7fa; border: 1px solid #e3ebf1; }
     .asistencia-motivo {
-      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-      overflow: hidden; max-width: 260px; margin-top: 6px;
-      color: #567C8D; font-size: .78rem; line-height: 1.35;
-      overflow-wrap: anywhere; word-break: break-word; white-space: normal;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+      color: #42586b; font-size: .84rem; line-height: 1.35; overflow-wrap: anywhere; white-space: normal;
     }
+    .motivo-caja.abierto .asistencia-motivo { display: block; }
+    .motivo-caja .asistencia-motivo { cursor: pointer; }
+    body:has(.fm-sidebar) main .motivo-quitar { flex: 0 0 auto; width: 24px; min-height: 24px !important; height: 24px; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; color: #8296a5 !important; font-size: 1rem; line-height: 1; cursor: pointer; }
+    body:has(.fm-sidebar) main .motivo-quitar:hover { background: #fdeceb !important; color: #a53b3b !important; }
+    #asistencia-rows td { vertical-align: middle; }
+    #asistencia-rows :is(.accion, td:nth-child(2)) { white-space: nowrap; }
+    .sin-motivo { color: #9aabb8; }
     dialog.ficha::backdrop { background: rgba(28, 40, 58, .45); }
     .ficha-cabecera {
       position: sticky; top: 0; z-index: 1;
@@ -487,7 +493,7 @@
     .dias { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; padding: 0; margin: 12px 0 14px; }
     .dias legend { padding: 0; margin-bottom: 8px; font-size: .82rem; font-weight: 600; color: #567C8D; }
     .fila-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-    .tabla-mini { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .tabla-mini { min-width: 0; width: 100%; border-collapse: collapse; font-size: .86rem; }
     .tabla-mini th, .tabla-mini td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef3f6; }
     .tabla-mini th { color: #567C8D; font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; }
     .etiqueta { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: #eef3f6; }
@@ -496,7 +502,7 @@
     .etiqueta.ausencia, .etiqueta.inactivo { background: #fdeceb; color: #a53b3b; }
     .etiqueta.justificada { background: #eaf1fb; color: #3a5f8f; }
     .celda-sub { display: block; color: #567C8D; font-size: .8rem; }
-    @media (max-width: 640px) { .ficha-datos { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .ficha-datos { grid-template-columns: 1fr; } .tabla-mini th, .tabla-mini td { padding: 8px 4px; } }
     .politica-card { margin: 4px 0 24px; border: 1px solid #e3eaf0; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 18px rgba(47,65,86,.05); overflow: hidden; }
     .politica-resumen { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; padding: 20px 24px; background: linear-gradient(135deg, #2F4156 0%, #3f5b77 65%, #567C8D 100%); color: #fff; }
     .politica-texto { display: grid; gap: 2px; }
@@ -540,8 +546,8 @@
 
     #tabs-personal {
       position: sticky;
-      top: 0;
-      z-index: 10;
+      top: 76px; /* debajo de la barra superior, sin taparla */
+      z-index: 4;
       padding: 12px 0;
       background: var(--fondo-general);
       border-bottom: 1px solid var(--azul-claro);
@@ -644,6 +650,10 @@
       .topbar {
         position: relative;
         padding: 14px 18px;
+      }
+
+      #tabs-personal {
+        top: 0;
       }
 
       .panel-principal {
@@ -766,7 +776,7 @@
 
 <body>
   <div class="vista-dashboard">
-    <aside class="sidebar">
+    <aside class="sidebar fm-sidebar fm-previo">
       <div class="escudo-logo">
         <div class="circulo-escudo">FM</div>
         <div class="texto-logo">
@@ -1194,7 +1204,7 @@
                     </div>
                     <div class="campo">
                       <label for="h-salida">Salida</label>
-                      <input id="h-salida" name="salida" type="time" required>
+                      <input id="h-salida" name="salida" type="time" required title="En un turno de noche, la salida es del día siguiente.">
                     </div>
                   </div>
                   <fieldset id="h-dias" class="dias">
@@ -1366,6 +1376,7 @@
                   <th>Entrada</th>
                   <th>Salida</th>
                   <th>Estado</th>
+                  <th>Motivo</th>
                   <th id="asistencia-col-acciones" class="hidden">Acciones</th>
                 </tr>
               </thead>

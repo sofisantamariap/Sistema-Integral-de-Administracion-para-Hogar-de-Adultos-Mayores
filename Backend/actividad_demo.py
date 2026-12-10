@@ -359,6 +359,9 @@ def cargar_visitas_y_donaciones(cur, hoy, avisos):
     if not _existe_tabla(cur, 'fm_visitas'):
         avisos.append('Faltan las tablas de visitas; inicie el sistema una vez y vuelva a cargar.')
         return {}
+    # El aviso de práctica se publica una sola vez: si Administración lo elimina, no vuelve a salir.
+    cur.execute('SELECT COUNT(*) FROM fm_visitas')
+    primera_vez = not cur.fetchone()[0]
     ahora = datetime.combine(hoy, time(8, 0))
     hechas = {'visitas': 0, 'ofrecidas': 0, 'recibidas': 0, 'avisos': 0}
     cur.execute("""SELECT nombre_completo FROM adultos_mayores WHERE UPPER(NVL(estado, 'ACTIVO')) <> 'EGRESADO'
@@ -399,7 +402,7 @@ def cargar_visitas_y_donaciones(cur, hoy, avisos):
                 VALUES (:d, :t, :m, :de, :f, :me, :a)""", d=donante, t=tipo, m=monto, de=descripcion or None,
                         f=hoy - timedelta(days=dias), me=metodo, a=admin)
             hechas['recibidas'] += 1
-    if admin and _existe_tabla(cur, 'fm_avisos'):
+    if admin and primera_vez and _existe_tabla(cur, 'fm_avisos'):
         cur.execute('SELECT COUNT(*) FROM fm_avisos WHERE titulo = :t', t=AVISO[0])
         if not cur.fetchone()[0]:
             cur.execute("""INSERT INTO fm_avisos (titulo, mensaje, fecha_inicio, fecha_fin, estado, creado_por)

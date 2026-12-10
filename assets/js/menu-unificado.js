@@ -21,6 +21,13 @@
     sidebar.innerHTML=`<div class="fm-brand"><div class="fm-logo">FM</div><div><div class="fm-eyebrow">SISTEMA INTEGRAL</div><strong>Fundación María</strong></div></div><nav class="fm-nav menu-navegacion" aria-label="Menú principal"></nav><div class="fm-bottom"><div class="fm-account"><div class="fm-avatar avatar-sesion">FM</div><div class="fm-user-info"><strong class="nombre-sesion">Usuario autenticado</strong><span class="rol-sesion">Cargando rol…</span></div></div><a class="fm-logout" href="/logout">${ICONS.salir}<span>Cerrar sesión</span></a></div>`;
     const nav=sidebar.querySelector('nav');
     nav.classList.add('fm-espera');
+    // En celular el menú empieza cerrado y se abre con este botón (en computadora no se muestra).
+    const plegar=document.createElement('button');
+    plegar.type='button';plegar.className='fm-menu-boton';plegar.setAttribute('aria-expanded','false');
+    plegar.setAttribute('aria-label','Abrir menú');plegar.textContent='☰ Menú';
+    plegar.addEventListener('click',()=>{const abierto=sidebar.classList.toggle('fm-abierto');plegar.setAttribute('aria-expanded',String(abierto));plegar.setAttribute('aria-label',abierto?'Cerrar menú':'Abrir menú');});
+    sidebar.querySelector('.fm-brand').append(plegar);
+    sidebar.classList.add('fm-plegable');
     const full=href=>href.startsWith('/')?href:BASE+href;
     function link(label,href,icon='',child=false) {
       const a=document.createElement('a'); a.href=full(href); a.className='fm-link'+(child?' fm-sub':'');
@@ -113,11 +120,11 @@
     document.addEventListener('fm:pestana',e=>marcarPestana(e.detail));
     // El menú se muestra ya filtrado: primero con la sesión guardada de la página anterior
     // (así no aparecen y desaparecen opciones) y luego se confirma con el servidor.
-    const listo=()=>nav.classList.remove('fm-espera');
+    const listo=()=>{nav.classList.remove('fm-espera');const activa=nav.querySelector('.fm-active');if(activa&&nav.scrollHeight>nav.clientHeight)nav.scrollTop=Math.max(0,activa.getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom+12);};
     sidebar.querySelector('.fm-logout').addEventListener('click',()=>{try{sessionStorage.removeItem('fm-sesion');}catch(e){}});
     try { const guardada=JSON.parse(sessionStorage.getItem('fm-sesion')||'null'); if(guardada&&guardada.ok){aplicar(guardada);listo();} } catch(e) {}
     setTimeout(listo,1500);
-    fetch('/api/sesion',{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{
+    (window.fmSesion = window.fmSesion || fetch('/api/sesion', { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null))).then(s=>{
       if(s&&s.ok){
         aplicar(s);
         // Solo lo necesario para dibujar el menú (sin el token de la sesión).
@@ -253,10 +260,13 @@
 
   async function recolectar() {
     const items = [];
+    // Solo se piden las notificaciones que la cuenta puede ver (evita errores 403 en la consola).
+    const sesion = await (window.fmSesion = window.fmSesion || fetch('/api/sesion', { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null))).catch(() => null);
+    const tiene = permiso => !sesion || (sesion.permisos || []).includes(permiso);
     const [cuenta, permisos, horas] = await Promise.all([
       leerJson('/api/usuarios/mi-solicitud'),
-      leerJson('/api/personal/notificaciones'),
-      leerJson('/api/horas-extra/notificaciones')
+      tiene('ausencias.propias.consultar') ? leerJson('/api/personal/notificaciones') : null,
+      tiene('horas.propias.consultar') ? leerJson('/api/horas-extra/notificaciones') : null
     ]);
     const s = cuenta && cuenta.solicitud;
     if (s) {
@@ -301,7 +311,7 @@
         <span class="fm-campana-numero" hidden></span>
       </button>
       <div class="fm-campana-panel" hidden>
-        <div class="fm-campana-cabecera"><strong>Notificaciones</strong><button type="button" class="fm-campana-leer">Marcar como leídas</button></div>
+        <div class="fm-campana-cabecera"><strong>Notificaciones</strong><button type="button" class="fm-campana-leer">Marcar todas como leídas</button></div>
         <div class="fm-campana-lista"></div>
       </div>`;
     (barra || document.body).append(envoltura);
@@ -319,38 +329,46 @@
 
     function pintar() {
       const leidas = new Set(vistas());
+      // Una notificación leída desaparece de la lista.
       const nuevas = items.filter(i => !leidas.has(i.clave));
+      caja.querySelector('.fm-campana-leer').hidden = !nuevas.length;
       numero.hidden = !nuevas.length;
       numero.textContent = nuevas.length > 9 ? '9+' : String(nuevas.length);
       lista.replaceChildren();
-      if (!items.length) {
+      if (!nuevas.length) {
         const vacio = document.createElement('p');
         vacio.className = 'fm-campana-vacio';
         vacio.textContent = 'No tiene notificaciones.';
         lista.append(vacio);
         return;
       }
-      items.forEach(i => {
+      nuevas.forEach(i => {
         const fila = document.createElement(i.enlace ? 'a' : 'div');
-        fila.className = `fm-campana-item ${i.tipo}${leidas.has(i.clave) ? ' leida' : ''}`;
+        fila.className = `fm-campana-item ${i.tipo}`;
         if (i.enlace) fila.href = i.enlace;
         const t = document.createElement('strong'); t.textContent = i.titulo;
         const d = document.createElement('span'); d.textContent = i.texto || '';
         fila.append(t, d);
-        lista.append(fila);
+        const quitar = document.createElement('button');
+        quitar.type = 'button'; quitar.className = 'fm-campana-quitar'; quitar.textContent = '✓';
+        quitar.title = 'Marcar como leída'; quitar.setAttribute('aria-label', `Marcar como leída: ${i.titulo}`);
+        quitar.addEventListener('click', evento => { evento.stopPropagation(); marcarLeidas([i]); });
+        const caja2 = document.createElement('div'); caja2.className = 'fm-campana-fila';
+        caja2.append(fila, quitar);
+        lista.append(caja2);
       });
     }
 
-    async function marcarLeidas() {
-      guardarVistas([...new Set([...vistas(), ...items.map(i => i.clave)])]);
+    async function marcarLeidas(elegidas) {
+      guardarVistas([...new Set([...vistas(), ...elegidas.map(i => i.clave)])]);
+      pintar();
       const porRuta = {};
-      items.filter(i => i.marcarEn).forEach(i => { (porRuta[i.marcarEn[0]] = porRuta[i.marcarEn[0]] || []).push(i.marcarEn[1]); });
+      elegidas.filter(i => i.marcarEn).forEach(i => { (porRuta[i.marcarEn[0]] = porRuta[i.marcarEn[0]] || []).push(i.marcarEn[1]); });
       let token = '';
       try { token = (await leerJson('/roles/api/sesion') || {}).csrf || ''; } catch (e) {}
       await Promise.all(Object.entries(porRuta).map(([ruta, ids]) => fetch(ruta, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify({ ids })
       }).catch(() => {})));
-      pintar();
     }
 
     boton.addEventListener('click', evento => {
@@ -358,7 +376,7 @@
       panel.hidden = !panel.hidden;
       boton.setAttribute('aria-expanded', String(!panel.hidden));
     });
-    caja.querySelector('.fm-campana-leer').addEventListener('click', marcarLeidas);
+    caja.querySelector('.fm-campana-leer').addEventListener('click', evento => { evento.stopPropagation(); marcarLeidas(items); });
     document.addEventListener('click', evento => {
       if (!caja.contains(evento.target)) { panel.hidden = true; boton.setAttribute('aria-expanded', 'false'); }
     });

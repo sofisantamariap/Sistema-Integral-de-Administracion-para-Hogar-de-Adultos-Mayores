@@ -1,7 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script src="/assets/js/carga.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel principal - Fundación María</title>
@@ -224,7 +224,7 @@
   <div class="vista-dashboard">
 
     <!-- El JavaScript reemplaza este menú -->
-    <aside class="sidebar"></aside>
+    <aside class="sidebar fm-sidebar fm-previo"></aside>
 
     <div class="contenido">
 
@@ -367,7 +367,7 @@
 
         document.getElementById('bienvenida').textContent =
           'Bienvenido, ' + nombre +
-          '. Accede a los módulos disponibles para tu rol.';
+          '. Acceda a los módulos disponibles para su rol.';
 
         if (Array.isArray(data.paginas)) {
           const allowed = new Set(data.paginas);
