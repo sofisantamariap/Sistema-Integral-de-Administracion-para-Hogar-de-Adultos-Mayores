@@ -1,6 +1,6 @@
 """Datos de práctica automáticos al iniciar el sistema (para la demostración).
 
-Cada vez que se inicia con iniciar_roles.py:
+Al iniciar con iniciar_roles.py --demo o ejecutar este archivo directamente:
 - Las administradoras quedan con su ficha de personal.
 - Todo el personal activo tiene horario y salario.
 - Se completa la asistencia del mes (hasta hoy), las solicitudes del equipo, horas extra,

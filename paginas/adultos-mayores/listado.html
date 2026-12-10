@@ -233,6 +233,11 @@
             <tbody id="filas-residentes"><tr><td colspan="7" class="celda-mensaje">Cargando residentes…</td></tr></tbody>
           </table>
         </section>
+        <nav id="paginacion-residentes" aria-label="Páginas de residentes" hidden>
+          <button type="button" class="btn-secundario" id="pagina-anterior">Anterior</button>
+          <span id="pagina-residentes" aria-live="polite"></span>
+          <button type="button" class="btn-secundario" id="pagina-siguiente">Siguiente</button>
+        </nav>
         <section class="panel-habitaciones" aria-labelledby="titulo-habitaciones">
           <div class="panel-habitaciones-cabecera">
             <h2 id="titulo-habitaciones">Habitaciones</h2>
@@ -275,6 +280,8 @@
   <script>
   (() => {
     const $ = id => document.getElementById(id);
+    const porPagina = 25;
+    let pagina = 1;
     let residentes = [];
     let puedeEditar = false;
     let puedeEliminar = false;
@@ -350,6 +357,12 @@
         (!estado || r.estado === estado) &&
         (!genero || r.genero === genero) &&
         (!habitacion || (habitacion === 'sin' ? !r.habitacion : r.habitacion === habitacion)));
+      const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
+      pagina = Math.min(Math.max(1, pagina), paginas);
+      $('paginacion-residentes').hidden = paginas === 1;
+      $('pagina-residentes').textContent = `Página ${pagina} de ${paginas}`;
+      $('pagina-anterior').disabled = pagina === 1;
+      $('pagina-siguiente').disabled = pagina === paginas;
       const cuerpo = $('filas-residentes');
       if (!lista.length) {
         const tr = nodo('tr');
@@ -359,7 +372,8 @@
         cuerpo.replaceChildren(tr);
         return;
       }
-      cuerpo.replaceChildren(...lista.map(fila));
+      const inicio = (pagina - 1) * porPagina;
+      cuerpo.replaceChildren(...lista.slice(inicio, inicio + porPagina).map(fila));
     }
 
     async function cargar() {
@@ -485,10 +499,16 @@
       $('form-residente').addEventListener('submit', guardarResidente);
       $('cerrar-editor').addEventListener('click', () => $('editor-residente').close());
       $('cancelar-editor').addEventListener('click', () => $('editor-residente').close());
-      $('buscar').addEventListener('input', pintar);
-      $('estado').addEventListener('change', pintar);
-      $('genero').addEventListener('change', pintar);
-      $('filtro-habitacion').addEventListener('change', pintar);
+      const reiniciarPagina = () => {
+        pagina = 1;
+        pintar();
+      };
+      $('pagina-anterior').addEventListener('click', () => { pagina--; pintar(); });
+      $('pagina-siguiente').addEventListener('click', () => { pagina++; pintar(); });
+      $('buscar').addEventListener('input', reiniciarPagina);
+      $('estado').addEventListener('change', reiniciarPagina);
+      $('genero').addEventListener('change', reiniciarPagina);
+      $('filtro-habitacion').addEventListener('change', reiniciarPagina);
       cargar();
     });
   })();

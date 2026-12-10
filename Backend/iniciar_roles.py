@@ -1,4 +1,5 @@
 """Inicia el sistema sin guardar las contraseñas ingresadas."""
+import argparse
 import getpass
 import os
 import sys
@@ -112,6 +113,10 @@ def puerto_ocupado(puerto=5000):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Prepara Oracle e inicia el sistema.')
+    parser.add_argument('--demo', action='store_true',
+                        help='Carga registros de práctica en una base de demostración.')
+    args = parser.parse_args()
     if puerto_ocupado():
         # Si quedó abierta una ventana vieja, seguiría mostrando la versión anterior del sistema.
         raise RuntimeError('El sistema ya está abierto en otra ventana (puerto 5000 en uso). '
@@ -151,8 +156,9 @@ def main():
     preparar_sitio(obtener_conexion)
     from preparar_residentes import preparar_residentes
     preparar_residentes(obtener_conexion)
-    from datos_practica_auto import asegurar_datos_practica
-    asegurar_datos_practica(obtener_conexion)
+    if args.demo:
+        from datos_practica_auto import asegurar_datos_practica
+        asegurar_datos_practica(obtener_conexion)
     from app import app
     from Personal.cierre import iniciar_cierre
     iniciar_cierre(app)

@@ -670,6 +670,11 @@
     document.getElementById('tituloResumen').hidden = false;
   }
 
+  function mostrarErrorTarjeta(id) {
+    mostrarTarjeta(id);
+    tarjeta(id, '—', 'No se pudo cargar la información.');
+  }
+
   async function cargarResumen(permisos) {
     const tiene = (...codigos) => codigos.some(c => permisos.has(c));
     // Accesos de visitante: solo para quien tiene ese permiso propio.
@@ -688,7 +693,7 @@
         else if (d.permiso) tarjeta('MiAsistencia', d.permiso === 'VACACIONES' ? 'Vacaciones' : 'Con permiso', 'Su solicitud de hoy está aprobada.');
         else if (['JUSTIFICADA', 'AUSENCIA'].includes(d.estado)) tarjeta('MiAsistencia', d.estado === 'AUSENCIA' ? 'Ausencia' : 'Justificada', 'Registrado por Administración.');
         else tarjeta('MiAsistencia', 'Libre', d.feriado ? `Feriado: ${d.feriado}` : 'Hoy no tiene jornada asignada.');
-      }).catch(() => {}));
+      }).catch(() => mostrarErrorTarjeta('MiAsistencia')));
     }
 
     if (tiene('reportes.asistencia', 'asistencia.gestionar')) {
@@ -699,7 +704,7 @@
         const esperados = presentes + r.SIN_MARCAR + r.POR_LLEGAR + r.AUSENCIA;
         tarjeta('Equipo', `${presentes} de ${esperados}`,
           r.TARDANZA ? `${r.TARDANZA} llegaron tarde · ${r.SIN_MARCAR} sin marcar` : `${r.SIN_MARCAR} sin marcar todavía`);
-      }).catch(() => {}));
+      }).catch(() => mostrarErrorTarjeta('Equipo')));
     }
 
     if (tiene('horas.aprobar') && tiene('horas.consultar', 'horas.reportar')) {
@@ -709,7 +714,7 @@
         const { cantidad, horas } = d.pendientes_por_aprobar_total || d.pendientes_por_aprobar;
         tarjeta('Horas', `${horas.toLocaleString('es-CR', { maximumFractionDigits: 2 })} h`,
           cantidad ? `${cantidad} solicitud(es) esperando su aprobación` : 'Sin solicitudes pendientes de aprobar');
-      }).catch(() => {}));
+      }).catch(() => mostrarErrorTarjeta('Horas')));
     }
 
     if (tiene('permisos.gestionar', 'vacaciones.gestionar')) {
@@ -717,7 +722,7 @@
         mostrarTarjeta('Solicitudes');
         const n = d.items.filter(i => i.estado_aprobacion === 'PENDIENTE').length;
         tarjeta('Solicitudes', String(n), n ? 'Esperando su respuesta' : 'Todo está al día');
-      }).catch(() => {}));
+      }).catch(() => mostrarErrorTarjeta('Solicitudes')));
     }
 
     if (tiene('usuarios.crear')) {
@@ -726,7 +731,7 @@
         if (!n) return; // Solo aparece cuando hay solicitudes esperando.
         mostrarTarjeta('Cuentas');
         tarjeta('Cuentas', String(n), n === 1 ? 'Una persona espera aprobación' : `${n} personas esperan aprobación`);
-      }).catch(() => {}));
+      }).catch(() => mostrarErrorTarjeta('Cuentas')));
     }
 
     // El aviso de la solicitud de puesto ahora llega como notificación en la campanita.

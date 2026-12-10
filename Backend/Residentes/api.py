@@ -24,7 +24,6 @@ TZ = ZoneInfo('America/Costa_Rica')
 CONSULTAR = 'residentes.consultar'
 MODIFICAR = 'residentes.modificar'
 CREAR = 'residentes.crear'
-MAX_RESULTADOS = 500
 
 # Habitaciones de la Fundación: 10 (de la 101 a la 110), una persona por habitación.
 # Quien egresa deja libre su habitación.
@@ -84,9 +83,9 @@ def listar():
     with db() as (cur, actor):
         if CONSULTAR not in actor['permisos']:
             raise DomainError('No tiene permiso para ver los residentes.', 403)
-        filas = rows(cur, f'''SELECT codigo_paciente, nombre_completo, identificacion, fecha_nacimiento, edad,
+        filas = rows(cur, '''SELECT codigo_paciente, nombre_completo, identificacion, fecha_nacimiento, edad,
                 genero, nacionalidad, direccion, telefono, correo, estado_civil, tipo_sangre, estado, habitacion
-            FROM adultos_mayores ORDER BY nombre_completo FETCH FIRST {MAX_RESULTADOS} ROWS ONLY''')
+            FROM adultos_mayores ORDER BY nombre_completo, codigo_paciente''')
         puede_editar = MODIFICAR in actor['permisos']
         administra = puede_editar and es_administrador(cur, actor)
     items = []
@@ -214,6 +213,7 @@ def editar(codigo):
     with db() as (cur, actor):
         if MODIFICAR not in actor['permisos']:
             raise DomainError('No tiene permiso para editar residentes.', 403)
+        cur.execute('LOCK TABLE adultos_mayores IN EXCLUSIVE MODE WAIT 5')
         actual = rows(cur, 'SELECT codigo_paciente, fecha_nacimiento FROM adultos_mayores WHERE codigo_paciente = :c', c=codigo)
         if not actual:
             raise DomainError('El residente no existe.', 404)
