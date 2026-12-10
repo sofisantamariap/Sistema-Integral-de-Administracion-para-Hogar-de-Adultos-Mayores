@@ -26,4 +26,11 @@ Estas cuentas existen solo en este ambiente de prueba.
 
 ## Si algo falla
 
+Si al abrir el sistema aparece "HTTP ERROR 502":
+
+1. Espere un par de minutos y vuelva a cargar la página. El sistema puede estar terminando de prepararse.
+2. Si sigue igual, en el editor abra la pestaña **Puertos** (Ports, abajo), haga clic derecho sobre el 5000 y elija **Detener enrutamiento de puerto** (Stop Forwarding Port).
+3. Pulse **Agregar puerto** (Add Port), escriba `5000` y pulse Enter.
+4. Haga clic derecho sobre el 5000 y elija **Abrir en el navegador** (Open in Browser).
+
 En la terminal del Codespace se puede ver el registro con `cat /tmp/sistema.log`. Para volver a empezar con los datos de ejemplo, elimine el Codespace y cree uno nuevo.
