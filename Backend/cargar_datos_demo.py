@@ -482,6 +482,8 @@ def cargar_residentes(cur, reg, hoy):
                 insertar(cur, 'adultos_mayores', datos, 'codigo_paciente')
             reg.avisos.append(f"{r['nombre']}: la tabla no acepta el estado o género original; se guardó como "
                               f"{datos['estado']} / {datos['genero']}.")
+        reg.residentes.append([r['nombre'], r['cedula'], r['nacimiento'], edad, r['genero'], datos['nacionalidad'],
+                               r['civil'], r['sangre'], r['telefono'], r['direccion'], datos['estado']])
     asignar_habitaciones(cur)
 
 
@@ -499,8 +501,6 @@ def asignar_habitaciones(cur):
         ORDER BY codigo_paciente""")
     for (codigo,), habitacion in zip(cur.fetchall(), libres):
         cur.execute('UPDATE adultos_mayores SET habitacion = :h WHERE codigo_paciente = :c', h=habitacion, c=codigo)
-        reg.residentes.append([r['nombre'], r['cedula'], r['nacimiento'], edad, r['genero'], datos['nacionalidad'],
-                               r['civil'], r['sangre'], r['telefono'], r['direccion'], datos['estado']])
 
 
 # ------------------------------------------------------------------ programa

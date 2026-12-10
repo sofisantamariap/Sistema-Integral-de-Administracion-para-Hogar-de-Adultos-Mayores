@@ -1,0 +1,31 @@
+# Ambiente de prueba: el sistema y una base Oracle propia con datos ficticios.
+# Estas contraseñas son solo de esta base desechable, no de la base real.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/python:3.12
+    volumes:
+      - ..:/workspace:cached
+    working_dir: /workspace
+    command: bash .devcontainer/iniciar.sh
+    environment:
+      DB_USER: FUNDACION_MARIA
+      DB_PASSWORD: FundacionDemo2026
+      DB_HOST: db
+      DB_PORT: "1521"
+      DB_SERVICE: XEPDB1
+      TZ: America/Costa_Rica
+    depends_on:
+      - db
+
+  db:
+    image: gvenzl/oracle-xe:21-slim-faststart
+    environment:
+      ORACLE_PASSWORD: FundacionDemo2026
+      APP_USER: FUNDACION_MARIA
+      APP_USER_PASSWORD: FundacionDemo2026
+      TZ: America/Costa_Rica
+    volumes:
+      - oracle-datos:/opt/oracle/oradata
+
+volumes:
+  oracle-datos:
